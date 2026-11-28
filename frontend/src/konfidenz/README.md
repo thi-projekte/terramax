@@ -29,7 +29,8 @@ nur zusätzlich (für Screenreader ausgeblendet).
 
 ## Regeln für die Stufen
 
-**Vorschlag, mit dem Product Owner und #25 (Klarenc) abzustimmen.**
+**Erste Version, noch nicht mit dem Product Owner abgestimmt.** Geändert wird nur hier und in `DATENQUELLEN`
+(`datenquellen.ts`), damit die Stufen überall gleich sind.
 
 | Stufe | Wann | Beispiele in TerraMax |
 |---|---|---|
@@ -101,10 +102,11 @@ Das Frontend hat kein Test-Setup. Geprüft wurde lokal:
 - Anzeige mit 25 automatischen Browser-Checks (Chrome): Popup mit und ohne Flächenwert, Fahrzeit-Box zu- und aufgeklappt per Tastatur, ohne Kundendaten, React und DOM mit gleichem Aufbau, Balken für Screenreader ausgeblendet, dunkle Balken im weißen Popup auch im Dark Mode, 375px Handybreite, keine Konsolenfehler
 - `npm run lint` und `npm run build` ohne Fehler
 
-## Für #25 (Gebiete mit zu wenig Betreuung)
+## Für die weißen Flecken (#25)
 
-#25 verlangt zu jeder hervorgehobenen Zelle Kennzahlen und Datenquelle „vgl. #20“. Dafür ist dieser Baustein da,
-z. B. im Popup einer weißen Fläche oder in der Liste der Top-Gebiete:
+#25 ist als Ebene „weiße Flecken“ umgesetzt (`whiteSpotLayers.ts`, PR #60), bisher ohne Popup. #25 verlangt zu jeder
+hervorgehobenen Zelle Kennzahlen und Datenquelle „vgl. #20“. Bekommt die Ebene ein Popup oder eine Liste der
+Top-Gebiete, gehört dieser Baustein hinein. Die Zellen beruhen auf der Ackerfläche und den CRM-Testkunden:
 
 ```ts
 konfidenzElement([DATENQUELLEN.ackerflaeche, DATENQUELLEN.crmTestkunden])
@@ -112,7 +114,7 @@ konfidenzElement([DATENQUELLEN.ackerflaeche, DATENQUELLEN.crmTestkunden])
 //   ▸ Datenquellen (2): Ackerfläche je H3-Zelle (QGIS-Auswertung): mittel, CRM-Export (fiktive Testkunden): niedrig
 ```
 
-Die Popups und die Liste selbst baut #25, die Quellen und Regeln kommen von hier.
+Das Popup selbst gehört zu den weißen Flecken, die Quellen und Regeln kommen von hier.
 
 ## Bewusst nicht gekennzeichnet
 
