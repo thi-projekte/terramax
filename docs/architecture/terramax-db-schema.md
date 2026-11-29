@@ -30,3 +30,20 @@ erDiagram
 - The whiteboard shows entities and cardinalities only; attributes are not yet defined.
 - The two many-to-many relationships (`DealerEmployee`–`Tour`, `Customer`–`Tour`) need
   join tables in a relational implementation, e.g. `tour_employee` and `tour_customer`.
+
+## CRM (#128)
+
+Synthetic CRM data per customer until a real CRM is connected (migration `V6__crm_history.sql`).
+
+```mermaid
+erDiagram
+    Customer ||--o| CrmStatus   : "is at"
+    Customer ||--o{ CrmActivity : "has history"
+```
+
+| From     | Cardinality | To          | Meaning                                                                     |
+|----------|-------------|-------------|-----------------------------------------------------------------------------|
+| Customer | 1 : 0..1    | CrmStatus   | Funnel stage and purchase interest; at most one per customer.               |
+| Customer | 1 : 0..n    | CrmActivity | Contact history: contact, offer or demo, each with a timestamp and summary. |
+
+Both tables have a `synthetic` flag. Together they decide whether a customer lacks attention (`AttentionRule`, used by #139).
