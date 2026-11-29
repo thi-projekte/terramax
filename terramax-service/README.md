@@ -35,6 +35,7 @@ Package `de.thi.terramax.location`.
 | `de.thi.terramax.ai` | `VisitPrioritizer`: Standard „am längsten nicht besucht“; OpenAI-Anbindung (LangChain4j) **auf Eis** |
 | `de.thi.terramax.security` | Rollen (auch Service-Konto `process_engine`), `CurrentUser`, `GET /me` |
 | `de.thi.terramax.seed` | Import der Testdaten für Händler und Kunden beim Start |
+| `de.thi.terramax.crm` | Synthetisches CRM (#128): Funnel-Stufe, Kaufinteresse, Kontakthistorie, Kriterium „zu wenig Aufmerksamkeit“ (`AttentionRule`) |
 | `de.thi.terramax.common` | `ErrorResponse`, OpenAPI-Definition, GeoJSON-Dateien lesen |
 
 ## Voraussetzungen
@@ -79,6 +80,7 @@ im Format `{"error": "…"}`.
 | `GET /customers/{id}` | beide | ein Kunde |
 | `POST /customers`, `PUT /customers/{id}` | beide | Kunde anlegen bzw. ändern (`409` bei vergebener Kundennummer) |
 | `GET /customers/{id}/protocols` | beide | Besuchsprotokolle des Kunden, neueste zuerst |
+| `GET /customers/{id}/crm` | beide | CRM-Daten des Kunden: Funnel-Stufe, Kaufinteresse, Kontakthistorie (neueste zuerst), `needsAttention` mit Begründung |
 | `GET /tours` | beide | Touren, neueste zuerst |
 | `GET /tours/plan` | `sales_professional` | Besuchsplan für `?date=JJJJ-MM-TT` (Standard heute) und `maxVisits` (2–10, Standard 5), exakt im Format von `TourPlan` der process-engine |
 | `GET /tours/{id}` | beide, Engine | Tour mit Halten in Reihenfolge (Status, Grund, Zeiten, Region und letzter Besuch je Halt) |
@@ -209,10 +211,17 @@ Schema nichts.
   `tour.process_instance_id`.
 - `V4__tour_aborted.sql`: Tour-Status `aborted` (CHECK-Constraint erweitert),
   `tour.abort_reason` und `tour.aborted_at`.
+- `V6__crm_history.sql`: synthetisches CRM (#128), `crm_status` (Funnel-Stufe,
+  Kaufinteresse, höchstens ein Eintrag je Kunde) und `crm_activity`
+  (Kontakthistorie: `KONTAKT`, `ANGEBOT`, `DEMO`), jeweils mit `synthetic`.
+  V5 ist in PR #144 (Schnellerfassung) vergeben.
 
-Schemaänderungen immer als **neue** Migration anlegen (`V5__…sql`), nie eine
-bereits ausgerollte Migration ändern, sonst startet der Service auf dem Server
-nicht mehr (Checksumme).
+Schemaänderungen immer als **neue** Migration anlegen, nie eine bereits
+ausgerollte Migration ändern, sonst startet der Service auf dem Server nicht
+mehr (Checksumme). Direkt vor dem Merge `main` holen und prüfen, ob die Nummer
+noch frei ist; sonst die eigene Datei auf die nächste freie Nummer umbenennen.
+Zwei Migrationen mit derselben Nummer oder eine ältere Nummer nach einer schon
+ausgerollten neueren lassen den Start ebenfalls scheitern.
 
 Beim Start werden außerdem die Standorte aus den Dateien in
 `location.import.files` importiert (Standard: `data/competitors_at_v2.geojson`
@@ -241,6 +250,29 @@ Konfiguration (`application.properties`): `terramax.seed.enabled`,
 `terramax.seed.customer-dealer-id`. Abschalten mit `TERRAMAX_SEED_ENABLED=false`
 (auch im Portainer-Stack), sobald echte CRM-Daten kommen. Bereits importierte
 Daten bleiben dabei in der Datenbank.
+
+### Synthetisches CRM (#128)
+
+Solange es kein echtes CRM gibt, legt `CrmSeedImporter` nach dem Kunden-Import
+für jeden Kunden von `D-100` CRM-Daten an, die noch keinen CRM-Stand haben:
+Funnel-Stufe (`ERSTKONTAKT`, `BEDARF`, `ANGEBOT`, `VERHANDLUNG`, `GEWONNEN`,
+`VERLOREN`), Kaufinteresse (`NIEDRIG`, `MITTEL`, `HOCH`) und eine
+Kontakthistorie der letzten zwölf Monate. Alle Einträge haben `synthetic = true`.
+
+- Die Daten kommen aus `SyntheticCrmGenerator`: gleicher Startwert
+  (`terramax.crm-seed.random-seed`, Standard `128`) und gleiche Kundennummer
+  ergeben immer dieselben Daten. Die Zeitpunkte zählen vom Tag des Imports zurück.
+- Die Daten passen zusammen: ab `ANGEBOT` gibt es ein Angebot, ab `VERHANDLUNG`
+  meist eine Vorführung, verlorene Kunden haben niedriges Interesse.
+- **Kriterium „zu wenig Aufmerksamkeit“** (`AttentionRule`, Grundlage für #139):
+  Der letzte Kontakt ist länger her, als das Kaufinteresse erlaubt (`HOCH` 30,
+  `MITTEL` 60, `NIEDRIG` 120 Tage), oder es gibt noch keinen Kontakt. Verlorene
+  Kunden brauchen keine Aufmerksamkeit. Bei den Mock-Kunden trifft das auf gut
+  ein Drittel zu.
+
+Konfiguration: `terramax.crm-seed.enabled`, `terramax.crm-seed.dealer-id`,
+`terramax.crm-seed.random-seed`. Abschalten mit `TERRAMAX_CRM_SEED_ENABLED=false`.
+Neu erzeugen: `crm_activity` und `crm_status` leeren und den Service neu starten.
 
 ## Tourplanung (`GET /tours/plan`)
 
@@ -413,6 +445,7 @@ die Datei als `.env` kopieren und befüllen. `.env` wird nicht committet.
 | `OPENAI_API_KEY` | nein | optional; nur für `TERRAMAX_PRIORITIZER_MODE=llm`, das auf Eis ist |
 | `TERRAMAX_PRIORITIZER_MODE` | nein | `stub` (Standard) oder `llm` (auf Eis) |
 | `TERRAMAX_SEED_ENABLED` | nein | Testdaten beim Start importieren (Standard `true`) |
+| `TERRAMAX_CRM_SEED_ENABLED` | nein | synthetisches CRM beim Start anlegen (Standard `true`) |
 
 Im Portainer-Stack: `TERRAMAX_DB_PASSWORD`, `TERRAMAX_CORS_ORIGINS` und optional
 `OPENAI_API_KEY`, `TERRAMAX_SERVICE_TAG` (Standard `main`) sowie
