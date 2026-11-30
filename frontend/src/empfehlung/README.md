@@ -34,8 +34,17 @@ nur an, was kommt.
 | Glocke „Hinweise der Woche“ (#24) | `src/NotificationBell.tsx`, `src/alerts.ts` | `GET /alerts/weekly?deliveredOn=…`, erst beim Öffnen geladen |
 | Besuchstour, Schritt „Plan prüfen“ | `src/tour/Schritte.tsx`, `PlanEmpfehlungen.tsx`, `usePlanEmpfehlungen.ts` | `GET /tours/{tourId}/recommendations`, `tourId` aus der Engine |
 
-In der Glocke stehen höchstens fünf Hinweise direkt da, weitere unter „Mehr anzeigen“. Im Besuchsplan stehen die
-Alternativen unter „Mehr anzeigen“ zur Einordnung; sie sind nicht auf der Tour. Übernehmen lassen sie sich noch nicht,
+In der Glocke stehen höchstens fünf Hinweise direkt da, weitere unter „Mehr anzeigen“. Jeder Hinweis ist kompakt
+(Anlass, Kunde, Konfidenz als Balken); ein Klick klappt Quelle, „Basierend auf“, Note und KI-Bewertung auf, dazu zwei
+Knöpfe, immer nur ein Hinweis zugleich:
+
+- **Auf der Karte zeigen** (nur mit Koordinaten): schließt die Glocke, wechselt zur Marktkarte, die Karte fliegt zum
+  Kunden und öffnet ein Popup mit Anlass und CRM-Link (`src/kartenFokus.ts`). Ein eigenes Popup, weil die Kunden der
+  Karte aus dem CRM-Export kommen (andere IDs) und Leads dort noch fehlen (#126). Leads mit Adresse zeigt die Karte so
+  trotzdem.
+- **Im CRM öffnen** (nur mit `http`/`https`-Link): neuer Tab.
+
+Im Besuchsplan stehen die Alternativen unter „Mehr anzeigen“ zur Einordnung; sie sind nicht auf der Tour. Übernehmen lassen sie sich noch nicht,
 dafür müsste die process-engine beim Bestätigen auch neue Halte anlegen.
 
 ## Dateien
@@ -46,6 +55,7 @@ dafür müsste die process-engine beim Bestätigen auch neue Halte anlegen.
 | `EmpfehlungKonfidenz.tsx` | „Basierend auf“, Balken und Stufe wie bei #20, Note, Begründung der Note mit KI-Etikett (#27) |
 | `empfehlung.css` | Ergänzungen zu `Konfidenz.css` |
 | `../terramaxApi.ts` | `terramaxGet()` mit Token, Fehler als `TerraMaxError` |
+| `../kartenFokus.ts` | „Auf der Karte zeigen“: Flug zum Kunden und Popup; `AustriaMap` nimmt das Ziel als `fokus` |
 
 Die Begründung der Note trägt „✦ KI-Bewertung“, weil sie ein Sprachmodell schreibt. Der Text der Hinweise und die
 Begründungen der Standard-Regel im Besuchsplan sind regelbasiert und tragen kein KI-Etikett. Das Etikett steht vor der
@@ -67,4 +77,6 @@ Begründung, damit sein Tooltip auch auf schmalen Bildschirmen nicht über den R
 
 Das Frontend hat kein Test-Setup. Geprüft wurden `npm run lint` und `npm run build` sowie lokal im Browser mit den
 echten Komponenten und Antworten im Format des Service: bewertet, unbewertet, Fehler (403 und 503), keine Hinweise,
-hell und dunkel, 1200 px und unter 600 px Breite (kein seitliches Scrollen).
+hell und dunkel, 1200 px und unter 600 px Breite (kein seitliches Scrollen). Aufklappen und „Auf der Karte zeigen“
+wurden mit einer Testkarte ohne Mapbox-Kacheln geprüft (Flug, Zoom, Popup, ein Popup ersetzt das vorige; kein Karten-Knopf ohne
+Koordinaten, kein CRM-Knopf bei `javascript:`-Links).

@@ -411,9 +411,13 @@ Principal; beide sehen die Hinweise ihres Händlers.
              "reason": "Folgetermin am 02.12.2026: Angebot für das Mähwerk vorstellen",
              "basedOn": ["Besuchsprotokoll vom 04.11.2026", "Folgetermin: 02.12.2026", "Nächste Schritte: …"],
              "source": "Besuchsprotokoll",
-             "confidence": {"level": "hoch", "score": 9, "reason": "Konkreter, belegter Termin in dieser Woche."}}],
+             "confidence": {"level": "hoch", "score": 9, "reason": "Konkreter, belegter Termin in dieser Woche."},
+             "latitude": 48.2, "longitude": 14.1, "crmUrl": null}],
  "more": [], "hidden": 1}
 ```
+
+`latitude`, `longitude` und `crmUrl` braucht die Glocke für „Auf der Karte zeigen“
+und „Im CRM öffnen“ (null, wenn der Kunde keine hat).
 
 ### Einschalten
 

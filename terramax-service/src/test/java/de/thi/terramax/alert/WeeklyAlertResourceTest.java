@@ -91,6 +91,9 @@ class WeeklyAlertResourceTest {
                         contains("Besuchsprotokoll", "Besuchstour", "Schnellerfassung", "Besuchshistorie"))
                 .body("alerts.lead", contains(false, false, true, false))
                 .body("alerts[0].id", is("follow_up-" + f.huber()))
+                // für „Auf der Karte zeigen“ und „Im CRM öffnen“
+                .body("alerts[0].latitude", is(48.2f)).body("alerts[0].longitude", is(14.1f))
+                .body("alerts[0].crmUrl", nullValue()).body("alerts[3].latitude", nullValue())
                 .body("alerts[0].label", is("Folgetermin"))
                 .body("alerts[0].reason", is("Folgetermin am " + DATE.format(today.plusDays(2)) + ": Angebot schicken"))
                 .body("alerts[0].basedOn", contains("Besuchsprotokoll vom " + DATE.format(today),

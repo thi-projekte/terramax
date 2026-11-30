@@ -23,6 +23,11 @@ export type Alert = Readonly<{
     /** Datenquelle, z. B. „Besuchsprotokoll“ */
     source: string
     confidence: Bewertung
+    /** für „Auf der Karte zeigen“, null ohne Koordinaten */
+    latitude: number | null
+    longitude: number | null
+    /** Link ins CRM, null ohne Link */
+    crmUrl: string | null
 }>
 
 export type WeeklyAlerts = Readonly<{

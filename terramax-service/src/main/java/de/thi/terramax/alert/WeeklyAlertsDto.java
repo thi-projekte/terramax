@@ -30,6 +30,9 @@ public record WeeklyAlertsDto(@Schema(example = "D-100") String dealerId,
             @Schema(description = "Was zu tun ist und warum", example = "Folgetermin am 02.12.2026: Angebot Mähwerk") String reason,
             @Schema(description = "Angaben, auf die sich der Hinweis stützt", example = "[\"Besuchsprotokoll vom 04.11.2026\"]") List<String> basedOn,
             @Schema(description = "Datenquelle", example = "Besuchsprotokoll") String source,
-            RecommendationConfidence confidence){
+            RecommendationConfidence confidence,
+            @Schema(description = "Für „Auf der Karte zeigen“, null ohne Koordinaten", example = "48.2") Double latitude,
+            @Schema(description = "Für „Auf der Karte zeigen“, null ohne Koordinaten", example = "14.1") Double longitude,
+            @Schema(description = "Link ins CRM, null ohne Link", example = "https://crm.example.com/kunden/3") String crmUrl){
     }
 }

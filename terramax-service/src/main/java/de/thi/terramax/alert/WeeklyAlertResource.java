@@ -76,7 +76,8 @@ public class WeeklyAlertResource {
                 "basedOn": ["Besuchsprotokoll vom 04.11.2026", "Folgetermin: 02.12.2026",
                             "Nächste Schritte: Angebot für das Mähwerk vorstellen"],
                 "source": "Besuchsprotokoll",
-                "confidence": {"level": "hoch", "score": 9, "reason": "Konkreter, belegter Termin in dieser Woche."}}],
+                "confidence": {"level": "hoch", "score": 9, "reason": "Konkreter, belegter Termin in dieser Woche."},
+                "latitude": 48.2, "longitude": 14.1, "crmUrl": null}],
              "more": [], "hidden": 1}""")))
     @APIResponse(responseCode = "400", description = "Zustelltag ungültig, in der Zukunft oder älter als 6 Tage", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorResponse.class)))
     public WeeklyAlertsDto get(
@@ -130,8 +131,9 @@ public class WeeklyAlertResource {
     private static AlertDto toDto(WeeklyAlert a, Customer customer) {
         return new AlertDto(a.kind.value() + "-" + a.customerId, a.kind.value(), a.kind.label(), a.customerId,
                 customer == null ? null : customer.name, customer == null ? null : customer.region,
-                customer != null && customer.status == CustomerStatus.LEAD, a.reason,
-                a.basedOnList(), a.kind.source(), new RecommendationConfidence(a.confidence.value(), a.score,
-                        a.judgeReason));
+                customer != null && customer.status == CustomerStatus.LEAD, a.reason, a.basedOnList(),
+                a.kind.source(), new RecommendationConfidence(a.confidence.value(), a.score, a.judgeReason),
+                customer == null ? null : customer.latitude, customer == null ? null : customer.longitude,
+                customer == null ? null : customer.crmUrl);
     }
 }

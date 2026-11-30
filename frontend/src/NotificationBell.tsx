@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { fetchWeeklyAlerts, getLastDeliveryDate, isoDate, type Alert, type WeeklyAlerts } from './alerts'
 import { EmpfehlungKonfidenz } from './empfehlung/EmpfehlungKonfidenz'
 import { anzahl } from './empfehlung/empfehlung'
+import { crmLink, type KartenFokus } from './kartenFokus'
+import { KonfidenzBalken } from './konfidenz/Konfidenz'
+import { balkenFuer } from './konfidenz/datenquellen'
 import { TerraMaxError } from './terramaxApi'
 import './NotificationBell.css'
 
 type Props = {
     deliveryDay: number
+    /** „Auf der Karte zeigen“: wechselt zur Marktkarte und zeigt den Kunden (ohne: kein Knopf) */
+    onZeigeAufKarte?: (ziel: Omit<KartenFokus, 'key'>) => void
 }
 
 type Stand =
@@ -21,18 +26,55 @@ function fehlertext(e: unknown): string {
     return e instanceof Error ? `Hinweise konnten nicht geladen werden: ${e.message}` : 'Hinweise konnten nicht geladen werden.'
 }
 
-function Hinweis({ alert, nummer }: Readonly<{ alert: Alert; nummer: number }>) {
+type HinweisProps = Readonly<{
+    alert: Alert
+    nummer: number
+    offen: boolean
+    onUmschalten: () => void
+    onZeigeAufKarte?: (alert: Alert) => void
+}>
+
+// Ein Hinweis: kompakt mit Anlass, Kunde und Konfidenz; ein Klick klappt Grundlage, Bewertung und Aktionen auf.
+function Hinweis({ alert, nummer, offen, onUmschalten, onZeigeAufKarte }: HinweisProps) {
+    const detailsId = useId()
+    const crm = crmLink(alert.crmUrl)
+    const aufKarte = onZeigeAufKarte && alert.latitude !== null && alert.longitude !== null
     return (
-        <li className="bell-item">
+        <li className={offen ? 'bell-item bell-item-offen' : 'bell-item'}>
             <span className="bell-rank">{nummer}</span>
             <div className="bell-body">
-                <p className="bell-reason">{alert.reason}</p>
-                <p className="bell-meta">
-                    {alert.customerName ?? 'Unbekannter Kunde'}
-                    {alert.region && ` · ${alert.region}`}
-                    {alert.lead && ' · Lead'} · Quelle: {alert.source}
-                </p>
-                <EmpfehlungKonfidenz bewertung={alert.confidence} grundlage={alert.basedOn} />
+                <button type="button" className="bell-toggle" aria-expanded={offen} aria-controls={detailsId} onClick={onUmschalten}>
+                    <span className="bell-reason">{alert.reason}</span>
+                    <span className="bell-meta">
+                        {alert.customerName ?? 'Unbekannter Kunde'}
+                        {alert.region && ` · ${alert.region}`}
+                        {alert.lead && ' · Lead'}
+                    </span>
+                    <span className="bell-kurz">
+                        <KonfidenzBalken anzahl={balkenFuer(alert.confidence.level)} /> Konfidenz {alert.confidence.level}
+                        <span className="bell-chevron" aria-hidden="true">{offen ? '▴' : '▾'}</span>
+                    </span>
+                </button>
+                {offen && (
+                    <div id={detailsId} className="bell-details">
+                        <p className="bell-meta">Quelle: {alert.source}</p>
+                        <EmpfehlungKonfidenz bewertung={alert.confidence} grundlage={alert.basedOn} />
+                        {(aufKarte || crm) && (
+                            <div className="bell-actions">
+                                {aufKarte && (
+                                    <button type="button" className="bell-action" onClick={() => onZeigeAufKarte(alert)}>
+                                        Auf der Karte zeigen
+                                    </button>
+                                )}
+                                {crm && (
+                                    <a className="bell-action" href={crm} target="_blank" rel="noopener noreferrer">
+                                        Im CRM öffnen
+                                    </a>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </li>
     )
@@ -40,9 +82,11 @@ function Hinweis({ alert, nummer }: Readonly<{ alert: Alert; nummer: number }>) 
 
 // Glocke mit den Hinweisen der Woche (#24). Geladen wird erst beim Öffnen: Der Service erzeugt die Liste beim ersten
 // Abruf der Woche und lässt sie dabei bewerten (#131), das soll nicht schon beim Start der App passieren.
-function NotificationBell({ deliveryDay }: Props) {
+function NotificationBell({ deliveryDay, onZeigeAufKarte }: Props) {
     const [open, setOpen] = useState(false)
     const [mehr, setMehr] = useState(false)
+    // höchstens ein Hinweis aufgeklappt, damit die Liste kurz bleibt
+    const [aufgeklappt, setAufgeklappt] = useState<string | null>(null)
     const [stand, setStand] = useState<Stand | null>(null)
     const angefragt = useRef<string | null>(null)
 
@@ -65,6 +109,22 @@ function NotificationBell({ deliveryDay }: Props) {
             laden(key)
         }
     }, [open, key])
+
+    const umschalten = (id: string) => setAufgeklappt((vorher) => (vorher === id ? null : id))
+    const zeigen = onZeigeAufKarte
+        ? (alert: Alert) => {
+              if (alert.latitude === null || alert.longitude === null) return
+              setOpen(false)
+              onZeigeAufKarte({
+                  name: alert.customerName ?? 'Unbekannter Kunde',
+                  region: alert.region,
+                  anlass: alert.reason,
+                  latitude: alert.latitude,
+                  longitude: alert.longitude,
+                  crmUrl: alert.crmUrl,
+              })
+          }
+        : undefined
 
     const aktuell = stand?.key === key ? stand : null
     const daten = aktuell?.status === 'da' ? aktuell.daten : null
@@ -104,7 +164,14 @@ function NotificationBell({ deliveryDay }: Props) {
                     {daten && daten.alerts.length > 0 && (
                         <ol className="bell-list">
                             {daten.alerts.map((alert, index) => (
-                                <Hinweis key={alert.id} alert={alert} nummer={index + 1} />
+                                <Hinweis
+                                    key={alert.id}
+                                    alert={alert}
+                                    nummer={index + 1}
+                                    offen={aufgeklappt === alert.id}
+                                    onUmschalten={() => umschalten(alert.id)}
+                                    onZeigeAufKarte={zeigen}
+                                />
                             ))}
                         </ol>
                     )}
@@ -118,7 +185,14 @@ function NotificationBell({ deliveryDay }: Props) {
                             {mehr && (
                                 <ol className="bell-list">
                                     {daten.more.map((alert, index) => (
-                                        <Hinweis key={alert.id} alert={alert} nummer={daten.alerts.length + index + 1} />
+                                        <Hinweis
+                                            key={alert.id}
+                                            alert={alert}
+                                            nummer={daten.alerts.length + index + 1}
+                                            offen={aufgeklappt === alert.id}
+                                            onUmschalten={() => umschalten(alert.id)}
+                                            onZeigeAufKarte={zeigen}
+                                        />
                                     ))}
                                 </ol>
                             )}
