@@ -212,16 +212,16 @@ Schema nichts.
   `DOKUMENTIERT`), dazu `skip_reason` (Pflicht bei `UEBERSPRUNGEN`), `started_at`,
   `finished_at` und der Unique-Index `uk_tour_process_instance` auf
   `tour.process_instance_id`.
+- `V4__tour_aborted.sql`: Tour-Status `aborted` (CHECK-Constraint erweitert),
+  `tour.abort_reason` und `tour.aborted_at`.
 - `V5__lead_capture.sql`: `customer.status` (`CUSTOMER`/`LEAD`, Standard
   `CUSTOMER`), `customer.source` (`MESSE`, `BESUCH`, `MANUELL`), Adresse
   (`street`, `postal_code`, `city`), Tabellen `customer_contact` und `lead_note`.
   Kundenliste, Karte und Tourplanung nehmen nur `CUSTOMER`; Leads einbeziehen ist #126.
-- `V4__tour_aborted.sql`: Tour-Status `aborted` (CHECK-Constraint erweitert),
-  `tour.abort_reason` und `tour.aborted_at`.
 - `V6__crm_history.sql`: synthetisches CRM (#128), `crm_status` (Funnel-Stufe,
   Kaufinteresse, höchstens ein Eintrag je Kunde) und `crm_activity`
   (Kontakthistorie: `KONTAKT`, `ANGEBOT`, `DEMO`), jeweils mit `synthetic`.
-  V5 ist in PR #144 (Schnellerfassung) vergeben.
+  Synthetische Daten bekommen nur Kunden (`status = 'CUSTOMER'`), keine Leads.
 
 Schemaänderungen immer als **neue** Migration anlegen, nie eine bereits
 ausgerollte Migration ändern, sonst startet der Service auf dem Server nicht
