@@ -49,6 +49,11 @@ export function ohneWert(quelle: Datenquelle, grund: string): Datenquelle {
 
 const RANG: Record<Konfidenzstufe, number> = { unbekannt: 0, niedrig: 1, mittel: 2, hoch: 3 }
 
+/** Gefüllte Balken (von 3) für eine Stufe; „unbekannt“ hat keinen. */
+export function balkenFuer(stufe: Konfidenzstufe): number {
+  return RANG[stufe]
+}
+
 /**
  * Stufe einer Empfehlung, die sich auf mehrere Quellen stützt: Die schwächste Quelle bestimmt die Stufe.
  * Ohne Quelle oder mit einer Quelle ohne belastbare Daten ist sie „unbekannt“.

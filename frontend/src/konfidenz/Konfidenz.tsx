@@ -11,7 +11,8 @@ type Props = Readonly<{
   ohneDaten?: string
 }>
 
-function KonfidenzBalken({ anzahl }: Readonly<{ anzahl: number }>) {
+/** Drei aufsteigende Balken, auch für andere Konfidenz-Anzeigen (z. B. Empfehlungen mit Bewertung, #131). */
+export function KonfidenzBalken({ anzahl }: Readonly<{ anzahl: number }>) {
   return (
     <span className="konfidenz-balken" aria-hidden="true">
       {[1, 2, 3].map((nr) => (

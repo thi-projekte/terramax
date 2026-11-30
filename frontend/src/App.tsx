@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import keycloak from './keycloak'
-import { getWeeklyAlerts } from './alerts'
 import { loadDeliveryDay, saveDeliveryDay } from './settings'
 import NotificationBell from './NotificationBell'
 import SettingsMenu from './SettingsMenu'
@@ -28,7 +27,6 @@ function startTab(): Tab {
 function App() {
     const username = keycloak.tokenParsed?.preferred_username ?? ''
     const [deliveryDay, setDeliveryDay] = useState(() => loadDeliveryDay(username))
-    const weekly = getWeeklyAlerts(username, deliveryDay)
 
     function changeDeliveryDay(day: number) {
         setDeliveryDay(day)
@@ -47,7 +45,7 @@ function App() {
      <header className="top-bar">
          <h1>Terramax</h1>
          <div className="top-bar-actions">
-             <NotificationBell weekly={weekly} />
+             <NotificationBell deliveryDay={deliveryDay} />
              <SettingsMenu deliveryDay={deliveryDay} onDeliveryDayChange={changeDeliveryDay} />
              <ProfileMenu username={username} onSignOut={() => keycloak.logout()} />
          </div>

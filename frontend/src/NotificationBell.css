@@ -102,6 +102,13 @@
     font-size: 13px;
 }
 
+/* lange Listen mit Konfidenz (#131) scrollen im Panel */
+.bell-panel {
+    width: 420px;
+    max-height: min(75vh, 640px);
+    overflow-y: auto;
+}
+
 @media (max-width: 600px) {
     .bell {
         position: static;
@@ -115,4 +122,60 @@
         max-height: 70vh;
         overflow-y: auto;
     }
+}
+/* Hinweise mit Konfidenz (#131) */
+
+.bell-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.bell-body .konfidenz {
+    margin-top: 8px;
+    color: var(--text-h);
+}
+
+.bell-status {
+    margin: 0;
+    padding: 12px 16px;
+    font-size: 14px;
+}
+
+.bell-status p {
+    margin: 0 0 6px;
+}
+
+.bell-more {
+    border-top: 1px solid var(--border);
+}
+
+.bell-more > .bell-text-button {
+    margin: 10px 16px;
+}
+
+.bell-more .bell-list {
+    border-top: 1px solid var(--border);
+}
+
+.bell-text-button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.bell-text-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.bell-footnote {
+    margin: 0;
+    padding: 10px 16px 12px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
 }

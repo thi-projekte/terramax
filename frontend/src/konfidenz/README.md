@@ -52,7 +52,7 @@ Alle Anzeigen ändern sich dann mit.
 | Datei | Inhalt |
 |---|---|
 | `datenquellen.ts` | Typen, die bekannten Quellen (`DATENQUELLEN`), die Regel `gesamtstufe()` und `konfidenzAnzeige()`. Ohne React und DOM. |
-| `Konfidenz.tsx` | React-Komponente `<Konfidenz>` |
+| `Konfidenz.tsx` | React-Komponente `<Konfidenz>`, dazu `<KonfidenzBalken>` für andere Konfidenz-Anzeigen (#131) |
 | `konfidenzElement.ts` | Dieselbe Anzeige als DOM-Element für Mapbox-Popups |
 | `Konfidenz.css` | Aussehen, nutzt `currentColor` und passt sich so dem Popup oder der Box an |
 
@@ -93,6 +93,7 @@ ihn gegenüber John Deere nennen würde.
 |---|---|---|
 | Popup einer H3-Zelle (#17) | INVEKOS 2024 Weizen und Soja | mittel, ohne Flächenwert „unbekannt“ |
 | Box „Fahrzeitabdeckung (60 Min.)“ (#19) | Mapbox-Fahrzeit, Beispiel-Standorte, INVEKOS 2024, CRM-Testkunden (nur wenn geladen), zum Aufklappen | niedrig, wegen der Testdaten |
+| Glocke und Besuchsplan (#131) | keine Datenquelle, sondern die Note eines zweiten KI-Modells (1 bis 10); Darstellung `src/empfehlung/EmpfehlungKonfidenz.tsx` mit denselben Balken | Note ab 7 hoch, ab 4 mittel, darunter niedrig (ausgeblendet), ohne Bewertung unbekannt |
 
 ## Geprüft
 

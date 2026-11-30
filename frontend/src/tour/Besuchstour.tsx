@@ -177,6 +177,7 @@ export default function Besuchstour() {
         <BesuchsplanPruefen
           key={task.id}
           besuchsplan={plan}
+          tourId={vars.tourId}
           busy={busy}
           onSubmit={(neuerPlan, bestaetigt) =>
             fertig(

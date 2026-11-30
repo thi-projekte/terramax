@@ -192,3 +192,44 @@
   white-space: pre-wrap;
   color: var(--text-h);
 }
+
+/* Begründung und Konfidenz je Kunde, Alternativen unter „Mehr anzeigen“ (#131) */
+
+.tour-plan-empfehlung {
+  margin-top: 6px;
+}
+
+/* mit Begründung und Konfidenz brauchen die Kunden mehr Abstand voneinander */
+.tour-plan:has(.tour-plan-empfehlung) {
+  gap: 18px;
+}
+
+.tour-plan-grund {
+  color: var(--text-h);
+  font-size: 0.95em;
+}
+
+.tour-plan-mehr {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tour-plan-alternativen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-plan-alternativen li {
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+.tour-plan-alternativen .tour-plan-name {
+  width: auto;
+}

@@ -1,34 +1,43 @@
-export type Alert = {
-    id: number
-    territory: string
+import type { Bewertung } from './empfehlung/empfehlung'
+import { terramaxGet } from './terramaxApi'
+
+// Wöchentliche Hinweise für die Glocke (#24) mit Konfidenz (#131). Die Hinweise erzeugt der terramax-service aus den
+// echten Daten des Händlers (GET /alerts/weekly), je Händler und Zustelltag einmal.
+
+export type AlertKind = 'follow_up' | 'skipped_visit' | 'new_lead' | 'long_unvisited'
+
+export type Alert = Readonly<{
+    /** stabil innerhalb der Woche */
+    id: string
+    kind: AlertKind
+    /** z. B. „Folgetermin“ */
+    label: string
+    customerId: number
+    customerName: string | null
+    region: string | null
+    /** Lead aus der Schnellerfassung */
+    lead: boolean
+    /** was zu tun ist und warum */
     reason: string
+    basedOn: readonly string[]
+    /** Datenquelle, z. B. „Besuchsprotokoll“ */
     source: string
-    priority: number
-}
+    confidence: Bewertung
+}>
 
-// mock data
-const mockAlerts: Alert[] = [
-    { id: 1, territory: 'Ingolstadt North', reason: 'New potential customer: Huber Agrar GmbH registered a new farm', source: 'Public business registry', priority: 1 },
-    { id: 2, territory: 'Ingolstadt North', reason: 'Existing customer Meier KG viewed 3 tractor models online', source: 'Website analytics', priority: 2 },
-    { id: 3, territory: 'Ingolstadt North', reason: 'Service contract of Bauer Landtechnik expires in 4 weeks', source: 'CRM', priority: 3 },
-    { id: 4, territory: 'Ingolstadt North', reason: 'Existing customer Schmid ordered spare parts twice this month', source: 'Service records', priority: 4 },
-    { id: 5, territory: 'Ingolstadt North', reason: 'Farm Wagner expanded its land by 40 hectares', source: 'Market data', priority: 5 },
-    { id: 6, territory: 'Ingolstadt North', reason: 'Customer Fischer has not been contacted for 6 months', source: 'CRM', priority: 6 },
-    { id: 7, territory: 'Eichstätt', reason: 'New potential customer: Hofgut Altmühl opened a second site', source: 'Public business registry', priority: 1 },
-    { id: 8, territory: 'Eichstätt', reason: 'Existing customer Weber requested a quote online', source: 'CRM', priority: 2 },
-]
-
-const territoryByUser: Record<string, string> = {
-    'testuser': 'Ingolstadt North',
-    'sales': 'Eichstätt',
-    'dealer': 'Ingolstadt North'
-}
-
-const defaultTerritory = 'Eichstätt'
-
-export function getTerritory(username: string): string {
-    return territoryByUser[username] ?? defaultTerritory
-}
+export type WeeklyAlerts = Readonly<{
+    dealerId: string
+    dealerName: string | null
+    /** JJJJ-MM-TT */
+    deliveredOn: string
+    judged: boolean
+    /** sichtbar, wichtigster zuerst (höchstens 5) */
+    alerts: readonly Alert[]
+    /** für „Mehr anzeigen“, beste Note zuerst */
+    more: readonly Alert[]
+    /** Anzahl ausgeblendeter Hinweise mit niedriger Konfidenz */
+    hidden: number
+}>
 
 export function getLastDeliveryDate(deliveryDay: number, today = new Date()): Date {
     const date = new Date(today)
@@ -38,17 +47,13 @@ export function getLastDeliveryDate(deliveryDay: number, today = new Date()): Da
     return date
 }
 
-export type WeeklyAlerts = {
-    territory: string
-    deliveredOn: Date
-    alerts: Alert[]
+/** Datum als JJJJ-MM-TT in lokaler Zeit (toISOString würde nach UTC umrechnen). */
+export function isoDate(date: Date): string {
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${date.getFullYear()}-${month}-${day}`
 }
 
-export function getWeeklyAlerts(username: string, deliveryDay: number, max = 5): WeeklyAlerts {
-    const territory = getTerritory(username)
-    const alerts = mockAlerts
-        .filter((alert) => alert.territory === territory)
-        .sort((a, b) => a.priority - b.priority)
-        .slice(0, max)
-    return { territory, deliveredOn: getLastDeliveryDate(deliveryDay), alerts }
+export function fetchWeeklyAlerts(deliveredOn: string): Promise<WeeklyAlerts> {
+    return terramaxGet<WeeklyAlerts>(`/alerts/weekly?deliveredOn=${encodeURIComponent(deliveredOn)}`)
 }
