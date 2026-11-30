@@ -58,9 +58,9 @@ class VisitRecommenderTest {
                 candidates(), new PlanningConstraints(DATE, 2));
 
         // huber ist nur mittel, rückt aber nach, damit die Tour mindestens zwei Kunden hat
-        assertEquals(List.of(new PrioritizedCustomer(f.maier(), 1, "Platzhalter: noch nie besucht",
+        assertEquals(List.of(new PrioritizedCustomer(f.maier(), 1, "Noch nie besucht",
                 List.of("letzter Besuch: nie")),
-                new PrioritizedCustomer(f.huber(), 2, "Platzhalter: am längsten nicht besucht",
+                new PrioritizedCustomer(f.huber(), 2, "Seit 91 Tagen nicht besucht",
                         List.of("letzter Besuch: 2026-09-01 (91 Tage vor dem Tourtag)"))),
                 result.plan());
 
@@ -129,7 +129,7 @@ class VisitRecommenderTest {
         RecommendationJudge.Item maier = seen.get().get(0);
         assertEquals(String.valueOf(f.maier()), maier.id());
         assertTrue(maier.facts().contains("letzter Besuch: nie"));
-        assertTrue(maier.recommendation().contains("Platzhalter: noch nie besucht"));
+        assertTrue(maier.recommendation().contains("Noch nie besucht"));
         assertTrue(maier.recommendation().contains("Grundlage: letzter Besuch: nie"));
         seen.get().forEach(i -> assertTrue(!(i.facts() + i.recommendation()).contains("Hof ")));
     }

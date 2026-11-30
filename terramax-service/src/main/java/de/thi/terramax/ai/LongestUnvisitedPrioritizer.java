@@ -20,8 +20,7 @@ import java.util.List;
 @Typed(LongestUnvisitedPrioritizer.class)
 public class LongestUnvisitedPrioritizer implements VisitPrioritizer {
 
-    static final String NEVER_VISITED = "Platzhalter: noch nie besucht";
-    static final String LONGEST_UNVISITED = "Platzhalter: am längsten nicht besucht";
+    static final String NEVER_VISITED = "Noch nie besucht";
 
     private static final Comparator<Candidate> ORDER = Comparator
             .comparing(Candidate::lastVisit, Comparator.nullsFirst(Comparator.<LocalDate> naturalOrder()))
@@ -33,11 +32,23 @@ public class LongestUnvisitedPrioritizer implements VisitPrioritizer {
         List<PrioritizedCustomer> result = new ArrayList<>(sorted.size());
         for (int i = 0; i < sorted.size(); i++) {
             Candidate c = sorted.get(i);
-            result.add(new PrioritizedCustomer(c.customerId(), i + 1,
-                    c.lastVisit() == null ? NEVER_VISITED : LONGEST_UNVISITED,
+            result.add(new PrioritizedCustomer(c.customerId(), i + 1, reason(c.lastVisit(), constraints.date()),
                     List.of(lastVisit(c.lastVisit(), constraints.date()))));
         }
         return result;
+    }
+
+    /** Begründung der Regel, z. B. „Noch nie besucht“ oder „Seit 83 Tagen nicht besucht“. */
+    static String reason(LocalDate lastVisit, LocalDate tourDate) {
+        if (lastVisit == null) {
+            return NEVER_VISITED;
+        }
+        long days = ChronoUnit.DAYS.between(lastVisit, tourDate);
+        if (days <= 0) {
+            // kommt nur in den Plan, wenn es zu wenige andere Kunden gibt
+            return "Kürzlich besucht";
+        }
+        return "Seit " + days + (days == 1 ? " Tag" : " Tagen") + " nicht besucht";
     }
 
     /** Grundlage der Regel, z. B. {@code "letzter Besuch: 2026-09-02 (83 Tage vor dem Tourtag)"}. */

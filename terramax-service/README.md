@@ -307,8 +307,9 @@ oder werden ausgeblendet. Vorgaben aus dem Stakeholder-Meeting am 24.11.2026:
 1. **Erstellen:** `VisitPrioritizer` liefert die Kunden für die Tour und
    zusätzlich `terramax.recommendations.alternatives` Alternativen (Standard 3),
    je mit Begründung und Grundlage. Die Regel „am längsten nicht besucht“
-   begründet mit dem letzten Besuch, das LLM nennt die Angaben selbst (höchstens
-   drei, geprüft und gekürzt).
+   begründet mit dem letzten Besuch („Noch nie besucht“, „Seit 91 Tagen nicht
+   besucht“, Grundlage „letzter Besuch: …“), das LLM nennt die Angaben selbst
+   (höchstens drei, geprüft und gekürzt).
 2. **Bewerten:** `RecommendationJudge` gibt jeder Empfehlung eine Note von 1 bis
    10 mit kurzer Begründung. Der Bewerter (`JudgeAssistant`) läuft auf einem
    eigenen Modell (`quarkus.langchain4j.openai.judge.*`, Standard `gpt-4o`,
