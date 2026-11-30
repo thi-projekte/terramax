@@ -24,11 +24,41 @@ class LlmVisitPrioritizerTest {
             new Candidate(2, null, "Grünland", LocalDate.of(2026, 9, 1)), new Candidate(3, "Weinviertel", null, null));
 
     private static LlmVisitPrioritizer answering(VisitPrioritization answer) {
-        return new LlmVisitPrioritizer((candidates, date, max) -> answer);
+        return new LlmVisitPrioritizer((candidates, date, max, alternatives) -> answer);
     }
 
     private static VisitPrioritization.Entry entry(long id, String reason) {
-        return new VisitPrioritization.Entry(id, reason);
+        return new VisitPrioritization.Entry(id, reason, null);
+    }
+
+    @Test
+    void alternativesComeAfterTheTourAndCountTowardsTheLimit() {
+        int[] asked = new int[2];
+        var prioritizer = new LlmVisitPrioritizer((candidates, date, max, alternatives) -> {
+            asked[0] = max;
+            asked[1] = alternatives;
+            return new VisitPrioritization(List.of(entry(1, "a"), entry(2, "b"), entry(3, "c")));
+        });
+
+        List<PrioritizedCustomer> result = prioritizer.prioritize(CANDIDATES,
+                new PlanningConstraints(LocalDate.of(2026, 11, 20), 1, 1));
+
+        assertEquals(List.of(1, 1), List.of(asked[0], asked[1]));
+        assertEquals(List.of(1L, 2L), result.stream().map(PrioritizedCustomer::customerId).toList());
+    }
+
+    @Test
+    void basedOnIsCleanedUpAndLimited() {
+        String tooLong = "x".repeat(LlmVisitPrioritizer.MAX_BASED_ON_LENGTH + 10);
+        List<PrioritizedCustomer> result = answering(new VisitPrioritization(List.of(new VisitPrioritization.Entry(1,
+                "Grund", java.util.Arrays.asList(" letzter Besuch: nie ", "", null, "letzter Besuch: nie",
+                        "Segment: Ackerbau", tooLong, "zu viel")))))
+                                .prioritize(CANDIDATES, CONSTRAINTS);
+
+        List<String> basedOn = result.get(0).basedOn();
+        assertEquals(LlmVisitPrioritizer.MAX_BASED_ON, basedOn.size());
+        assertEquals(List.of("letzter Besuch: nie", "Segment: Ackerbau"), basedOn.subList(0, 2));
+        assertEquals(LlmVisitPrioritizer.MAX_BASED_ON_LENGTH, basedOn.get(2).length());
     }
 
     @Test
@@ -51,7 +81,7 @@ class LlmVisitPrioritizerTest {
 
     @Test
     void noCandidatesDoNotCallTheLlm() {
-        var prioritizer = new LlmVisitPrioritizer((candidates, date, max) -> {
+        var prioritizer = new LlmVisitPrioritizer((candidates, date, max, alternatives) -> {
             throw new AssertionError("LLM darf nicht aufgerufen werden");
         });
         assertEquals(List.of(), prioritizer.prioritize(List.of(), CONSTRAINTS));
@@ -73,7 +103,7 @@ class LlmVisitPrioritizerTest {
 
     @Test
     void errorsAreTranslatedWithoutProviderText() {
-        var error = assertThrows(PrioritizationException.class, () -> new LlmVisitPrioritizer((c, d, m) -> {
+        var error = assertThrows(PrioritizationException.class, () -> new LlmVisitPrioritizer((c, d, m, a) -> {
             throw new RuntimeException(new HttpException(429, "Kunde 1 Marchfeld ..."));
         }).prioritize(CANDIDATES, CONSTRAINTS));
         assertEquals("LLM ausgelastet, bitte später erneut versuchen", error.getMessage());
