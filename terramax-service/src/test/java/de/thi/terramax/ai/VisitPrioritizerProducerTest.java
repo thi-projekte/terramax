@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class VisitPrioritizerProducerTest {
 
     private final LongestUnvisitedPrioritizer stub = new LongestUnvisitedPrioritizer();
-    private final LlmVisitPrioritizer llm = new LlmVisitPrioritizer((c, d, m) -> null);
+    private final LlmVisitPrioritizer llm = new LlmVisitPrioritizer((c, d, m, a) -> null);
 
     @Test
     void selectsByMode() {

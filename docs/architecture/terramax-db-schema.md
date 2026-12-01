@@ -36,6 +36,11 @@ erDiagram
 - The whiteboard shows entities and cardinalities only; attributes are not yet defined.
 - The two many-to-many relationships (`DealerEmployee`–`Tour`, `Customer`–`Tour`) need
   join tables in a relational implementation, e.g. `tour_employee` and `tour_customer`.
+- Recommendations with confidence (#131) are stored per customer id only, without names:
+  `visit_recommendation` (`V7__visit_recommendation.sql`, one `plan_id` per `GET /tours/plan`) and
+  `weekly_alert` (`V8__weekly_alert.sql`, one `batch_id` per dealer and delivery day of the bell).
+  Both reference `dealer` and `customer` (deleting a customer deletes its recommendations) and keep
+  score, judge reason, confidence and placement (shown, "Mehr anzeigen", hidden).
 - Leads (#134) are customers with `status = 'LEAD'` (migration `V5__lead_capture.sql`).
   `customer` also gets `source` (`MESSE`, `BESUCH`, `MANUELL`) and an address
   (`street`, `postal_code`, `city`). The customer list, the map and tour planning only

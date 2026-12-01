@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import keycloak from './keycloak'
-import { getWeeklyAlerts } from './alerts'
 import { loadDeliveryDay, saveDeliveryDay } from './settings'
 import NotificationBell from './NotificationBell'
 import SettingsMenu from './SettingsMenu'
@@ -9,6 +8,7 @@ import RoleSections from './RoleSections'
 import AustriaMap from './AustriaMap'
 import Besuchstour from './tour/Besuchstour'
 import Schnellerfassung from './lead/Schnellerfassung'
+import type { KartenFokus } from './kartenFokus'
 import './AppTabs.css'
 
 type Tab = 'karte' | 'tour' | 'erfassung'
@@ -28,7 +28,6 @@ function startTab(): Tab {
 function App() {
     const username = keycloak.tokenParsed?.preferred_username ?? ''
     const [deliveryDay, setDeliveryDay] = useState(() => loadDeliveryDay(username))
-    const weekly = getWeeklyAlerts(username, deliveryDay)
 
     function changeDeliveryDay(day: number) {
         setDeliveryDay(day)
@@ -36,10 +35,19 @@ function App() {
     }
   const darfTour = darfTourSehen()
   const [tab, setTab] = useState<Tab>(startTab)
+  // „Auf der Karte zeigen“ aus der Glocke (#131): zur Marktkarte wechseln, die Karte fliegt zum Kunden.
+  // Beim Verlassen der Karte vergessen, sonst flöge sie beim nächsten Öffnen der Karte wieder dorthin
+  const [kartenFokus, setKartenFokus] = useState<KartenFokus | null>(null)
 
   const wechseln = (neu: Tab) => {
     setTab(neu)
+    if (neu !== 'karte') setKartenFokus(null)
     window.history.replaceState(null, '', `#${neu}`)
+  }
+
+  const zeigeAufKarte = (ziel: Omit<KartenFokus, 'key'>) => {
+    setKartenFokus({ ...ziel, key: Date.now() })
+    wechseln('karte')
   }
 
   return (
@@ -47,7 +55,7 @@ function App() {
      <header className="top-bar">
          <h1>Terramax</h1>
          <div className="top-bar-actions">
-             <NotificationBell weekly={weekly} />
+             <NotificationBell deliveryDay={deliveryDay} onZeigeAufKarte={zeigeAufKarte} />
              <SettingsMenu deliveryDay={deliveryDay} onDeliveryDayChange={changeDeliveryDay} />
              <ProfileMenu username={username} onSignOut={() => keycloak.logout()} />
          </div>
@@ -72,7 +80,7 @@ function App() {
       {tab === 'karte' && (
         <>
           <h2>Agricultural Market – Austria</h2>
-          <AustriaMap />
+          <AustriaMap fokus={kartenFokus} />
         </>
       )}
 

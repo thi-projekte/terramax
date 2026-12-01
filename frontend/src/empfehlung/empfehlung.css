@@ -1,0 +1,32 @@
+/* Konfidenz einer Empfehlung (#131), ergänzt Konfidenz.css (#20) */
+
+.empfehlung-konfidenz {
+  font-size: 0.9em;
+}
+
+.empfehlung-grundlage {
+  overflow-wrap: anywhere;
+}
+
+.empfehlung-note {
+  margin-left: 4px;
+  opacity: 0.8;
+}
+
+/* KI-Etikett vor der Begründung der Note, etwas kleiner als der Text */
+.empfehlung-urteil .ki-hinweis {
+  margin-right: 2px;
+  vertical-align: baseline;
+  font-size: 0.95em;
+}
+
+/* „Mehr anzeigen“ für Alternativen und weitere Hinweise */
+.empfehlung-mehr {
+  align-self: flex-start;
+}
+
+.empfehlung-ausgeblendet {
+  margin: 0;
+  font-size: 0.85em;
+  color: var(--text);
+}

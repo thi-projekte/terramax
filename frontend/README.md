@@ -102,6 +102,22 @@ Die Auswertung ist vorläufig und dient als MVP für die geografische Visualisie
 - **Pull Request:** #30
 - **Branch:** `feature/17-h3-market-map`
 
+**Optional: Adresse des terramax-service (Glocke, Besuchsplan)**
+
+Die Hinweise der Glocke (`GET /alerts/weekly`) und Begründung und Konfidenz im Besuchsplan
+(`GET /tours/{id}/recommendations`, beides #131) kommen aus dem `terramax-service`, mit dem
+Keycloak-Token des angemeldeten Nutzers.
+
+```env
+VITE_TERRAMAX_URL=http://localhost:8088
+```
+
+Ohne die Variable gilt `VITE_LOCATION_SERVICE_URL` (die Standorte liegen ebenfalls im
+`terramax-service`), sonst `http://localhost:8088`. Ist der Service nicht erreichbar, zeigt die
+Glocke „Hinweise konnten nicht geladen werden“ mit „Erneut versuchen“, und der Besuchsplan
+funktioniert wie bisher, nur ohne Begründung und Konfidenz. Der `terramax-service` muss den
+Frontend-Origin in `CORS_ORIGINS` erlauben.
+
 ## Deployment
 
 Das Image `ghcr.io/thi-projekte/terramax-frontend` wird bei jedem Push auf `main` (Tags `main`,
@@ -115,6 +131,7 @@ URLs als Build-Args übergeben. Sie kommen aus den GitHub-Repository-Variablen
 | `VITE_KEYCLOAK_URL` | `https://terramax-keycloak.winfprojekt.de` |
 | `VITE_API_URL` | `http://localhost:8080` |
 | `VITE_LOCATION_SERVICE_URL` | `http://localhost:8088` |
+| `VITE_TERRAMAX_URL` | Wert von `VITE_LOCATION_SERVICE_URL` |
 | `VITE_ENGINE_URL` | `http://localhost:8086/engine-rest` |
 
 Betrieb: Service `frontend` im gemeinsamen Stack `terramax` (`docker-compose.yml` im Repo-Root,

@@ -24,6 +24,7 @@ import { fetchGeoCells } from './geoLayer'
 import { DATENQUELLEN, ohneWert, type Datenquelle } from './konfidenz/datenquellen'
 import { konfidenzElement } from './konfidenz/konfidenzElement'
 import { Konfidenz } from './konfidenz/Konfidenz'
+import { FOKUS_ZOOM, fliegeZuKunde, kundenPopup, type KartenFokus } from './kartenFokus'
 
 type LocationState = { status: 'loading' } | LocationLoadResult
 import type { Feature, FeatureCollection, Polygon, MultiPolygon, Point } from 'geojson'
@@ -370,10 +371,20 @@ const sites: SiteCollection = {
   }
 }
 
-export default function AustriaMap() {
+type Props = Readonly<{
+  /** Kunde, den die Karte zeigen soll („Auf der Karte zeigen“ in der Glocke, #131) */
+  fokus?: KartenFokus | null
+}>
+
+export default function AustriaMap({ fokus = null }: Props) {
   const [showIsochrones, setShowIsochrones] = useState(false)
   const mapContainer = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
+  // Kunde aus der Glocke: Vor dem Einstiegsflug fliegt die Karte gleich dorthin statt nach Österreich,
+  // danach direkt. erledigt merkt sich, welcher Klick schon angezeigt wurde.
+  const fokusRef = useRef<KartenFokus | null>(fokus)
+  const erledigtRef = useRef<number | null>(null)
+  const flugRef = useRef<'warten' | 'fliegt' | 'fertig'>('warten')
   useEffect(() => {
   const map = mapRef.current
   if (!map) return
@@ -683,15 +694,22 @@ export default function AustriaMap() {
           map.setPaintProperty('h3-lines', 'line-opacity', 1)
         }
 
-        // Kameraflug vom Globus nach Österreich
+        // Kameraflug vom Globus nach Österreich, oder direkt zum Kunden aus der Glocke
         const startFlight = () => {
           if (disposed) return
 
-          map.once('moveend', showH3Grid)
+          const ziel = fokusRef.current
+          if (ziel) erledigtRef.current = ziel.key
+          flugRef.current = 'fliegt'
+          map.once('moveend', () => {
+            showH3Grid()
+            flugRef.current = 'fertig'
+            if (ziel && !disposed) kundenPopup(map, ziel)
+          })
 
           map.flyTo({
-            center: [14.2, 47.6],
-            zoom: 6.1,
+            center: ziel ? [ziel.longitude, ziel.latitude] : [14.2, 47.6],
+            zoom: ziel ? FOKUS_ZOOM : 6.1,
             pitch: 0,
             bearing: 0,
             duration: 6000,
@@ -733,6 +751,24 @@ export default function AustriaMap() {
       map.remove()
     }
   }, [])
+
+  // Karte ins Bild holen, sie liegt unter den Reitern
+  useEffect(() => {
+    if (fokus) mapContainer.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [fokus])
+
+  // „Auf der Karte zeigen“, wenn die Karte schon da ist (sonst nimmt der Einstiegsflug das Ziel mit)
+  useEffect(() => {
+    fokusRef.current = fokus
+    const map = mapRef.current
+    if (!fokus || !map || erledigtRef.current === fokus.key || flugRef.current === 'warten') return
+    erledigtRef.current = fokus.key
+    if (flugRef.current === 'fliegt') {
+      map.once('moveend', () => fliegeZuKunde(map, fokus))
+    } else {
+      fliegeZuKunde(map, fokus)
+    }
+  }, [fokus])
 
   return (
     <div style={{ position: 'relative', width: '100%' }}>

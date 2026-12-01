@@ -33,7 +33,9 @@ Package `de.thi.terramax.location`.
 | `de.thi.terramax.tour` | Touren, Halte mit Status (`StopTransitions`), `TourAccess` (Sichtbarkeit), Tourplanung `GET /tours/plan` (`TourPlanner`, `RoutePlanner`) |
 | `de.thi.terramax.protocol` | Besuchsprotokolle (Anlegen über die Tour, CRUD unter `/protocols/{id}`) |
 | `de.thi.terramax.lead` | Schnellerfassung von Leads (#134): Ansprechpartner (`CustomerContact`), Kommentar (`LeadNote`), `POST/GET /leads` |
-| `de.thi.terramax.ai` | `VisitPrioritizer`: Standard „am längsten nicht besucht“; OpenAI-Anbindung (LangChain4j) **auf Eis** |
+| `de.thi.terramax.ai` | `VisitPrioritizer`: Standard „am längsten nicht besucht“; OpenAI-Anbindung (LangChain4j) **auf Eis**. `RecommendationJudge`: unabhängige Bewertung von Empfehlungen (LLM as a Judge, #131) |
+| `de.thi.terramax.recommendation` | Empfehlungen mit Konfidenz (#131): `VisitRecommender` (erstellen, bewerten, filtern), `RecommendationPolicy` (Note → Stufe), `GET /tours/{id}/recommendations` |
+| `de.thi.terramax.alert` | Wochen-Hinweise für die Glocke (#24, #131): `WeeklyAlertRules`, `WeeklyAlertService`, `GET /alerts/weekly` |
 | `de.thi.terramax.security` | Rollen (auch Service-Konto `process_engine`), `CurrentUser`, `GET /me` |
 | `de.thi.terramax.seed` | Import der Testdaten für Händler und Kunden beim Start |
 | `de.thi.terramax.crm` | Synthetisches CRM (#128): Funnel-Stufe, Kaufinteresse, Kontakthistorie, Kriterium „zu wenig Aufmerksamkeit“ (`AttentionRule`) |
@@ -95,6 +97,8 @@ im Format `{"error": "…"}`.
 | `POST /tours/{id}/stops/{customerId}/skip` | beide, Engine | überspringen mit `reason` (Pflicht); idempotent bei gleichem Grund |
 | `POST /tours/{id}/stops/{customerId}/complete` | beide, Engine | als `DOKUMENTIERT` abschließen; idempotent |
 | `DELETE /tours/{id}/stops/{customerId}` | beide, Engine | Kunden aus einer geplanten Tour streichen („Besuchsplan prüfen“) |
+| `GET /tours/{id}/recommendations` | beide, Engine | Begründung, Grundlage und Konfidenz je Kunde der Tour, dazu die Alternativen für „Mehr anzeigen“ (#131), siehe [Empfehlungen mit Konfidenz](#empfehlungen-mit-konfidenz-131) |
+| `GET /alerts/weekly?deliveredOn=` | beide | Hinweise der Woche für die Glocke (#24) mit Konfidenz (#131), je Händler und Zustelltag einmal erzeugt, siehe [Wochen-Hinweise](#wochen-hinweise-für-die-glocke-get-alertsweekly) |
 | `GET /tours/{id}/protocols` | beide, Engine | Besuchsprotokolle der Tour |
 | `GET /leads` | beide | Leads des eigenen Händlers, zuletzt erfasste zuerst, mit Ansprechpartner und Kommentar der neuesten Erfassung |
 | `POST /leads` | beide | Lead erfassen (Aufrufer: speech-service nach `POST /business-cards`). Ohne `existingCustomerId` neuer Kunde mit `status = LEAD` (Name = Firma, sonst Person); mit ihr Ansprechpartner und Kommentar an den bestehenden Kunden (`404`, wenn fremd oder unbekannt) |
@@ -222,10 +226,16 @@ Schema nichts.
   Kaufinteresse, höchstens ein Eintrag je Kunde) und `crm_activity`
   (Kontakthistorie: `KONTAKT`, `ANGEBOT`, `DEMO`), jeweils mit `synthetic`.
   Synthetische Daten bekommen nur Kunden (`status = 'CUSTOMER'`), keine Leads.
+- `V7__visit_recommendation.sql`: `visit_recommendation`, die Empfehlungen eines
+  Besuchsplans mit Begründung, Grundlage, Note und Konfidenz (#131). Ein Plan
+  (`plan_id`) je Aufruf von `GET /tours/plan`; nur Kunden-IDs, keine Namen.
+- `V8__weekly_alert.sql`: `weekly_alert`, die Wochen-Hinweise der Glocke mit
+  Anlass, Begründung, Grundlage, Note und Konfidenz (#131). Eine Liste
+  (`batch_id`) je Händler und Zustelltag; nur Kunden-IDs, keine Namen.
 
-Schemaänderungen immer als **neue** Migration anlegen, nie eine bereits
-ausgerollte Migration ändern, sonst startet der Service auf dem Server nicht
-mehr (Checksumme). Direkt vor dem Merge `main` holen und prüfen, ob die Nummer
+Schemaänderungen immer als **neue** Migration anlegen (nächste freie Nummer:
+`V9`), nie eine bereits ausgerollte Migration ändern, sonst startet der Service
+auf dem Server nicht mehr (Checksumme). Direkt vor dem Merge `main` holen und prüfen, ob die Nummer
 noch frei ist; sonst die eigene Datei auf die nächste freie Nummer umbenennen.
 Zwei Migrationen mit derselben Nummer oder eine ältere Nummer nach einer schon
 ausgerollten neueren lassen den Start ebenfalls scheitern.
@@ -319,8 +329,11 @@ Platzhaltern zusammengeführt (`DefaultTourPlanner`):
    Mock-Kunden) mit Koordinaten. Wer am Tourtag oder danach schon besucht wurde,
    fällt heraus. Letzter Besuch ist das spätere Datum aus dokumentierten Halten
    (Tourdatum) und Besuchsprotokollen.
-2. **Auswahl** (`VisitPrioritizer`, Standard `LongestUnvisitedPrioritizer`): nie
-   besuchte zuerst, dann am längsten nicht besuchte, höchstens `maxVisits`.
+2. **Auswahl** (`VisitRecommender`): Erstellung über `VisitPrioritizer`
+   (Standard `LongestUnvisitedPrioritizer`: nie besuchte zuerst, dann am
+   längsten nicht besuchte), höchstens `maxVisits`, dazu Alternativen; danach
+   Bewertung und Filter nach Konfidenz, siehe
+   [Empfehlungen mit Konfidenz](#empfehlungen-mit-konfidenz-131).
 3. **Reihenfolge** (`RoutePlanner`, Standard `NearestNeighbourRoutePlanner`):
    Luftlinie ab dem Standort des Händlers, immer zum nächstgelegenen offenen Kunden.
 
@@ -336,6 +349,156 @@ Endpunkt nicht mehr, weil `TourPlan` ihn nicht hat.
 Unterschiede zum tour-service: Kunden ohne Koordinaten kommen nicht in den Plan;
 Fehler kommen als `{"error": …}` statt `{"message": …}` (die Engine wertet den
 Body nicht aus).
+
+## Empfehlungen mit Konfidenz (#131)
+
+Jede Empfehlung im Besuchsplan und jeder Hinweis der Glocke bekommt eine
+Begründung, eine Grundlage („basierend auf …“) und eine Konfidenzstufe. Schwach
+bewertete Empfehlungen nerven den Nutzer nicht: Sie rücken unter „Mehr anzeigen“
+oder werden ausgeblendet. Vorgaben aus dem Stakeholder-Meeting am 24.11.2026:
+
+- **Filtern statt nerven** (John Deere): Unsichere Empfehlungen werden aussortiert.
+- **LLM as a Judge** (Markus): Ein *anderes* Modell als das erstellende bewertet
+  jede Empfehlung, ohne den Verlauf der Erstellung, auf einer Skala von 1 bis 10.
+  Im Prompt steht je ein Beispiel für eine 1 und eine 10.
+
+### Ablauf (`VisitRecommender`)
+
+1. **Erstellen:** `VisitPrioritizer` liefert die Kunden für die Tour und
+   zusätzlich `terramax.recommendations.alternatives` Alternativen (Standard 3),
+   je mit Begründung und Grundlage. Die Regel „am längsten nicht besucht“
+   begründet mit dem letzten Besuch („Noch nie besucht“, „Seit 91 Tagen nicht
+   besucht“, Grundlage „letzter Besuch: …“), das LLM nennt die Angaben selbst
+   (höchstens drei, geprüft und gekürzt).
+2. **Bewerten:** `RecommendationJudge` gibt jeder Empfehlung eine Note von 1 bis
+   10 mit kurzer Begründung. Der Bewerter (`JudgeAssistant`) läuft auf einem
+   eigenen Modell (`quarkus.langchain4j.openai.judge.*`, Standard `gpt-4o`,
+   Temperatur 0), ohne Chat-Gedächtnis und ohne den Prompt der Erstellung. Er
+   sieht je Kunde nur die Fakten (Region, Segment, letzter Besuch, Tourtag) und
+   die Empfehlung, keine Namen oder Kontaktdaten und auch nicht den Rang der
+   Erstellung: Jede Empfehlung wird für sich bewertet. Mit Rang hat der
+   Bewerter im Test einen Kunden, der über ein Jahr nicht besucht war, nur
+   wegen des letzten Platzes abgewertet. Maßstab und Ankerbeispiele:
+   `VisitJudging.RUBRIC`. Die Note bewertet zwei Dinge zusammen: Passt die
+   Empfehlung zu den Fakten, und ist der Grund überzeugend? Sachlich richtige,
+   aber schwache Begründungen („ein Besuch schadet nicht“) landen im Mittelfeld
+   (4 bis 6), also unter „Mehr anzeigen“. Die Zahlen im Prompt entsprechen den
+   Schwellen unten; `JudgeAssistantTest` schlägt fehl, wenn sie auseinanderlaufen.
+   Unbekannte IDs, doppelte Bewertungen und Noten außerhalb von 1 bis 10 fallen
+   weg; die Empfehlung gilt dann als nicht bewertet.
+3. **Filtern** (`RecommendationPolicy`): Stufe und Platz hängen an denselben
+   Schwellen, damit die Anzeige zur Auswahl passt.
+
+   | Note | Stufe | Wohin |
+   | --- | --- | --- |
+   | ab `plan-from` (Standard 7) | `hoch` | in den Plan |
+   | ab `alternative-from` (Standard 4) | `mittel` | „Mehr anzeigen“ |
+   | darunter | `niedrig` | ausgeblendet |
+   | keine Note | `unbekannt` | in den Plan (ohne Bewertung wird nichts aussortiert) |
+
+   In den Plan kommen in der Reihenfolge der Erstellung bis zu `maxVisits`
+   Kunden mit Stufe `hoch` oder `unbekannt`; schwache Kunden werden so durch
+   stärkere Alternativen ersetzt. Hat der Plan danach weniger als zwei Kunden,
+   rücken die besten Alternativen nach (sonst wäre keine Tour möglich),
+   ausgeblendete nie.
+4. **Speichern:** Plan, Alternativen und ausgeblendete Empfehlungen landen in
+   `visit_recommendation`, damit sie nachvollziehbar sind und das Frontend sie
+   später abrufen kann.
+
+Die Stufen heißen wie im Frontend (`Konfidenzstufe` aus #20). Das Format von
+`GET /tours/plan` bleibt unverändert, weil die process-engine es genau so
+erwartet.
+
+**Ausfallsicher:** Scheitert die Erstellung per LLM, gilt die Regel „am längsten
+nicht besucht“. Scheitert die Bewertung (kein Key, LLM nicht erreichbar,
+ungültige Antwort), bleibt alles unbewertet und es wird nichts aussortiert. Die
+Tour startet also immer. Geloggt wird nur die Fehlermeldung, nie Kundendaten.
+
+### Abruf (`GET /tours/{id}/recommendations`)
+
+Die Tour speichert nicht, aus welchem Plan sie entstanden ist, weil
+`GET /tours/plan` und `POST /tours` getrennte Aufrufe der Engine sind und deren
+Format gleich bleibt. Zugeordnet wird der neueste Plan desselben Händlers für
+denselben Tourtag, der vor der Tour entstand und alle Kunden der Tour im Plan
+hat. Beim Prüfen des Plans werden Kunden nur gestrichen, nie hinzugefügt, daher
+passt die Regel auch danach. Ohne passenden Plan (z. B. ältere Touren) sind die
+Listen leer.
+
+```json
+{"tourId": 1, "planId": "5b0e6c1e-…", "judged": true,
+ "visits": [{"customerId": 3, "name": "Testbetrieb 03 (fiktiv)", "region": "Mostviertel", "rank": 1,
+             "reason": "Noch nie besucht, daher zuerst.", "basedOn": ["letzter Besuch: nie"],
+             "confidence": {"level": "hoch", "score": 9, "reason": "Die Fakten stützen die Empfehlung klar."}}],
+ "alternatives": [{"customerId": 8, "…": "…", "confidence": {"level": "mittel", "score": 5, "reason": "…"}}],
+ "hidden": 1}
+```
+
+`visits` stehen in Fahrreihenfolge, `alternatives` beste Note zuerst.
+Ausgeblendete Empfehlungen fehlen absichtlich, `hidden` zählt sie, damit das
+Frontend „1 Vorschlag mit niedriger Konfidenz ausgeblendet“ zeigen kann.
+
+### Wochen-Hinweise für die Glocke (`GET /alerts/weekly`)
+
+Die Glocke (#24) zeigte bisher feste Beispieldaten. Jetzt erzeugt
+`WeeklyAlertService` die Hinweise aus den echten Daten des Händlers, nach
+demselben Muster wie der Besuchsplan: erstellen, bewerten, filtern.
+
+1. **Erstellen** (`WeeklyAlertRules`, regelbasiert, ohne LLM), wichtigster
+   Anlass zuerst, je Kunde nur einer, höchstens 10:
+   - **Folgetermin** aus dem letzten Besuchsprotokoll, fällig bis Ende der Woche
+     oder seit höchstens 28 Tagen überfällig, und seitdem kein Besuch
+   - **Übersprungener Besuch** einer Tour der letzten 7 Tage, nicht nachgeholt
+   - **Neuer Lead** aus der Schnellerfassung der letzten 7 Tage, nie besucht
+   - **Lange nicht besucht**: nie oder seit mindestens 180 Tagen, höchstens 3
+2. **Bewerten** mit demselben Bewerter, Maßstab `AlertJudging.RUBRIC` (Anlass
+   für *diese* Woche; je ein Beispiel für 1 und 10). Der Bewerter sieht Art,
+   Region, Segment, letzten Besuch und Grundlage, keine Namen; Freitexte aus
+   Protokoll und Schnellerfassung nur einzeilig und auf 120 Zeichen gekürzt.
+3. **Filtern** mit `RecommendationPolicy`: sichtbar höchstens 5 (wie in #24),
+   weitere und mittlere unter „Mehr anzeigen“ (`more`), niedrige ausgeblendet
+   (`hidden` zählt sie). Ohne Bewertung wird nichts aussortiert.
+
+Die Liste entsteht **einmal je Händler und Zustelltag** und wird in
+`weekly_alert` gespeichert. Weitere Abrufe derselben Woche lesen nur, neue Daten
+kommen mit der nächsten Zustellung. So fragt nicht jedes Öffnen der App das LLM.
+Der Zustelltag (`deliveredOn`) kommt aus der Einstellung im Frontend und darf
+höchstens 6 Tage zurückliegen (sonst 400). Rollen: Sales Professional und Dealer
+Principal; beide sehen die Hinweise ihres Händlers.
+
+```json
+{"dealerId": "D-100", "dealerName": "Landtechnik Wels GmbH", "deliveredOn": "2026-11-30", "judged": true,
+ "alerts": [{"id": "follow_up-3", "kind": "follow_up", "label": "Folgetermin", "customerId": 3,
+             "customerName": "Testbetrieb 03 (fiktiv)", "region": "Mostviertel", "lead": false,
+             "reason": "Folgetermin am 02.12.2026: Angebot für das Mähwerk vorstellen",
+             "basedOn": ["Besuchsprotokoll vom 04.11.2026", "Folgetermin: 02.12.2026", "Nächste Schritte: …"],
+             "source": "Besuchsprotokoll",
+             "confidence": {"level": "hoch", "score": 9, "reason": "Konkreter, belegter Termin in dieser Woche."},
+             "latitude": 48.2, "longitude": 14.1, "crmUrl": null}],
+ "more": [], "hidden": 1}
+```
+
+`latitude`, `longitude` und `crmUrl` braucht die Glocke für „Auf der Karte zeigen“
+und „Im CRM öffnen“ (null, wenn der Kunde keine hat).
+
+### Einschalten
+
+Standard ist `terramax.judge.mode=off`: keine Bewertung, Konfidenz `unbekannt`,
+Plan wie bisher. Bewertung einschalten mit `TERRAMAX_JUDGE_MODE=llm` und
+`OPENAI_API_KEY`. Erstellung und Bewertung müssen verschiedene Modelle sein;
+sind beide gleich, startet der Service im Modus `llm` nicht. Die Erstellung per
+LLM (`TERRAMAX_PRIORITIZER_MODE=llm`) ist davon unabhängig und weiter auf Eis;
+der Bewerter bewertet auch die Regel „am längsten nicht besucht“.
+
+### Tests
+
+Ohne echtes LLM: `RecordingChatModel` ersetzt das Modell der Erstellung,
+`RecordingJudgeModel` das des Bewerters (`@ModelName("judge")`).
+`JudgeAssistantTest` prüft die Vorgaben (eigenes Modell, kein Verlauf, Skala mit
+Ankern), `VisitRecommenderSelectTest` die Aufteilung,
+`TourRecommendationResourceTest` den Endpunkt. Für die Glocke:
+`WeeklyAlertRulesTest` (jede Regel mit ihren Grenzen), `WeeklyAlertSelectTest`
+(Aufteilung, Maßstab) und `WeeklyAlertResourceTest` (Endpunkt, gespeicherte
+Woche, Rollen, Zustelltag); alle Daten relativ zu heute.
 
 ## Platzhalter-Schnittstellen
 
@@ -416,6 +579,9 @@ zum Team-Keycloak. Secrets sind nicht nötig und gehören nicht ins Repository.
 
 3. `cd frontend && npm install && npm run dev`, dann http://localhost:5173
    öffnen und anmelden. Auf der Karte erscheinen die Standorte in drei Kategorien.
+   Die Glocke und der Besuchsplan (#131) nutzen dieselbe Adresse, außer
+   `VITE_TERRAMAX_URL` ist gesetzt. Hinweise gibt es nur mit `dealer_id` im
+   Token (Sales Professional oder Dealer Principal eines Händlers).
 
 ## CORS
 
@@ -478,8 +644,12 @@ die Datei als `.env` kopieren und befüllen. `.env` wird nicht committet.
 | `QUARKUS_DATASOURCE_JDBC_URL` | ja | z. B. `jdbc:postgresql://<host>:5432/<db>` |
 | `QUARKUS_DATASOURCE_USERNAME` | ja | Datenbank-Benutzer |
 | `QUARKUS_DATASOURCE_PASSWORD` | ja | Datenbank-Passwort |
-| `OPENAI_API_KEY` | nein | optional; nur für `TERRAMAX_PRIORITIZER_MODE=llm`, das auf Eis ist |
+| `OPENAI_API_KEY` | nein | optional; für `TERRAMAX_JUDGE_MODE=llm` und `TERRAMAX_PRIORITIZER_MODE=llm` (auf Eis) |
 | `TERRAMAX_PRIORITIZER_MODE` | nein | `stub` (Standard) oder `llm` (auf Eis) |
+| `TERRAMAX_JUDGE_MODE` | nein | Bewertung der Empfehlungen (#131): `off` (Standard) oder `llm` |
+| `QUARKUS_LANGCHAIN4J_OPENAI_JUDGE_CHAT_MODEL_MODEL_NAME` | nein | Modell des Bewerters (Standard `gpt-4o`), muss sich vom Modell der Erstellung unterscheiden |
+| `TERRAMAX_RECOMMENDATIONS_PLAN_FROM`, `TERRAMAX_RECOMMENDATIONS_ALTERNATIVE_FROM` | nein | Schwellen für `hoch` und `mittel` (Standard 7 und 4) |
+| `TERRAMAX_RECOMMENDATIONS_ALTERNATIVES` | nein | Alternativen je Besuchsplan (Standard 3) |
 | `TERRAMAX_SEED_ENABLED` | nein | Testdaten beim Start importieren (Standard `true`) |
 | `TERRAMAX_CRM_SEED_ENABLED` | nein | synthetisches CRM beim Start anlegen (Standard `true`) |
 

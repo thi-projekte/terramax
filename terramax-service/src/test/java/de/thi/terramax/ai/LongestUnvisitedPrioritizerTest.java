@@ -27,8 +27,16 @@ class LongestUnvisitedPrioritizerTest {
 
         assertEquals(List.of(2L, 3L, 1L, 4L), result.stream().map(PrioritizedCustomer::customerId).toList());
         assertEquals(List.of(1, 2, 3, 4), result.stream().map(PrioritizedCustomer::rank).toList());
-        assertEquals(LongestUnvisitedPrioritizer.NEVER_VISITED, result.get(0).reason());
-        assertEquals(LongestUnvisitedPrioritizer.LONGEST_UNVISITED, result.get(1).reason());
+        assertEquals(List.of("Noch nie besucht", "Seit 172 Tagen nicht besucht", "Seit 50 Tagen nicht besucht",
+                "Seit 19 Tagen nicht besucht"), result.stream().map(PrioritizedCustomer::reason).toList());
+    }
+
+    @Test
+    void reasonCountsDaysUntilTheTourDate() {
+        assertEquals("Noch nie besucht", LongestUnvisitedPrioritizer.reason(null, DATE));
+        assertEquals("Seit 1 Tag nicht besucht", LongestUnvisitedPrioritizer.reason(DATE.minusDays(1), DATE));
+        assertEquals("Kürzlich besucht", LongestUnvisitedPrioritizer.reason(DATE, DATE));
+        assertEquals("Kürzlich besucht", LongestUnvisitedPrioritizer.reason(DATE.plusDays(2), DATE));
     }
 
     @Test

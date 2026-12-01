@@ -7,7 +7,7 @@
 # Variablen in Portainer (Geheimnisse nie in diese Datei schreiben):
 #   OPENAI_API_KEY            Pflicht für Spracherkennung und Besuchsprotokolle im speech-service
 #                             (ohne Key antworten /transcriptions und /protocols mit 502);
-#                             im terramax-service optional (LLM-Priorisierung ist auf Eis)
+#                             im terramax-service optional (Bewertung der Empfehlungen, LLM-Priorisierung auf Eis)
 #   SPEECH_SERVICE_TAG        optional, Standard main, z. B. sha-<commit>
 #   SPEECH_TERRAMAX_URL       optional, Adresse des terramax-service für den speech-service,
 #                             Standard http://terramax-service:8080
@@ -18,6 +18,7 @@
 #   TERRAMAX_SERVICE_TAG      optional, Standard main, z. B. sha-abc1234
 #   TERRAMAX_SEED_ENABLED     optional, Standard true; false, sobald echte CRM-Daten kommen (Testdaten-Import)
 #   TERRAMAX_CRM_SEED_ENABLED optional, Standard true; false, sobald es ein echtes CRM gibt (synthetisches CRM)
+#   TERRAMAX_JUDGE_MODE       optional, Standard off; llm lässt Empfehlungen bewerten (#131, braucht OPENAI_API_KEY)
 #   PROCESS_ENGINE_DB_PASSWORD  Pflicht, Passwort der Engine-Datenbank (ohne startet der Stack nicht)
 #   PROCESS_ENGINE_TAG        optional, Standard latest, z. B. sha-abc1234
 #   PROCESS_ENGINE_CORS_ORIGINS erlaubte Frontend-Origins der Engine-REST-API, kommagetrennt
@@ -42,13 +43,16 @@ services:
       QUARKUS_DATASOURCE_USERNAME: terramax
       QUARKUS_DATASOURCE_PASSWORD: ${TERRAMAX_DB_PASSWORD:?TERRAMAX_DB_PASSWORD in Portainer setzen}
       CORS_ORIGINS: ${TERRAMAX_CORS_ORIGINS}
-      # Optional, die LLM-Priorisierung ist auf Eis. Wert nur in Portainer setzen. Ohne Wert käme ein leerer String
-      # an, an dem Quarkus beim Start scheitert; deshalb der Platzhalter (wird im Modus stub nie benutzt)
+      # Optional, nur für die Bewertung der Empfehlungen (llm) und die LLM-Priorisierung (auf Eis). Wert nur in
+      # Portainer setzen. Ohne Wert käme ein leerer String an, an dem Quarkus beim Start scheitert; deshalb der
+      # Platzhalter (wird in den Modi stub und off nie benutzt)
       OPENAI_API_KEY: ${OPENAI_API_KEY:-not-configured}
       # Testhändler und Mock-Kunden beim Start anlegen (legt nur Fehlendes an)
       TERRAMAX_SEED_ENABLED: ${TERRAMAX_SEED_ENABLED:-true}
       # Synthetische CRM-Daten für die Mock-Kunden anlegen (legt nur Fehlendes an)
       TERRAMAX_CRM_SEED_ENABLED: ${TERRAMAX_CRM_SEED_ENABLED:-true}
+      # Bewertung der Empfehlungen (#131): off (Standard) oder llm, siehe terramax-service/README.md
+      TERRAMAX_JUDGE_MODE: ${TERRAMAX_JUDGE_MODE:-off}
     depends_on:
       terramax-db:
         condition: service_healthy
