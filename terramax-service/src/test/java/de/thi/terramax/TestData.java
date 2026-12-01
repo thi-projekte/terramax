@@ -1,10 +1,12 @@
 package de.thi.terramax;
 
+import de.thi.terramax.common.ClockProducer;
 import de.thi.terramax.customer.Customer;
 import de.thi.terramax.customer.CustomerSource;
 import de.thi.terramax.customer.CustomerStatus;
 import de.thi.terramax.dealer.Dealer;
 import de.thi.terramax.dealer.DealerEmployee;
+import de.thi.terramax.lead.LeadNote;
 import de.thi.terramax.protocol.VisitorProtocol;
 import de.thi.terramax.security.Roles;
 import de.thi.terramax.tour.StopStatus;
@@ -55,8 +57,10 @@ public class TestData {
     /** Leert alle Tabellen des Kernmodells (auch die beim Start importierten Testdaten). */
     @Transactional
     public void clear() {
-        em.createNativeQuery("TRUNCATE lead_note, customer_contact, visitor_protocol, tour_customer, tour_employee, "
-                + "tour, customer, dealer_employee, dealer RESTART IDENTITY CASCADE").executeUpdate();
+        em.createNativeQuery(
+                "TRUNCATE weekly_alert, visit_recommendation, lead_note, customer_contact, visitor_protocol, "
+                        + "tour_customer, tour_employee, tour, customer, dealer_employee, dealer RESTART IDENTITY CASCADE")
+                .executeUpdate();
     }
 
     @Transactional
@@ -110,6 +114,61 @@ public class TestData {
         TourCustomer stop = tour.stop(customerId).orElseThrow();
         stop.status = StopStatus.DOKUMENTIERT;
         stop.finishedAt = OffsetDateTime.now();
+    }
+
+    /** Tour bei D-100, gefahren von sales, ohne API. */
+    @Transactional
+    public long addTour(LocalDate date, List<Long> customerIds) {
+        Dealer dealer = Dealer.findById(DEALER);
+        DealerEmployee sales = DealerEmployee.find("keycloakUserId", SALES_SUB).firstResult();
+        List<Customer> customers = customerIds.stream().map(id -> Customer.<Customer> findById(id)).toList();
+        return tour(dealer, date, List.of(sales), customers).id;
+    }
+
+    /** Setzt einen Halt direkt in der Datenbank auf UEBERSPRUNGEN (ohne API). */
+    @Transactional
+    public void skipStop(long tourId, long customerId, String reason) {
+        Tour tour = Tour.findById(tourId);
+        TourCustomer stop = tour.stop(customerId).orElseThrow();
+        stop.status = StopStatus.UEBERSPRUNGEN;
+        stop.skipReason = reason;
+        stop.finishedAt = OffsetDateTime.now();
+    }
+
+    /** Besuchsprotokoll mit Folgetermin, angelegt zum angegebenen Zeitpunkt. */
+    @Transactional
+    public long addFollowUp(long tourId, long customerId, OffsetDateTime createdAt, LocalDate followUpDate,
+            String nextSteps) {
+        VisitorProtocol p = new VisitorProtocol();
+        p.tour = Tour.findById(tourId);
+        p.customer = Customer.findById(customerId);
+        p.outcome = "Interesse";
+        p.nextSteps = nextSteps;
+        p.followUpDate = followUpDate;
+        p.createdBy = SALES_SUB;
+        // vor persist() setzen: created_at ist nicht änderbar
+        p.createdAt = createdAt;
+        p.persist();
+        return p.id;
+    }
+
+    /** Entfernt die Folgetermine der festen Protokolle, damit Tests nicht vom heutigen Datum abhängen. */
+    @Transactional
+    public void clearFollowUps() {
+        VisitorProtocol.update("followUpDate = null where followUpDate is not null");
+    }
+
+    /** Erfassung eines Leads (Schnellerfassung) zum angegebenen Zeitpunkt, ohne API. */
+    @Transactional
+    public void addLeadNote(long customerId, OffsetDateTime createdAt, String eventName, String comment) {
+        LeadNote note = new LeadNote();
+        note.customer = Customer.findById(customerId);
+        note.eventName = eventName;
+        note.comment = comment;
+        note.source = CustomerSource.MESSE;
+        note.createdBy = SALES_SUB;
+        note.createdAt = createdAt;
+        note.persist();
     }
 
     /** Setzt den Status einer Tour direkt in der Datenbank. */
@@ -184,6 +243,9 @@ public class TestData {
         p.nextSteps = "Angebot schicken";
         p.followUpDate = LocalDate.of(2026, 11, 27);
         p.createdBy = createdBy;
+        // Fest auf den Tourtag statt "jetzt": createdAt zählt als letzter Besuch (LastVisits), sonst hängen
+        // Planungstests mit festem Datum vom Tag des Testlaufs ab
+        p.createdAt = tour.tourDate.atTime(16, 0).atZone(ClockProducer.ZONE).toOffsetDateTime();
         p.persist();
         return p;
     }

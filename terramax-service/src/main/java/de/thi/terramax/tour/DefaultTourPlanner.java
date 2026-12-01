@@ -6,6 +6,7 @@ import de.thi.terramax.ai.VisitPrioritizer.PlanningConstraints;
 import de.thi.terramax.ai.VisitPrioritizer.PrioritizedCustomer;
 import de.thi.terramax.customer.Customer;
 import de.thi.terramax.dealer.Dealer;
+import de.thi.terramax.recommendation.VisitRecommender;
 import de.thi.terramax.tour.RoutePlanner.Coordinates;
 import de.thi.terramax.tour.RoutePlanner.PlannedStop;
 import de.thi.terramax.tour.RoutePlanner.RouteStop;
@@ -25,8 +26,9 @@ import java.util.stream.Collectors;
  * <ol>
  * <li><b>Kandidaten:</b> Kunden des Händlers mit Koordinaten. Wer am Tourtag oder danach schon besucht wurde, fällt
  * heraus. Letzter Besuch ist das spätere Datum aus dokumentierten Halten (Tourdatum) und Besuchsprotokollen.</li>
- * <li><b>Auswahl:</b> {@link VisitPrioritizer}, Standard {@code LongestUnvisitedPrioritizer}: nie besuchte zuerst, dann
- * am längsten nicht besuchte.</li>
+ * <li><b>Auswahl:</b> {@link VisitRecommender}: Erstellung über {@link VisitPrioritizer} (Standard
+ * {@code LongestUnvisitedPrioritizer}: nie besuchte zuerst, dann am längsten nicht besuchte), unabhängige Bewertung und
+ * Filter nach Konfidenz (#131).</li>
  * <li><b>Reihenfolge:</b> {@link RoutePlanner}, Standard {@link NearestNeighbourRoutePlanner}: Luftlinie ab dem
  * Standort des Händlers, immer zum nächstgelegenen offenen Kunden.</li>
  * </ol>
@@ -36,13 +38,13 @@ import java.util.stream.Collectors;
 @DefaultBean
 public class DefaultTourPlanner implements TourPlanner {
 
-    private final VisitPrioritizer prioritizer;
+    private final VisitRecommender recommender;
     private final RoutePlanner routePlanner;
     private final EntityManager em;
 
     @Inject
-    public DefaultTourPlanner(VisitPrioritizer prioritizer, RoutePlanner routePlanner, EntityManager em) {
-        this.prioritizer = prioritizer;
+    public DefaultTourPlanner(VisitRecommender recommender, RoutePlanner routePlanner, EntityManager em) {
+        this.recommender = recommender;
         this.routePlanner = routePlanner;
         this.em = em;
     }
@@ -60,7 +62,7 @@ public class DefaultTourPlanner implements TourPlanner {
         List<Candidate> candidates = customers.stream()
                 .map(c -> new Candidate(c.id, c.region, c.segment, lastVisits.get(c.id))).toList();
 
-        List<PrioritizedCustomer> prioritized = prioritizer.prioritize(candidates, constraints);
+        List<PrioritizedCustomer> prioritized = recommender.recommend(dealerId, candidates, constraints).plan();
         Map<Long, Customer> byId = customers.stream().collect(Collectors.toMap(c -> c.id, Function.identity()));
         List<RouteStop> stops = prioritized.stream().map(p -> byId.get(p.customerId()))
                 .map(c -> new RouteStop(c.id, c.latitude, c.longitude)).toList();

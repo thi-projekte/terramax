@@ -5,6 +5,8 @@ import { toProtokoll } from '../speech/tourProtocol'
 import { transcribe } from '../speech/transcribe'
 import { MAX_RECORDING_SECONDS, useVoiceRecorder } from '../speech/useVoiceRecorder'
 import type { Kunde, Protokoll, Touruebersicht } from './engineApi'
+import { PlanAlternativen, PlanBegruendung } from './PlanEmpfehlungen'
+import { empfehlungFuer, usePlanEmpfehlungen } from './usePlanEmpfehlungen'
 
 // Je Aufgabe (User Task) im BPMN-Modell "Besuchstour" ein Bildschirm.
 // Die Komponenten zeigen nur an und melden Eingaben über onSubmit; die Engine-Aufrufe macht Besuchstour.tsx.
@@ -74,10 +76,20 @@ export function TourStarten({ onSubmit, busy }: Readonly<{ onSubmit: (tourDatum:
 
 export function BesuchsplanPruefen({
   besuchsplan,
+  tourId,
   onSubmit,
   busy,
-}: Readonly<{ besuchsplan: Kunde[]; onSubmit: (plan: Kunde[], bestaetigt: boolean) => void } & Busy>) {
+}: Readonly<
+  {
+    besuchsplan: Kunde[]
+    /** Tour im terramax-service, für Begründung und Konfidenz (#131) */
+    tourId?: number
+    onSubmit: (plan: Kunde[], bestaetigt: boolean) => void
+  } & Busy
+>) {
   const [plan, setPlan] = useState(besuchsplan)
+  const empfehlungen = usePlanEmpfehlungen(tourId)
+  const bewertet = empfehlungen.status === 'da' && empfehlungen.daten.judged
   const zuWenig = plan.length < 2
 
   const verschieben = (index: number, richtung: -1 | 1) => {
@@ -90,7 +102,17 @@ export function BesuchsplanPruefen({
   return (
     <div className="tour-card">
       <h3>Besuchsplan prüfen</h3>
-      <p>Kunden mit dem am längsten zurückliegenden Besuch, sortiert nach Luftlinie. Du kannst Kunden entfernen oder umsortieren.</p>
+      {bewertet ? (
+        <p>
+          Vorschläge für die Tour, sortiert nach Luftlinie. Ein zweites KI-Modell hat jede Empfehlung unabhängig geprüft,
+          schwach bewertete sind aussortiert. Du kannst Kunden entfernen oder umsortieren.
+        </p>
+      ) : (
+        <p>Kunden mit dem am längsten zurückliegenden Besuch, sortiert nach Luftlinie. Du kannst Kunden entfernen oder umsortieren.</p>
+      )}
+      {empfehlungen.status === 'fehler' && (
+        <p className="empfehlung-ausgeblendet">Begründung und Konfidenz konnten nicht geladen werden: {empfehlungen.meldung}</p>
+      )}
       <ol className="tour-plan">
         {plan.map((kunde, index) => (
           <li key={kunde.kundeId}>
@@ -119,10 +141,12 @@ export function BesuchsplanPruefen({
                 ✕
               </button>
             </span>
+            <PlanBegruendung empfehlung={empfehlungFuer(empfehlungen, kunde)} />
           </li>
         ))}
       </ol>
       {zuWenig && <p className="tour-hint">Eine Tour braucht mindestens zwei Kunden.</p>}
+      {empfehlungen.status === 'da' && <PlanAlternativen daten={empfehlungen.daten} />}
       <div className="tour-actions">
         <button type="button" disabled={busy} onClick={() => onSubmit(plan, false)}>
           Tour verwerfen

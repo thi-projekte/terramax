@@ -85,10 +85,12 @@ Der Hinweis „(KI-gestützt)“ steht zusätzlich sichtbar im Text, damit er au
 |---|---|---|
 | Besuchstour, Schritt „Protokoll prüfen“ | `src/tour/Schritte.tsx` | KI-Entwurf aus der Sprachnotiz |
 | Standort-Popup der Karte | `src/locationLayer.ts` | Herkunft „✦ Web-Recherche (KI-gestützt)“ mit Tooltip: Standort von einer KI recherchiert, Quelle und Prüfstatus stehen schon im Popup |
+| Glocke und Besuchsplan (#131) | `src/empfehlung/EmpfehlungKonfidenz.tsx` | „✦ KI-Bewertung“ vor der Begründung der Note: Die Note und ihren Grund schreibt ein zweites KI-Modell (LLM as a Judge) |
 
 Bewusst nicht gekennzeichnet:
 
-- Weekly Alerts (`src/alerts.ts`): regelbasiert, nicht KI-generiert.
+- Text der Weekly Alerts (`src/alerts.ts`): regelbasiert aus den Daten des Händlers, nicht KI-generiert. Nur ihre
+  Bewertung (Konfidenz) stammt von einer KI und trägt deshalb „✦ KI-Bewertung“.
 - Transkript der Sprachnotiz: wörtliche Umwandlung von Sprache in Text, kein zusammengefasster oder entworfener
   Inhalt. Es wird direkt beim KI-Entwurf angezeigt, den es begründet.
 - Bestätigte Protokolle (Tourübersicht, Protokoll-Zusammenfassung): vom Nutzer geprüft, siehe Regeln.
