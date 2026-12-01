@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import keycloak from '../keycloak'
 import { ROLES, hasRole } from '../roles'
-import { getWeeklyAlerts } from '../alerts'
+import type { KartenFokus } from '../kartenFokus'
 import { loadDeliveryDay, saveDeliveryDay } from '../settings'
 import NotificationBell from '../NotificationBell'
 import SettingsMenu from '../SettingsMenu'
@@ -50,7 +50,9 @@ export default function AppShell() {
   const [captureOpen, setCaptureOpen] = useState(false)
 
   const [deliveryDay, setDeliveryDay] = useState(() => loadDeliveryDay(username))
-  const weekly = getWeeklyAlerts(username, deliveryDay)
+  // „Auf der Karte zeigen“ aus der Glocke (#131); beim Wechsel in eine andere Ansicht vergessen,
+  // sonst flöge die Karte beim nächsten Öffnen wieder dorthin
+  const [kartenFokus, setKartenFokus] = useState<KartenFokus | null>(null)
 
   // Hash immer auf die aktuelle Ansicht setzen
   useEffect(() => {
@@ -63,10 +65,20 @@ export default function AppShell() {
       const nextMode = navEntry(next).mode ?? mode
       setMode(nextMode)
       setLastView((prev) => ({ ...prev, [nextMode]: next }))
+      setKartenFokus(null)
       if (window.location.hash !== hashFor(next)) window.history.pushState(null, '', hashFor(next))
       document.querySelector('.viewscroll')?.scrollTo({ top: 0 })
     },
     [modes, mode],
+  )
+
+  // Sales Professionals landen auf der Marktkarte, reine Dealer Principals auf der strategischen Karte
+  const zeigeAufKarte = useCallback(
+    (ziel: Omit<KartenFokus, 'key'>) => {
+      goto(modes.includes('sales') ? 'karte' : 'strategie')
+      setKartenFokus({ ...ziel, key: Date.now() })
+    },
+    [goto, modes],
   )
 
   // Zurück-/Vorwärts-Taste und Links mit #/ansicht
@@ -87,7 +99,10 @@ export default function AppShell() {
     }
   }, [modes, mode])
 
-  const shell: Shell = useMemo(() => ({ goto, openCapture: () => setCaptureOpen(true) }), [goto])
+  const shell: Shell = useMemo(
+    () => ({ goto, openCapture: () => setCaptureOpen(true), kartenFokus }),
+    [goto, kartenFokus],
+  )
 
   const entry = navEntry(view)
 
@@ -126,7 +141,7 @@ export default function AppShell() {
                 + Aufgabe zuweisen
               </button>
             )}
-            <NotificationBell weekly={weekly} />
+            <NotificationBell deliveryDay={deliveryDay} onZeigeAufKarte={zeigeAufKarte} />
             <SettingsMenu
               deliveryDay={deliveryDay}
               onDeliveryDayChange={(day) => {

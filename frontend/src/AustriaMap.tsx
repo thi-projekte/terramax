@@ -371,20 +371,16 @@ const sites: SiteCollection = {
   }
 }
 
-type AustriaMapProps = {
+type Props = Readonly<{
   /** Höhe der Karte, z. B. '520px' oder 'calc(100vh - 220px)' */
   height?: string
-  /** Box „Fahrzeitabdeckung (60 Min.)“ mit Standortsimulation anzeigen (Dealer-Sichten) */
+  /** Abschnitt „Fahrzeitabdeckung (60 Min.)“ mit Standortsimulation anzeigen (Dealer-Sichten) */
   showCoverage?: boolean
-}
-
-export default function AustriaMap({ height = '600px', showCoverage = true }: AustriaMapProps) {
-type Props = Readonly<{
   /** Kunde, den die Karte zeigen soll („Auf der Karte zeigen“ in der Glocke, #131) */
   fokus?: KartenFokus | null
 }>
 
-export default function AustriaMap({ fokus = null }: Props) {
+export default function AustriaMap({ height = '600px', showCoverage = true, fokus = null }: Props) {
   const [showIsochrones, setShowIsochrones] = useState(false)
   const mapContainer = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
@@ -784,60 +780,12 @@ export default function AustriaMap({ fokus = null }: Props) {
   ref={mapContainer}
   style={{
     width: '100%',
-    height: '600px',
+    height,
     background: '#101827'
   }}
 />
 
 <div
-        style={{
-          width: '100%',
-          height,
-          background: '#101827'
-        }}
-      />
-
-      {showCoverage && (
-      <div
-        style={{
-          position: 'absolute', top: '12px', left: '12px', zIndex: 3,
-          background: 'rgba(255,255,255,0.96)', color: '#222',
-          borderRadius: '8px', padding: '12px', fontSize: '12px',
-          maxWidth: '280px', boxShadow: '0 2px 10px rgba(0,0,0,0.2)'
-        }}
-      >
-        <strong>Ticket #19 – Fahrzeitabdeckung (60 Min.)</strong>
-        <p style={{ margin: '8px 0' }}>{coverageStatus.text}</p>
-        {coverageStatus.outsideCells !== null && (
-          <>
-            <div>H3-Zellen außerhalb: <strong>{coverageStatus.outsideCells}</strong></div>
-            <div>Weizen + Soja in diesen Zellen: <strong>{
-              coverageStatus.outsideCropHectares?.toLocaleString('de-DE', {
-                maximumFractionDigits: 0
-              }) ?? '–'} ha</strong></div>
-            <div>Kunden außerhalb: <strong>{
-              coverageStatus.outsideCustomers === null
-                ? 'Noch keine Kundendaten' : coverageStatus.outsideCustomers
-            }</strong></div>
-            <p style={{ fontSize: '10px', color: '#555' }}>
-              H3-Zellen über Mittelpunkt klassifiziert (Näherung).
-              Hektar beziehen sich nur auf bekannte Weizen- und Sojaflächen.
-            </p>
-            <Konfidenz quellen={coverageSources(coverageStatus)} />
-          </>
-        )}
-        <button type="button" onClick={() => {
-          simulationModeRef.current = !simulationModeRef.current
-          setSimulationMode(simulationModeRef.current)
-        }} style={{ marginTop: '6px', padding: '8px', cursor: 'pointer' }}>
-          {simulationMode ? 'Simulation abbrechen' : 'Neuen Standort auf Karte setzen'}
-        </button>
-        {simulationMode && <p>Jetzt auf die Karte klicken.</p>}
-        {candidateLocation && <p>Teststandort: {candidateLocation}</p>}
-      </div>
-      )}
-
-      <div
         style={{
 
           position: 'absolute',
@@ -920,6 +868,7 @@ export default function AustriaMap({ fokus = null }: Props) {
         </details>
 
         {/* Ticket #19 */}
+        {showCoverage && (
         <details style={{
   marginTop: '16px',
   paddingTop: '12px',
@@ -1005,6 +954,7 @@ export default function AustriaMap({ fokus = null }: Props) {
             <p>Teststandort: {candidateLocation}</p>
           )}
         </details>
+        )}
 
         <RecommendationList items={recommendations} onSelect={selectRecommendation} />
         {/* Händlerstandorte */}

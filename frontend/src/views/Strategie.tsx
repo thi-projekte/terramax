@@ -1,4 +1,5 @@
 import AustriaMap from '../AustriaMap'
+import { useShell } from '../shell/shellContext'
 import { Card, ComingSoon, Section } from '../ui/components'
 
 // Strategische Marktkarte (Prototyp: viewStrategie)
@@ -16,6 +17,7 @@ const PRESETS = [
 ]
 
 export default function Strategie() {
+  const { kartenFokus } = useShell()
   return (
     <>
       <div className="seg" title="Sichten auf das Bewertungsmodell folgen (Backlog)">
@@ -32,7 +34,7 @@ export default function Strategie() {
           sub="Ebenen (Gebiete, Kunden, White Spots, Wettbewerber) in der Legende links unten"
           flush
         >
-          <AustriaMap height="calc(100vh - 270px)" showCoverage={false} />
+          <AustriaMap height="calc(100vh - 270px)" showCoverage={false} fokus={kartenFokus} />
         </Card>
         <Card title="Top-10-Gebiete">
           <ComingSoon title="Rangliste nach Prioritätsscore folgt" />

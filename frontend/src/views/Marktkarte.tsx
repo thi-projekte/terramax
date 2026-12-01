@@ -7,7 +7,7 @@ import { QUELLE_LABEL, ort } from '../ui/format'
 
 // Sales-Marktkarte (Prototyp: viewSalesMap)
 export default function Marktkarte() {
-  const { goto, openCapture } = useShell()
+  const { goto, openCapture, kartenFokus } = useShell()
   const leads = useApi(getLeads)
   const offen = leads.data?.filter((l) => l.status === 'LEAD') ?? []
 
@@ -25,7 +25,7 @@ export default function Marktkarte() {
           }
           flush
         >
-          <AustriaMap height="calc(100vh - 230px)" showCoverage={false} />
+          <AustriaMap height="calc(100vh - 230px)" showCoverage={false} fokus={kartenFokus} />
         </Card>
 
         <div className="stack">
