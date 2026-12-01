@@ -1,0 +1,160 @@
+import keycloak from '../keycloak'
+
+// Client für den terramax-service (Kunden, Leads, Touren, Protokolle, Händler).
+// Gleiche Basis-URL wie die Standorte der Marktkarte (locationLayer.ts), Muster wie speechFetch (speech/speechApi.ts).
+const TERRAMAX_API_URL: string = ohneSchraegstrichAmEnde(
+  import.meta.env.VITE_LOCATION_SERVICE_URL || 'http://localhost:8088',
+)
+
+/** Entfernt abschließende Schrägstriche (ohne Regex, wie in locationLayer.ts). */
+function ohneSchraegstrichAmEnde(url: string): string {
+  let end = url.length
+  while (end > 0 && url[end - 1] === '/') end--
+  return url.slice(0, end)
+}
+
+export async function terramaxFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  try {
+    await keycloak.updateToken(30)
+  } catch {
+    // Sitzung abgelaufen -> neu anmelden
+    await keycloak.login()
+  }
+
+  const response = await fetch(`${TERRAMAX_API_URL}${path}`, {
+    ...init,
+    headers: { Accept: 'application/json', ...init.headers, Authorization: `Bearer ${keycloak.token}` },
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    throw new Error(error?.message ?? `Anfrage an ${path} fehlgeschlagen (Status ${response.status})`)
+  }
+  return response.json()
+}
+
+// ---------- Typen (Spiegel der DTOs im terramax-service) ----------
+
+/** customer.status – QUALIFIED/LOST gibt es im Backend noch nicht (siehe docs/vision/BACKLOG-UI.md). */
+export type CustomerStatus = 'CUSTOMER' | 'LEAD'
+export type CustomerSource = 'MESSE' | 'BESUCH' | 'MANUELL'
+
+/** CustomerDto */
+export type Customer = {
+  id: number
+  externalId: string | null
+  name: string
+  region: string | null
+  segment: string | null
+  latitude: number | null
+  longitude: number | null
+  crmUrl: string | null
+  status: CustomerStatus
+  street: string | null
+  postalCode: string | null
+  city: string | null
+}
+
+/** LeadDto */
+export type Lead = {
+  customerId: number
+  newCustomer: boolean
+  status: CustomerStatus
+  name: string
+  source: CustomerSource | null
+  street: string | null
+  postalCode: string | null
+  city: string | null
+  latitude: number | null
+  longitude: number | null
+  contact: { id: number; name: string | null; role: string | null; phone: string | null; email: string | null } | null
+  note: {
+    id: number
+    comment: string | null
+    transcript: string | null
+    eventName: string | null
+    source: CustomerSource | null
+    createdBy: string | null
+    createdAt: string | null
+  } | null
+}
+
+export type TourStatus = 'planned' | 'in_progress' | 'completed' | 'discarded' | 'aborted'
+export type StopStatus = 'OFFEN' | 'DOKUMENTIERT' | 'UEBERSPRUNGEN'
+
+/** TourDto.Stop */
+export type TourStop = {
+  customerId: number
+  externalId: string | null
+  name: string
+  position: number
+  status: StopStatus
+  skipReason: string | null
+  startedAt: string | null
+  finishedAt: string | null
+  latitude: number | null
+  longitude: number | null
+  region: string | null
+  lastVisit: string | null
+}
+
+/** TourDto */
+export type Tour = {
+  id: number
+  dealerId: string
+  tourDate: string
+  status: TourStatus
+  processInstanceId: string | null
+  createdAt: string | null
+  abortReason: string | null
+  abortedAt: string | null
+  employeeIds: number[]
+  customers: TourStop[]
+}
+
+/** ProtocolDto */
+export type Protocol = {
+  id: number
+  tourId: number
+  customerId: number
+  contactPerson: string | null
+  topics: string[]
+  outcome: string | null
+  nextSteps: string[]
+  followUpDate: string | null
+  transcript: string | null
+  createdBy: string | null
+  createdAt: string | null
+}
+
+/** DealerDto */
+export type Dealer = {
+  id: string
+  name: string
+  street: string | null
+  postcode: string | null
+  city: string | null
+  latitude: number | null
+  longitude: number | null
+  locationId: string | null
+}
+
+// ---------- Endpunkte ----------
+
+export const getLeads = () => terramaxFetch<Lead[]>('/leads')
+export const getCustomers = () => terramaxFetch<Customer[]>('/customers')
+export const getCustomerProtocols = (customerId: number) =>
+  terramaxFetch<Protocol[]>(`/customers/${customerId}/protocols`)
+export const getTours = () => terramaxFetch<Tour[]>('/tours')
+export const getTourProtocols = (tourId: number) => terramaxFetch<Protocol[]>(`/tours/${tourId}/protocols`)
+export const getMyDealer = () => terramaxFetch<Dealer>('/dealers/me')
+
+/**
+ * Alle Protokolle über die Touren zusammengesucht – einen Sammel-Endpunkt GET /protocols gibt es noch nicht
+ * (siehe docs/vision/BACKLOG-UI.md). Neueste zuerst.
+ */
+export async function getAllProtocols(): Promise<Protocol[]> {
+  const tours = await getTours()
+  const perTour = await Promise.all(tours.map((t) => getTourProtocols(t.id)))
+  return perTour.flat().sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+}
