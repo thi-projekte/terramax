@@ -17,6 +17,7 @@
 #   TERRAMAX_CORS_ORIGINS     erlaubte Frontend-Origins des terramax-service, kommagetrennt
 #   TERRAMAX_SERVICE_TAG      optional, Standard main, z. B. sha-abc1234
 #   TERRAMAX_SEED_ENABLED     optional, Standard true; false, sobald echte CRM-Daten kommen (Testdaten-Import)
+#   TERRAMAX_CRM_SEED_ENABLED optional, Standard true; false, sobald es ein echtes CRM gibt (synthetisches CRM)
 #   TERRAMAX_JUDGE_MODE       optional, Standard off; llm lässt Empfehlungen bewerten (#131, braucht OPENAI_API_KEY)
 #   PROCESS_ENGINE_DB_PASSWORD  Pflicht, Passwort der Engine-Datenbank (ohne startet der Stack nicht)
 #   PROCESS_ENGINE_TAG        optional, Standard latest, z. B. sha-abc1234
@@ -48,6 +49,8 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-not-configured}
       # Testhändler und Mock-Kunden beim Start anlegen (legt nur Fehlendes an)
       TERRAMAX_SEED_ENABLED: ${TERRAMAX_SEED_ENABLED:-true}
+      # Synthetische CRM-Daten für die Mock-Kunden anlegen (legt nur Fehlendes an)
+      TERRAMAX_CRM_SEED_ENABLED: ${TERRAMAX_CRM_SEED_ENABLED:-true}
       # Bewertung der Empfehlungen (#131): off (Standard) oder llm, siehe terramax-service/README.md
       TERRAMAX_JUDGE_MODE: ${TERRAMAX_JUDGE_MODE:-off}
     depends_on:

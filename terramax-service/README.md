@@ -38,6 +38,7 @@ Package `de.thi.terramax.location`.
 | `de.thi.terramax.alert` | Wochen-Hinweise für die Glocke (#24, #131): `WeeklyAlertRules`, `WeeklyAlertService`, `GET /alerts/weekly` |
 | `de.thi.terramax.security` | Rollen (auch Service-Konto `process_engine`), `CurrentUser`, `GET /me` |
 | `de.thi.terramax.seed` | Import der Testdaten für Händler und Kunden beim Start |
+| `de.thi.terramax.crm` | Synthetisches CRM (#128): Funnel-Stufe, Kaufinteresse, Kontakthistorie, Kriterium „zu wenig Aufmerksamkeit“ (`AttentionRule`) |
 | `de.thi.terramax.common` | `ErrorResponse`, OpenAPI-Definition, GeoJSON-Dateien lesen |
 
 ## Voraussetzungen
@@ -82,6 +83,7 @@ im Format `{"error": "…"}`.
 | `GET /customers/{id}` | beide | ein Kunde |
 | `POST /customers`, `PUT /customers/{id}` | beide | Kunde anlegen bzw. ändern (`409` bei vergebener Kundennummer) |
 | `GET /customers/{id}/protocols` | beide | Besuchsprotokolle des Kunden, neueste zuerst |
+| `GET /customers/{id}/crm` | beide | CRM-Daten des Kunden: Funnel-Stufe, Kaufinteresse, Kontakthistorie (neueste zuerst), `needsAttention` mit Begründung |
 | `GET /tours` | beide | Touren, neueste zuerst |
 | `GET /tours/plan` | `sales_professional` | Besuchsplan für `?date=JJJJ-MM-TT` (Standard heute) und `maxVisits` (2–10, Standard 5), exakt im Format von `TourPlan` der process-engine |
 | `GET /tours/{id}` | beide, Engine | Tour mit Halten in Reihenfolge (Status, Grund, Zeiten, Region und letzter Besuch je Halt) |
@@ -220,7 +222,10 @@ Schema nichts.
   `CUSTOMER`), `customer.source` (`MESSE`, `BESUCH`, `MANUELL`), Adresse
   (`street`, `postal_code`, `city`), Tabellen `customer_contact` und `lead_note`.
   Kundenliste, Karte und Tourplanung nehmen nur `CUSTOMER`; Leads einbeziehen ist #126.
-- `V6` ist für `V6__crm_history.sql` aus #146 (synthetisches CRM) vorgesehen.
+- `V6__crm_history.sql`: synthetisches CRM (#128), `crm_status` (Funnel-Stufe,
+  Kaufinteresse, höchstens ein Eintrag je Kunde) und `crm_activity`
+  (Kontakthistorie: `KONTAKT`, `ANGEBOT`, `DEMO`), jeweils mit `synthetic`.
+  Synthetische Daten bekommen nur Kunden (`status = 'CUSTOMER'`), keine Leads.
 - `V7__visit_recommendation.sql`: `visit_recommendation`, die Empfehlungen eines
   Besuchsplans mit Begründung, Grundlage, Note und Konfidenz (#131). Ein Plan
   (`plan_id`) je Aufruf von `GET /tours/plan`; nur Kunden-IDs, keine Namen.
@@ -228,9 +233,12 @@ Schema nichts.
   Anlass, Begründung, Grundlage, Note und Konfidenz (#131). Eine Liste
   (`batch_id`) je Händler und Zustelltag; nur Kunden-IDs, keine Namen.
 
-Schemaänderungen immer als **neue** Migration anlegen (`V9__…sql`), nie eine
-bereits ausgerollte Migration ändern, sonst startet der Service auf dem Server
-nicht mehr (Checksumme).
+Schemaänderungen immer als **neue** Migration anlegen (nächste freie Nummer:
+`V9`), nie eine bereits ausgerollte Migration ändern, sonst startet der Service
+auf dem Server nicht mehr (Checksumme). Direkt vor dem Merge `main` holen und prüfen, ob die Nummer
+noch frei ist; sonst die eigene Datei auf die nächste freie Nummer umbenennen.
+Zwei Migrationen mit derselben Nummer oder eine ältere Nummer nach einer schon
+ausgerollten neueren lassen den Start ebenfalls scheitern.
 
 Beim Start werden außerdem die Standorte aus den Dateien in
 `location.import.files` importiert (Standard: `data/competitors_at_v2.geojson`
@@ -259,6 +267,58 @@ Konfiguration (`application.properties`): `terramax.seed.enabled`,
 `terramax.seed.customer-dealer-id`. Abschalten mit `TERRAMAX_SEED_ENABLED=false`
 (auch im Portainer-Stack), sobald echte CRM-Daten kommen. Bereits importierte
 Daten bleiben dabei in der Datenbank.
+
+### Synthetisches CRM (#128)
+
+Solange es kein echtes CRM gibt, legt `CrmSeedImporter` nach dem Kunden-Import
+für jeden Kunden von `D-100` CRM-Daten an, die noch keinen CRM-Stand haben:
+Funnel-Stufe (`ERSTKONTAKT`, `BEDARF`, `ANGEBOT`, `VERHANDLUNG`, `GEWONNEN`,
+`VERLOREN`), Kaufinteresse (`NIEDRIG`, `MITTEL`, `HOCH`) und eine
+Kontakthistorie der letzten zwölf Monate. Alle Einträge haben `synthetic = true`.
+
+- Die 18 Mock-Kunden bekommen ihre Daten aus `src/main/resources/data/synthetic_crm.json`.
+  Die Datei ist mit **NVIDIA NeMo Data Designer** erzeugt (siehe unten); Themen,
+  Angebote und Vorführungen passen zur Betriebsart (Ackerbau oder Grünland).
+- Kunden, die nicht in der Datei stehen, bekommen Daten aus `SyntheticCrmGenerator`:
+  gleicher Startwert (`terramax.crm-seed.random-seed`, Standard `128`) und gleiche
+  Kundennummer ergeben immer dieselben Daten.
+- Die Zeitpunkte zählen in beiden Fällen vom Tag des Imports zurück.
+- Die Daten passen zusammen: ab `ANGEBOT` gibt es ein Angebot, ab `VERHANDLUNG`
+  meist eine Vorführung, verlorene Kunden haben niedriges Interesse.
+- **Kriterium „zu wenig Aufmerksamkeit“** (`AttentionRule`, Grundlage für #139):
+  Der letzte Kontakt ist länger her, als das Kaufinteresse erlaubt (`HOCH` 30,
+  `MITTEL` 60, `NIEDRIG` 120 Tage), oder es gibt noch keinen Kontakt. Verlorene
+  Kunden brauchen keine Aufmerksamkeit. Bei den Mock-Kunden trifft das auf gut
+  ein Drittel zu.
+
+Konfiguration: `terramax.crm-seed.enabled`, `terramax.crm-seed.dealer-id`,
+`terramax.crm-seed.random-seed`, `terramax.crm-seed.file` (leer = nur Generator).
+Abschalten mit `TERRAMAX_CRM_SEED_ENABLED=false`. Neu erzeugen: `crm_activity` und
+`crm_status` leeren und den Service neu starten.
+
+#### Datei mit NVIDIA NeMo Data Designer neu erzeugen
+
+Das Skript liegt in `tools/crm-synth/` und braucht Python 3.11 oder neuer:
+
+```bash
+cd terramax-service/tools/crm-synth
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python generate_crm.py
+```
+
+Data Designer zieht Funnel-Stufe, Kaufinteresse (abhängig von der Stufe),
+Tage seit dem letzten Kontakt (Beta-Verteilung), Kanäle, Gesprächsthemen,
+Angebote und Vorführungen (abhängig von der Betriebsart) und baut daraus die
+Historie. Ohne API-Schlüssel laufen nur diese Sampler.
+
+Mit `python generate_crm.py --llm` schreibt zusätzlich ein Nemotron-Modell über
+build.nvidia.com die Notiz zum letzten Kontakt. Dafür muss `NVIDIA_API_KEY` als
+Umgebungsvariable gesetzt sein (kostenloser Schlüssel auf build.nvidia.com).
+Den Schlüssel nie ins Repo oder in einen Chat stellen.
+
+Jeder Lauf erzeugt neue Daten; die Datei wird ins Repo eingecheckt, damit alle
+dieselben Daten sehen.
 
 ## Tourplanung (`GET /tours/plan`)
 
@@ -591,6 +651,7 @@ die Datei als `.env` kopieren und befüllen. `.env` wird nicht committet.
 | `TERRAMAX_RECOMMENDATIONS_PLAN_FROM`, `TERRAMAX_RECOMMENDATIONS_ALTERNATIVE_FROM` | nein | Schwellen für `hoch` und `mittel` (Standard 7 und 4) |
 | `TERRAMAX_RECOMMENDATIONS_ALTERNATIVES` | nein | Alternativen je Besuchsplan (Standard 3) |
 | `TERRAMAX_SEED_ENABLED` | nein | Testdaten beim Start importieren (Standard `true`) |
+| `TERRAMAX_CRM_SEED_ENABLED` | nein | synthetisches CRM beim Start anlegen (Standard `true`) |
 
 Im Portainer-Stack: `TERRAMAX_DB_PASSWORD`, `TERRAMAX_CORS_ORIGINS` und optional
 `OPENAI_API_KEY`, `TERRAMAX_SERVICE_TAG` (Standard `main`) sowie
