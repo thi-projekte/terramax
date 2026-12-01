@@ -3,7 +3,7 @@ import keycloak from '../keycloak'
 // Client für den terramax-service (Kunden, Leads, Touren, Protokolle, Händler).
 // Gleiche Basis-URL wie die Standorte der Marktkarte (locationLayer.ts), Muster wie speechFetch (speech/speechApi.ts).
 const TERRAMAX_API_URL: string = ohneSchraegstrichAmEnde(
-  import.meta.env.VITE_LOCATION_SERVICE_URL || 'http://localhost:8088',
+  import.meta.env.VITE_TERRAMAX_URL || 'http://localhost:8088',
 )
 
 /** Entfernt abschließende Schrägstriche (ohne Regex, wie in locationLayer.ts). */
