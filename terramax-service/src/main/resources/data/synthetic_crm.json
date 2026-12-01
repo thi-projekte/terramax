@@ -1,0 +1,528 @@
+{
+  "generator": "NVIDIA NeMo Data Designer",
+  "generatedOn": "2026-12-01",
+  "note": "Synthetische Daten (#128), keine echten Kunden. daysAgo zählt vom Tag des Imports zurück.",
+  "customers": [
+    {
+      "customerId": "MOCK-001",
+      "funnelStage": "GEWONNEN",
+      "purchaseInterest": "MITTEL",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 150,
+          "summary": "Hofbesuch: Ertragskarten aus dem Operations Center"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 134,
+          "summary": "Telefonat: Wartung der Sämaschine"
+        },
+        {
+          "type": "DEMO",
+          "daysAgo": 105,
+          "summary": "Vorführung Mähdrescher S7 auf dem eigenen Feld"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 100,
+          "summary": "Rückruf: Wartung der Sämaschine"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 64,
+          "summary": "Hofbesuch: Lenksystem und Teilbreitenschaltung"
+        },
+        {
+          "type": "ANGEBOT",
+          "daysAgo": 62,
+          "summary": "Angebot Traktor 8R 410"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 27,
+          "summary": "Telefonat: Ersatzteile vor der Erntesaison"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 2,
+          "summary": "Hofbesuch: Ernteplanung und Mähdrescher-Auslastung"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-002",
+      "funnelStage": "BEDARF",
+      "purchaseInterest": "MITTEL",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 209,
+          "summary": "Rückruf: Finanzierung für einen neuen Traktor"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 179,
+          "summary": "Hofbesuch: Lenksystem und Teilbreitenschaltung"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 134,
+          "summary": "E-Mail: Lenksystem und Teilbreitenschaltung"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 98,
+          "summary": "Rückruf: Lenksystem und Teilbreitenschaltung"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 54,
+          "summary": "Telefonat: Lenksystem und Teilbreitenschaltung"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 20,
+          "summary": "Hofbesuch: Finanzierung für einen neuen Traktor"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-003",
+      "funnelStage": "ANGEBOT",
+      "purchaseInterest": "MITTEL",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 69,
+          "summary": "Hofbesuch: Wartung der Sämaschine"
+        },
+        {
+          "type": "ANGEBOT",
+          "daysAgo": 68,
+          "summary": "Angebot Sämaschine 1775NT"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 57,
+          "summary": "Hofbesuch: Ersatzteile vor der Erntesaison"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 3,
+          "summary": "Telefonat: Bodenbearbeitung im Herbst"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-004",
+      "funnelStage": "GEWONNEN",
+      "purchaseInterest": "NIEDRIG",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 138,
+          "summary": "Telefonat: Wartung der Sämaschine"
+        },
+        {
+          "type": "ANGEBOT",
+          "daysAgo": 138,
+          "summary": "Angebot Lenksystem StarFire 7500"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 112,
+          "summary": "Telefonat: Bodenbearbeitung im Herbst"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 92,
+          "summary": "Gespräch auf dem Feldtag: Bodenbearbeitung im Herbst"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-005",
+      "funnelStage": "VERHANDLUNG",
+      "purchaseInterest": "MITTEL",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 176,
+          "summary": "Telefonat: Ballenpresse für die nächste Saison"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 148,
+          "summary": "E-Mail: Ersatzteile für den Frontlader"
+        },
+        {
+          "type": "ANGEBOT",
+          "daysAgo": 119,
+          "summary": "Angebot Teleskoplader 3200"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 111,
+          "summary": "E-Mail: Finanzierung für einen neuen Traktor"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 85,
+          "summary": "Rückruf: Ersatzteile für den Frontlader"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-006",
+      "funnelStage": "GEWONNEN",
+      "purchaseInterest": "MITTEL",
+      "activities": [
+        {
+          "type": "ANGEBOT",
+          "daysAgo": 83,
+          "summary": "Angebot Mähdrescher S7 700"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 44,
+          "summary": "Rückruf: Lenksystem und Teilbreitenschaltung"
+        },
+        {
+          "type": "DEMO",
+          "daysAgo": 25,
+          "summary": "Vorführung Mähdrescher S7 auf dem eigenen Feld"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 22,
+          "summary": "E-Mail: Ertragskarten aus dem Operations Center"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-007",
+      "funnelStage": "ERSTKONTAKT",
+      "purchaseInterest": "NIEDRIG",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 135,
+          "summary": "Telefonat: Hofladertechnik und Teleskoplader"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 117,
+          "summary": "Hofbesuch: Finanzierung für einen neuen Traktor"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-008",
+      "funnelStage": "ANGEBOT",
+      "purchaseInterest": "HOCH",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 151,
+          "summary": "Telefonat: Lenksystem und Teilbreitenschaltung"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 126,
+          "summary": "Rückruf: Finanzierung für einen neuen Traktor"
+        },
+        {
+          "type": "ANGEBOT",
+          "daysAgo": 97,
+          "summary": "Angebot Traktor 8R 410"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 78,
+          "summary": "Hofbesuch: Wartung der Sämaschine"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-009",
+      "funnelStage": "ANGEBOT",
+      "purchaseInterest": "HOCH",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 63,
+          "summary": "E-Mail: Bodenbearbeitung im Herbst"
+        },
+        {
+          "type": "ANGEBOT",
+          "daysAgo": 46,
+          "summary": "Angebot Mähdrescher S7 700"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 26,
+          "summary": "Rückruf: Ertragskarten aus dem Operations Center"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-010",
+      "funnelStage": "ERSTKONTAKT",
+      "purchaseInterest": "MITTEL",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 169,
+          "summary": "Rückruf: Wartung des Mähwerks"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-011",
+      "funnelStage": "VERHANDLUNG",
+      "purchaseInterest": "HOCH",
+      "activities": [
+        {
+          "type": "ANGEBOT",
+          "daysAgo": 195,
+          "summary": "Angebot Spritze R740i mit See & Spray"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 193,
+          "summary": "E-Mail: Ersatzteile vor der Erntesaison"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 156,
+          "summary": "Hofbesuch: Ernteplanung und Mähdrescher-Auslastung"
+        },
+        {
+          "type": "DEMO",
+          "daysAgo": 121,
+          "summary": "Vorführung Spritze mit See & Spray"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 98,
+          "summary": "Telefonat: Ernteplanung und Mähdrescher-Auslastung"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 57,
+          "summary": "Hofbesuch: Lenksystem und Teilbreitenschaltung"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-012",
+      "funnelStage": "VERLOREN",
+      "purchaseInterest": "NIEDRIG",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 95,
+          "summary": "Hofbesuch: Ersatzteile vor der Erntesaison"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 78,
+          "summary": "Hofbesuch: Ertragskarten aus dem Operations Center"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 60,
+          "summary": "Hofbesuch: Lenksystem und Teilbreitenschaltung"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-013",
+      "funnelStage": "GEWONNEN",
+      "purchaseInterest": "MITTEL",
+      "activities": [
+        {
+          "type": "DEMO",
+          "daysAgo": 218,
+          "summary": "Vorführung Mähdrescher S7 auf dem eigenen Feld"
+        },
+        {
+          "type": "ANGEBOT",
+          "daysAgo": 213,
+          "summary": "Angebot Traktor 8R 410"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 200,
+          "summary": "Telefonat: Lenksystem und Teilbreitenschaltung"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 163,
+          "summary": "Rückruf: Ertragskarten aus dem Operations Center"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 133,
+          "summary": "Telefonat: Wartung der Sämaschine"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-014",
+      "funnelStage": "ERSTKONTAKT",
+      "purchaseInterest": "NIEDRIG",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 54,
+          "summary": "Telefonat: Bodenbearbeitung im Herbst"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 16,
+          "summary": "Hofbesuch: Finanzierung für einen neuen Traktor"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-015",
+      "funnelStage": "GEWONNEN",
+      "purchaseInterest": "NIEDRIG",
+      "activities": [
+        {
+          "type": "ANGEBOT",
+          "daysAgo": 185,
+          "summary": "Angebot Mähdrescher S7 700"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 140,
+          "summary": "Gespräch auf dem Feldtag: Ernteplanung und Mähdrescher-Auslastung"
+        },
+        {
+          "type": "DEMO",
+          "daysAgo": 119,
+          "summary": "Demo Precision Ag mit Ertragskarten"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 118,
+          "summary": "Telefonat: Ernteplanung und Mähdrescher-Auslastung"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 108,
+          "summary": "Telefonat: Lenksystem und Teilbreitenschaltung"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 91,
+          "summary": "Hofbesuch: Finanzierung für einen neuen Traktor"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 43,
+          "summary": "Rückruf: Ersatzteile vor der Erntesaison"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-016",
+      "funnelStage": "ANGEBOT",
+      "purchaseInterest": "HOCH",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 245,
+          "summary": "Hofbesuch: Bodenbearbeitung im Herbst"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 216,
+          "summary": "Telefonat: Ertragskarten aus dem Operations Center"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 171,
+          "summary": "Telefonat: Finanzierung für einen neuen Traktor"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 119,
+          "summary": "Telefonat: Wartung der Sämaschine"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 70,
+          "summary": "Rückruf: Finanzierung für einen neuen Traktor"
+        },
+        {
+          "type": "ANGEBOT",
+          "daysAgo": 66,
+          "summary": "Angebot Lenksystem StarFire 7500"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 49,
+          "summary": "Hofbesuch: Ernteplanung und Mähdrescher-Auslastung"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-017",
+      "funnelStage": "BEDARF",
+      "purchaseInterest": "MITTEL",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 185,
+          "summary": "Rückruf: Futterernte und Schnittzeitpunkte"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 155,
+          "summary": "Telefonat: Ersatzteile für den Frontlader"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 126,
+          "summary": "Gespräch auf dem Feldtag: Ersatzteile für den Frontlader"
+        }
+      ]
+    },
+    {
+      "customerId": "MOCK-018",
+      "funnelStage": "VERLOREN",
+      "purchaseInterest": "NIEDRIG",
+      "activities": [
+        {
+          "type": "KONTAKT",
+          "daysAgo": 253,
+          "summary": "E-Mail: Hofladertechnik und Teleskoplader"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 214,
+          "summary": "Rückruf: Hofladertechnik und Teleskoplader"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 200,
+          "summary": "Rückruf: Finanzierung für einen neuen Traktor"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 144,
+          "summary": "Hofbesuch: Ersatzteile für den Frontlader"
+        },
+        {
+          "type": "KONTAKT",
+          "daysAgo": 127,
+          "summary": "Hofbesuch: Ersatzteile für den Frontlader"
+        }
+      ]
+    }
+  ]
+}

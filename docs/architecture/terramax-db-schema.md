@@ -40,3 +40,20 @@ erDiagram
   `customer` also gets `source` (`MESSE`, `BESUCH`, `MANUELL`) and an address
   (`street`, `postal_code`, `city`). The customer list, the map and tour planning only
   use `status = 'CUSTOMER'` for now; bringing leads in is part of #126.
+
+## CRM (#128)
+
+Synthetic CRM data per customer until a real CRM is connected (migration `V6__crm_history.sql`).
+
+```mermaid
+erDiagram
+    Customer ||--o| CrmStatus   : "is at"
+    Customer ||--o{ CrmActivity : "has history"
+```
+
+| From     | Cardinality | To          | Meaning                                                                     |
+|----------|-------------|-------------|-----------------------------------------------------------------------------|
+| Customer | 1 : 0..1    | CrmStatus   | Funnel stage and purchase interest; at most one per customer.               |
+| Customer | 1 : 0..n    | CrmActivity | Contact history: contact, offer or demo, each with a timestamp and summary. |
+
+Both tables have a `synthetic` flag. Together they decide whether a customer lacks attention (`AttentionRule`, used by #139).
