@@ -266,9 +266,13 @@ Funnel-Stufe (`ERSTKONTAKT`, `BEDARF`, `ANGEBOT`, `VERHANDLUNG`, `GEWONNEN`,
 `VERLOREN`), Kaufinteresse (`NIEDRIG`, `MITTEL`, `HOCH`) und eine
 Kontakthistorie der letzten zwölf Monate. Alle Einträge haben `synthetic = true`.
 
-- Die Daten kommen aus `SyntheticCrmGenerator`: gleicher Startwert
-  (`terramax.crm-seed.random-seed`, Standard `128`) und gleiche Kundennummer
-  ergeben immer dieselben Daten. Die Zeitpunkte zählen vom Tag des Imports zurück.
+- Die 18 Mock-Kunden bekommen ihre Daten aus `src/main/resources/data/synthetic_crm.json`.
+  Die Datei ist mit **NVIDIA NeMo Data Designer** erzeugt (siehe unten); Themen,
+  Angebote und Vorführungen passen zur Betriebsart (Ackerbau oder Grünland).
+- Kunden, die nicht in der Datei stehen, bekommen Daten aus `SyntheticCrmGenerator`:
+  gleicher Startwert (`terramax.crm-seed.random-seed`, Standard `128`) und gleiche
+  Kundennummer ergeben immer dieselben Daten.
+- Die Zeitpunkte zählen in beiden Fällen vom Tag des Imports zurück.
 - Die Daten passen zusammen: ab `ANGEBOT` gibt es ein Angebot, ab `VERHANDLUNG`
   meist eine Vorführung, verlorene Kunden haben niedriges Interesse.
 - **Kriterium „zu wenig Aufmerksamkeit“** (`AttentionRule`, Grundlage für #139):
@@ -278,8 +282,33 @@ Kontakthistorie der letzten zwölf Monate. Alle Einträge haben `synthetic = tru
   ein Drittel zu.
 
 Konfiguration: `terramax.crm-seed.enabled`, `terramax.crm-seed.dealer-id`,
-`terramax.crm-seed.random-seed`. Abschalten mit `TERRAMAX_CRM_SEED_ENABLED=false`.
-Neu erzeugen: `crm_activity` und `crm_status` leeren und den Service neu starten.
+`terramax.crm-seed.random-seed`, `terramax.crm-seed.file` (leer = nur Generator).
+Abschalten mit `TERRAMAX_CRM_SEED_ENABLED=false`. Neu erzeugen: `crm_activity` und
+`crm_status` leeren und den Service neu starten.
+
+#### Datei mit NVIDIA NeMo Data Designer neu erzeugen
+
+Das Skript liegt in `tools/crm-synth/` und braucht Python 3.11 oder neuer:
+
+```bash
+cd terramax-service/tools/crm-synth
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python generate_crm.py
+```
+
+Data Designer zieht Funnel-Stufe, Kaufinteresse (abhängig von der Stufe),
+Tage seit dem letzten Kontakt (Beta-Verteilung), Kanäle, Gesprächsthemen,
+Angebote und Vorführungen (abhängig von der Betriebsart) und baut daraus die
+Historie. Ohne API-Schlüssel laufen nur diese Sampler.
+
+Mit `python generate_crm.py --llm` schreibt zusätzlich ein Nemotron-Modell über
+build.nvidia.com die Notiz zum letzten Kontakt. Dafür muss `NVIDIA_API_KEY` als
+Umgebungsvariable gesetzt sein (kostenloser Schlüssel auf build.nvidia.com).
+Den Schlüssel nie ins Repo oder in einen Chat stellen.
+
+Jeder Lauf erzeugt neue Daten; die Datei wird ins Repo eingecheckt, damit alle
+dieselben Daten sehen.
 
 ## Tourplanung (`GET /tours/plan`)
 
