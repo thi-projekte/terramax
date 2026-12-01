@@ -7,7 +7,7 @@ on:
       - main
       - feature/17-h3-market-map
     tags:
-      - "v*"
+      - "frontend-*"
     paths:
       - "frontend/**"
       - ".github/workflows/frontend.yml"
