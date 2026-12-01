@@ -1,0 +1,82 @@
+import { MODE_LABEL, NAV, SECTION_LABEL, type Mode, type ViewId } from './navigation'
+
+type Props = {
+  modes: Mode[]
+  mode: Mode
+  view: ViewId
+  displayName: string
+  onMode: (mode: Mode) => void
+  onView: (view: ViewId) => void
+  onSignOut: () => void
+}
+
+function Logo() {
+  // Sechseck-Logo aus dem Prototyp
+  return (
+    <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 2 28 9v14L16 30 4 23V9z" fill="#f2a600" />
+      <path d="M16 8.5 22.5 12.25v7.5L16 23.5 9.5 19.75v-7.5z" fill="#fff" opacity=".9" />
+    </svg>
+  )
+}
+
+export default function Sidebar({ modes, mode, view, displayName, onMode, onView, onSignOut }: Props) {
+  const entries = NAV.filter((n) => n.mode === mode)
+  const shared = NAV.filter((n) => n.mode === null)
+
+  const navButton = (id: ViewId, icon: string, label: string) => (
+    <button
+      key={id}
+      type="button"
+      className={view === id ? 'on' : ''}
+      aria-current={view === id ? 'page' : undefined}
+      onClick={() => onView(id)}
+    >
+      <span className="ico" aria-hidden="true">
+        {icon}
+      </span>
+      {label}
+    </button>
+  )
+
+  return (
+    <aside className="sidebar">
+      <div className="brand">
+        <Logo />
+        <div>
+          <div className="brand-name">TerraMax</div>
+          <div className="brand-sub">Vertrieb &amp; Marktentwicklung</div>
+        </div>
+      </div>
+
+      {modes.length > 1 && (
+        <div className="role-switch" role="group" aria-label="Rolle">
+          {modes.map((m) => (
+            <button key={m} type="button" className={m === mode ? 'on' : ''} onClick={() => onMode(m)}>
+              {MODE_LABEL[m]}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {modes.length > 0 && (
+        <nav className="nav" aria-label="Bereiche">
+          <div className="nav-sec">{SECTION_LABEL[mode]}</div>
+          {entries.map((n) => navButton(n.id, n.icon, n.label))}
+          <div className="nav-sec">Gemeinsam</div>
+          {shared.map((n) => navButton(n.id, n.icon, n.label))}
+        </nav>
+      )}
+
+      <div className="side-foot">
+        <div className="who">
+          <span className="who-label">Angemeldet als</span>
+          <span className="who-name">{displayName}</span>
+        </div>
+        <button type="button" onClick={onSignOut}>
+          ⎋ Abmelden
+        </button>
+      </div>
+    </aside>
+  )
+}

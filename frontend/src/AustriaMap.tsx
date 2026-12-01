@@ -372,11 +372,15 @@ const sites: SiteCollection = {
 }
 
 type Props = Readonly<{
+  /** Höhe der Karte, z. B. '520px' oder 'calc(100vh - 220px)' */
+  height?: string
+  /** Abschnitt „Fahrzeitabdeckung (60 Min.)“ mit Standortsimulation anzeigen (Dealer-Sichten) */
+  showCoverage?: boolean
   /** Kunde, den die Karte zeigen soll („Auf der Karte zeigen“ in der Glocke, #131) */
   fokus?: KartenFokus | null
 }>
 
-export default function AustriaMap({ fokus = null }: Props) {
+export default function AustriaMap({ height = '600px', showCoverage = true, fokus = null }: Props) {
   const [showIsochrones, setShowIsochrones] = useState(false)
   const mapContainer = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
@@ -776,7 +780,7 @@ export default function AustriaMap({ fokus = null }: Props) {
   ref={mapContainer}
   style={{
     width: '100%',
-    height: '600px',
+    height,
     background: '#101827'
   }}
 />
@@ -864,6 +868,7 @@ export default function AustriaMap({ fokus = null }: Props) {
         </details>
 
         {/* Ticket #19 */}
+        {showCoverage && (
         <details style={{
   marginTop: '16px',
   paddingTop: '12px',
@@ -949,6 +954,7 @@ export default function AustriaMap({ fokus = null }: Props) {
             <p>Teststandort: {candidateLocation}</p>
           )}
         </details>
+        )}
 
         <RecommendationList items={recommendations} onSelect={selectRecommendation} />
         {/* Händlerstandorte */}

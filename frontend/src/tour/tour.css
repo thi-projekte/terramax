@@ -1,10 +1,18 @@
-/* Besuchstour – nutzt die Farben aus index.css (hell/dunkel) */
+/* Besuchstour – nutzt die Design-Tokens aus index.css */
 
 .tour {
   text-align: left;
   max-width: 640px;
-  margin: 32px auto;
-  padding: 0 16px;
+}
+
+/* In der App-Shell (Spalte der Tour-Ansicht, Modal) füllt die Tour ihren Platz aus */
+.layout-tour .tour,
+.modal-b .tour {
+  max-width: none;
+}
+
+.modal-b .tour-header {
+  display: none;
 }
 
 .tour-header h2 {
@@ -13,7 +21,7 @@
 
 .tour-step {
   margin: 0 0 16px;
-  color: var(--text);
+  color: var(--ink-2);
 }
 
 .tour-card {
@@ -21,15 +29,15 @@
   flex-direction: column;
   gap: 12px;
   padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
   box-shadow: var(--shadow);
 }
 
 .tour-card h3 {
   margin: 0;
-  color: var(--text-h);
+  color: var(--ink);
 }
 
 .tour-card p {
@@ -41,33 +49,33 @@
   flex-direction: column;
   gap: 4px;
   font-size: 0.9em;
-  color: var(--text-h);
+  color: var(--ink);
 }
 
 .tour-card input,
 .tour-card textarea {
   font: inherit;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--bg);
-  color: var(--text-h);
+  background: var(--panel);
+  color: var(--ink);
 }
 
 .tour-card button,
 .tour-abort button {
   font: inherit;
   padding: 8px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--bg);
-  color: var(--text-h);
+  background: var(--panel);
+  color: var(--ink);
   cursor: pointer;
 }
 
 .tour-card button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--brand);
+  border-color: var(--brand);
   color: #fff;
 }
 
@@ -92,12 +100,12 @@
 }
 
 .tour-kunde dt {
-  color: var(--text);
+  color: var(--ink-2);
 }
 
 .tour-kunde dd {
   margin: 0;
-  color: var(--text-h);
+  color: var(--ink);
 }
 
 .tour-plan {
@@ -120,11 +128,11 @@
   display: inline-flex;
   flex-direction: column;
   width: calc(100% - 130px);
-  color: var(--text-h);
+  color: var(--ink);
 }
 
 .tour-plan-name small {
-  color: var(--text);
+  color: var(--ink-2);
 }
 
 .tour-plan-buttons {
@@ -141,20 +149,20 @@
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 0.85em;
-  background: var(--accent-bg);
-  color: var(--accent);
+  background: var(--brand-bg);
+  color: var(--brand);
 }
 
 .tour-status.offen {
-  background: var(--code-bg);
-  color: var(--text);
+  background: var(--panel-2);
+  color: var(--ink-2);
 }
 
 .tour-hint {
   padding: 8px 12px;
   border-radius: 8px;
-  background: var(--accent-bg);
-  color: var(--text-h);
+  background: var(--brand-bg);
+  color: var(--ink);
 }
 
 .tour-error {
@@ -175,7 +183,7 @@
 
 .tour-recording {
   font-weight: 600;
-  color: var(--text-h);
+  color: var(--ink);
 }
 
 .tour-audio {
@@ -184,13 +192,13 @@
 
 .tour-card details summary {
   cursor: pointer;
-  color: var(--text);
+  color: var(--ink-2);
 }
 
 .tour-transkript {
   margin-top: 8px;
   white-space: pre-wrap;
-  color: var(--text-h);
+  color: var(--ink);
 }
 
 /* Begründung und Konfidenz je Kunde, Alternativen unter „Mehr anzeigen“ (#131) */

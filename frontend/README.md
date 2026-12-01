@@ -16,6 +16,18 @@ Die Anwendung visualisiert Weizen- und Sojabohnenflächen auf Basis offener Agra
 - Anklickbare H3-Zellen mit Flächenwert, H3-ID und Datenquelle
 - Kennzeichnung fehlender Flächenwerte als „unbekannt“
 
+## Aufbau der Oberfläche
+
+Die Oberfläche folgt dem Vision-Prototyp [`docs/vision/TerraMax_Interactive.html`](../docs/vision/TerraMax_Interactive.html).
+Funktionen, die noch fehlen, stehen in [`docs/vision/BACKLOG-UI.md`](../docs/vision/BACKLOG-UI.md).
+
+- **Rahmen:** `src/shell/`. Links die Seitenleiste mit den Bereichen, oben die Kopfzeile mit „+ Interessent erfassen“, Glocke und Einstellungen.
+- **Rollen:** Welche Bereiche erscheinen, entscheiden die Keycloak-Rollen. `sales_professional` sieht „Vertrieb“, `dealer_principal` sieht „Marktentwicklung“. Wer beide Rollen hat, bekommt oben in der Seitenleiste einen Umschalter.
+- **Navigation:** Die Ansicht steht im URL-Hash, z. B. `#/leads` oder `#/tour`. Die Liste der Ansichten steht in `src/shell/navigation.ts`.
+- **Ansichten:** `src/views/`, eine Datei je Ansicht. Sie nutzen die bestehenden Komponenten `AustriaMap`, `tour/Besuchstour` und `lead/Schnellerfassung`.
+- **Bausteine und Design-Tokens:** `src/ui/` (Card, Section, KpiCard, Drawer, Modal, ComingSoon) und `src/index.css`. Die Klassennamen entsprechen dem Prototyp.
+- **terramax-service:** `src/api/terramaxApi.ts` (`terramaxFetch` mit Keycloak-Token, Basis-URL `VITE_LOCATION_SERVICE_URL`) und der Hook `useApi`.
+
 ## Verwendete Technologien
 
 - React und TypeScript

@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TerraMax Dealer Principal</title>
+<!--
+  Mockup v1: Startseite des Dealer Principal.
+  Leitfrage aus der Persona: "Wo liegt Potenzial, und reicht mein Standortnetz?"
+  Entscheidungshilfe mit Begründung, Datenquelle und Konfidenz statt KPI-Dashboard.
+  Rein statisch, keine Abhängigkeiten, alle Daten sind erfunden, Karte ist schematisch.
+  Gleiche Daten wie sales-mockup.html (Sales-Ansicht).
+-->
+<style>
+  :root {
+    --bg: #f6f6f3; --panel: #ffffff; --text: #4b4654; --text-h: #110e17; --muted: #8a8492; --border: #e4e2e7;
+    --accent: #8f2fe0; --accent-bg: rgba(143, 47, 224, 0.09);
+    --map-bg: #e9eee4; --farm-0: #f0f4e8; --farm-1: #cfe2b4; --farm-2: #a3c97f; --farm-3: #6fa84f; --farm-4: #3f7f2e;
+    --hex-line: rgba(255, 255, 255, 0.65); --customer: #ffffff; --customer-stroke: #1f2a1b; --lead: #8f2fe0;
+    --white-spot: #ffffff; --dealer: #f2b705; --scenario: #e0610f; --competitor: #6b6f76; --hatch: rgba(60, 40, 20, 0.32);
+    --ok: #1f8a4c; --ok-bg: rgba(31, 138, 76, 0.12); --warn: #b7791f; --warn-bg: rgba(183, 121, 31, 0.13);
+    --low: #b23b3b; --low-bg: rgba(178, 59, 59, 0.11);
+    --shadow: 0 8px 24px rgba(20, 16, 28, 0.08), 0 2px 6px rgba(20, 16, 28, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121317; --panel: #1b1c22; --text: #b4b0bc; --text-h: #f2f1f5; --muted: #7f7b88; --border: #2c2d36;
+      --accent: #c084fc; --accent-bg: rgba(192, 132, 252, 0.14);
+      --map-bg: #1a2018; --farm-0: #22291f; --farm-1: #2e4227; --farm-2: #3d5e30; --farm-3: #4f7c3b; --farm-4: #66a04a;
+      --hex-line: rgba(0, 0, 0, 0.45); --customer: #f4f4f4; --customer-stroke: #0d0f0c; --lead: #c084fc;
+      --scenario: #fb923c; --competitor: #9ca3af; --hatch: rgba(0, 0, 0, 0.5);
+      --ok: #4ade80; --ok-bg: rgba(74, 222, 128, 0.13); --warn: #f6ad55; --warn-bg: rgba(246, 173, 85, 0.13);
+      --low: #f87171; --low-bg: rgba(248, 113, 113, 0.13); --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121317; --panel: #1b1c22; --text: #b4b0bc; --text-h: #f2f1f5; --muted: #7f7b88; --border: #2c2d36;
+    --accent: #c084fc; --accent-bg: rgba(192, 132, 252, 0.14);
+    --map-bg: #1a2018; --farm-0: #22291f; --farm-1: #2e4227; --farm-2: #3d5e30; --farm-3: #4f7c3b; --farm-4: #66a04a;
+    --hex-line: rgba(0, 0, 0, 0.45); --customer: #f4f4f4; --customer-stroke: #0d0f0c; --lead: #c084fc;
+    --scenario: #fb923c; --competitor: #9ca3af; --hatch: rgba(0, 0, 0, 0.5);
+    --ok: #4ade80; --ok-bg: rgba(74, 222, 128, 0.13); --warn: #f6ad55; --warn-bg: rgba(246, 173, 85, 0.13);
+    --low: #f87171; --low-bg: rgba(248, 113, 113, 0.13); --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif; }
+  h1, h2, h3 { color: var(--text-h); margin: 0; font-weight: 650; }
+  h1 { font-size: 20px; }
+  h3 { font-size: 15px; }
+  button, select { font: inherit; }
+  button { cursor: pointer; }
+  select { padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text-h); }
+
+  header { display: flex; align-items: center; gap: 20px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+  .brand { font-weight: 750; color: var(--text-h); font-size: 17px; }
+  .brand span { color: var(--accent); }
+  nav { display: flex; gap: 4px; }
+  nav a { padding: 6px 12px; border-radius: 8px; color: var(--text); text-decoration: none; white-space: nowrap; }
+  nav a:hover { color: var(--text-h); }
+  nav a.active { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+  .spacer { flex: 1; }
+  .user { color: var(--muted); font-size: 13px; }
+  .user a { color: var(--accent); }
+  .btn-primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 8px; padding: 7px 14px; font-weight: 600; }
+  .btn-ghost { background: none; color: var(--text-h); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; }
+  .btn-ghost:hover { border-color: var(--accent); }
+  .btn-ghost.on { border-color: var(--scenario); color: var(--scenario); background: rgba(224, 97, 15, 0.08); font-weight: 600; }
+  .btn-sm { font-size: 12px; padding: 4px 10px; }
+  .link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-size: 12px; }
+
+  main { padding: 20px; display: grid; gap: 16px; max-width: 1480px; margin: 0 auto; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+  .pad { padding: 16px; }
+  .cap { font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin: 0 0 10px; font-weight: 650; }
+  .muted { color: var(--muted); }
+  .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+  .conf { font-weight: 600; padding: 2px 7px; border-radius: 10px; font-size: 11px; }
+  .conf.hoch { background: var(--ok-bg); color: var(--ok); }
+  .conf.mittel { background: var(--warn-bg); color: var(--warn); }
+  .conf.niedrig { background: var(--low-bg); color: var(--low); }
+
+  /* Kopf */
+  .intro p { margin: 4px 0 0; }
+
+  /* Empfehlungen */
+  .recs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .rec { padding: 16px; display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--border); cursor: pointer; transition: border-color 0.15s; }
+  .rec:hover { border-color: var(--accent); }
+  .rec.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg), var(--shadow); }
+  .rec-top { display: flex; gap: 10px; align-items: flex-start; }
+  .rank { width: 26px; height: 26px; border-radius: 50%; background: var(--accent-bg); color: var(--accent); font-weight: 700; display: grid; place-items: center; flex: none; }
+  .rec h3 { line-height: 1.3; }
+  .rec .kind { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 650; }
+  .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .facts li { display: flex; gap: 8px; }
+  .facts li::before { content: '•'; color: var(--accent); }
+  .facts b { color: var(--text-h); font-variant-numeric: tabular-nums; }
+  .source { font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 8px; display: flex; gap: 6px 10px; flex-wrap: wrap; align-items: center; }
+  .rec .actions { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* Karte + Seite */
+  .grid-map { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .map-wrap { position: relative; overflow: hidden; }
+  .map-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .map-head p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  #map { display: block; width: 100%; height: auto; aspect-ratio: 760 / 520; background: var(--map-bg); }
+  #map.placing { cursor: crosshair; }
+  svg .cell { stroke: var(--hex-line); stroke-width: 1; }
+  svg .ws { fill: var(--white-spot); fill-opacity: 0.35; stroke: var(--white-spot); stroke-width: 1.6; stroke-dasharray: 3 2; pointer-events: none; }
+  svg .out { fill: url(#hatch); pointer-events: none; }
+  svg .gain { fill: var(--scenario); fill-opacity: 0.22; pointer-events: none; }
+  svg .hl { fill: none; stroke: var(--accent); stroke-width: 2.4; pointer-events: none; }
+  svg .density { fill: var(--lead); fill-opacity: 0.18; pointer-events: none; }
+  svg .cust { fill: var(--customer); stroke: var(--customer-stroke); stroke-width: 1.3; pointer-events: none; }
+  svg .cust.overdue { stroke: var(--low); stroke-width: 2.5; }
+  svg .lead { fill: var(--lead); stroke: #fff; stroke-width: 1.3; pointer-events: none; }
+  svg .lead.QUALIFIED { fill: var(--ok); }
+  svg .lead.CUSTOMER { fill: var(--customer); stroke: var(--lead); stroke-width: 2; }
+  svg .lead.LOST { fill: var(--muted); opacity: 0.6; }
+  svg .site { fill: var(--dealer); stroke: #3a2b00; stroke-width: 1.5; pointer-events: none; }
+  svg .site.scen { fill: var(--scenario); stroke: #fff; stroke-width: 2; }
+  svg .comp { fill: var(--competitor); stroke: #fff; stroke-width: 1; pointer-events: none; }
+  svg .label { font-size: 11px; font-weight: 600; fill: var(--text-h); paint-order: stroke; stroke: var(--map-bg); stroke-width: 3px; pointer-events: none; }
+  svg .pulse { fill: none; stroke: var(--scenario); stroke-width: 2; pointer-events: none; animation: pulse 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulse { from { opacity: 0.9; transform: scale(0.6); } to { opacity: 0; transform: scale(2.2); } }
+  .tooltip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--text-h); max-width: 250px; display: none; z-index: 2; }
+  .tooltip small { color: var(--muted); display: block; }
+  .place-hint { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); background: var(--scenario); color: #fff; padding: 6px 12px; border-radius: 16px; font-size: 12px; font-weight: 600; box-shadow: var(--shadow); }
+
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .kpi b { display: block; font-size: 22px; color: var(--text-h); font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .kpi span { font-size: 12px; color: var(--muted); }
+  .kpi .delta { font-size: 12px; color: var(--scenario); font-weight: 650; margin-left: 4px; }
+  .toggle { display: flex; align-items: center; gap: 10px; padding: 5px 0; color: var(--text-h); cursor: pointer; }
+  .toggle input { accent-color: var(--accent); }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+
+  /* Standortbewertung */
+  .scen-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .scroll-x { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 650; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--text-h); white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.active td { background: rgba(224, 97, 15, 0.07); }
+  .better { color: var(--ok); font-weight: 650; }
+  .worse { color: var(--low); font-weight: 650; }
+  .bar { display: inline-block; width: 80px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; vertical-align: middle; margin-left: 8px; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .bar i.s { background: var(--scenario); }
+  .empty { color: var(--muted); font-style: italic; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .funnel { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--border); min-width: 120px; }
+  .funnel i:nth-child(1) { background: var(--ok); }
+  .funnel i:nth-child(2) { background: var(--accent); }
+  .funnel i:nth-child(3) { background: var(--muted); }
+  .legend-inline { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  .legend-inline span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+
+  dialog { border: 1px solid var(--border); border-radius: 14px; padding: 0; background: var(--panel); color: var(--text); box-shadow: var(--shadow); width: min(720px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(10, 8, 14, 0.45); }
+  .dlg-head, .dlg-foot { padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .dlg-head { border-bottom: 1px solid var(--border); }
+  .dlg-foot { border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  .report { padding: 20px 24px; max-height: 65vh; overflow-y: auto; }
+  .report h2 { font-size: 18px; }
+  .report h3 { margin: 18px 0 6px; font-size: 14px; }
+  .report p { margin: 6px 0; }
+  .toast { position: fixed; right: 20px; top: 66px; background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; box-shadow: var(--shadow); color: var(--text-h); font-size: 13px; transform: translateY(-20px); opacity: 0; transition: all 0.3s; pointer-events: none; max-width: 340px; z-index: 10; }
+  .toast.show { transform: none; opacity: 1; }
+  .note { font-size: 12px; color: var(--muted); margin: 0; }
+
+  @media (max-width: 1180px) {
+    .recs { grid-template-columns: 1fr; }
+    .grid-map, .two { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    header { flex-wrap: wrap; padding: 10px 16px; gap: 10px; }
+    nav { order: 3; width: 100%; overflow-x: auto; }
+    main { padding: 16px; }
+    .user { display: none; }
+  }
+  @media print {
+    body * { visibility: hidden; }
+    dialog, dialog * { visibility: visible; }
+    dialog { position: absolute; inset: 0; border: 0; box-shadow: none; width: 100%; }
+    .dlg-head, .dlg-foot { display: none; }
+    .report { max-height: none; overflow: visible; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Terra<span>Max</span></div>
+  <nav>
+    <a href="#uebersicht" class="active">Übersicht</a>
+    <a href="#standort">Standortbewertung</a>
+    <a href="#vertrieb">Leads &amp; Messen</a>
+    <a href="#team">Team</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn-ghost" data-act="report">Bericht für John Deere</button>
+  <span class="user">dealer · Händler D-100 · <a href="sales-mockup.html">Sales-Ansicht</a></span>
+</header>
+
+<main>
+  <section class="intro" id="uebersicht">
+    <h1>Marktentwicklung Händler D-100</h1>
+    <p class="muted">Stand 24.11.2026 · Leitfrage: Wo liegt Potenzial, und reicht mein Standortnetz für die 1-Stunden-Regel?</p>
+  </section>
+
+  <section>
+    <div class="between" style="margin-bottom:10px"><h2 class="cap" style="margin:0">Was als Nächstes?</h2><small class="muted">Empfehlungen mit Begründung, Datenquelle und Konfidenz · Karte zeigt die Auswahl</small></div>
+    <div class="recs" id="recs"></div>
+  </section>
+
+  <section class="grid-map">
+    <div class="panel map-wrap">
+      <div class="map-head">
+        <div><h3>Marktkarte Gebiet D-100</h3><p id="mapSub">Netz heute: Wels, Eferding · schraffiert = mehr als 60 min zum nächsten Standort</p></div>
+        <div class="row">
+          <button class="btn-ghost btn-sm" data-act="unsel">Auswahl aufheben</button>
+          <button class="btn-ghost btn-sm" id="placeBtn" data-act="place">+ Standort simulieren</button>
+        </div>
+      </div>
+      <svg id="map" viewBox="0 0 760 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Schematische Marktkarte mit Fahrzeitabdeckung, weißen Flecken, Leads und Standorten"></svg>
+      <div class="place-hint" id="placeHint" hidden>Zelle anklicken, um einen möglichen Standort zu setzen</div>
+      <div class="tooltip" id="tip"></div>
+    </div>
+
+    <div style="display:grid;gap:16px">
+      <section class="panel pad">
+        <h2 class="cap">Lage auf einen Blick</h2>
+        <div class="kpis" id="kpis"></div>
+        <p class="note" style="margin-top:10px" id="kpiNote">Werte für das Netz heute.</p>
+      </section>
+      <section class="panel pad">
+        <h2 class="cap">Ebenen</h2>
+        <label class="toggle"><input type="checkbox" data-layer="farm" checked><span class="swatch" style="background:var(--farm-3)"></span>Ackerfläche (H3)</label>
+        <label class="toggle"><input type="checkbox" data-layer="out" checked><span class="swatch" style="background:repeating-linear-gradient(45deg,var(--hatch) 0 2px,transparent 2px 5px);border:1px solid var(--border)"></span>&gt; 60 min Fahrzeit</label>
+        <label class="toggle"><input type="checkbox" data-layer="ws" checked><span class="swatch" style="border:2px dashed var(--muted)"></span>Weiße Flecken</label>
+        <label class="toggle"><input type="checkbox" data-layer="density" checked><span class="swatch" style="background:var(--lead);opacity:.35"></span>Lead-Dichte</label>
+        <label class="toggle"><input type="checkbox" data-layer="lead" checked><span class="swatch" style="background:var(--lead);transform:rotate(45deg) scale(.75)"></span>Leads</label>
+        <label class="toggle"><input type="checkbox" data-layer="cust" checked><span class="swatch" style="background:var(--customer);border:1.5px solid var(--customer-stroke);border-radius:50%"></span>Kunden</label>
+        <label class="toggle"><input type="checkbox" data-layer="comp" checked><span class="swatch" style="background:var(--competitor);clip-path:polygon(50% 0,100% 100%,0 100%)"></span>Wettbewerber</label>
+      </section>
+    </div>
+  </section>
+
+  <section class="panel pad" id="standort">
+    <div class="between" style="margin-bottom:6px">
+      <div><h2 class="cap" style="margin:0">Standortbewertung</h2><p class="muted" style="margin:4px 0 0;font-size:13px">Bis zu drei mögliche Standorte gegen das Netz heute vergleichen. Zeile anklicken zeigt das Szenario auf der Karte.</p></div>
+      <div class="row"><button class="btn-ghost btn-sm" data-act="place">+ Standort simulieren</button><button class="btn-primary btn-sm" data-act="report">Als Entscheidungsvorlage exportieren</button></div>
+    </div>
+    <div class="scroll-x" id="scenTable"></div>
+    <p class="note" style="margin-top:8px">Fahrzeit im Mockup aus Wabenabstand geschätzt (8 min je Zelle). Im Produkt: Isochronen von Mapbox, Kriterien-Gewichtung noch offen (Nähe zu Kunden, Flächenabdeckung, offene Servicefälle).</p>
+  </section>
+
+  <section class="two">
+    <div class="panel pad" id="vertrieb">
+      <h2 class="cap">Leads &amp; Messen</h2>
+      <div class="scroll-x" id="messeTable"></div>
+      <div class="legend-inline"><span style="--c:var(--ok)">qualifiziert / Kunde</span><span style="--c:var(--accent)">offen</span><span style="--c:var(--muted)">kein Interesse</span></div>
+      <p class="note" style="margin-top:8px">Kosten je qualifiziertem Lead, sobald Messekosten erfasst werden [Annahme, mit PO klären].</p>
+    </div>
+    <div class="panel pad" id="team">
+      <h2 class="cap">Team-Abdeckung (letzte 30 Tage)</h2>
+      <div class="scroll-x" id="teamTable"></div>
+      <p class="note" style="margin-top:8px">Zuweisen von Gebieten oder Leads landet in „Nächste Schritte“ des jeweiligen Sales Professional.</p>
+    </div>
+  </section>
+
+  <p class="note">Mockup v1 · Alle Betriebe, Personen und Zahlen sind erfunden. Die Karte ist schematisch. Gleiche Daten wie die Sales-Ansicht (<a href="sales-mockup.html">lead-loop-mockup.html</a>).</p>
+</main>
+
+<dialog id="reportDlg">
+  <div class="dlg-head"><h3>Entscheidungsvorlage (Vorschau)</h3><button class="btn-ghost btn-sm" data-act="report-close">Schließen</button></div>
+  <div class="report" id="report"></div>
+  <div class="dlg-foot"><span>Export als PDF für John Deere. Alle Zahlen mit Quelle und Stand.</span><button class="btn-primary" data-act="print">Drucken / PDF</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => n.toLocaleString('de-AT');
+
+  // ================= Raster (identisch zur Sales-Ansicht) =================
+  const COLS = 24, ROWS = 17, SIZE = 17;
+  const W = Math.sqrt(3) * SIZE, H = 1.5 * SIZE, OX = 18, OY = 22;
+  const center = (c, r) => [OX + W * (c + 0.5 * (r & 1)), OY + H * r];
+  const toCube = (c, r) => { const q = c - (r - (r & 1)) / 2; return [q, r, -q - r]; };
+  const dist = (a, b) => { const x = toCube(a.c, a.r), y = toCube(b.c, b.r); return Math.max(Math.abs(x[0]-y[0]), Math.abs(x[1]-y[1]), Math.abs(x[2]-y[2])); };
+  const hexPath = (c, r) => { const [x, y] = center(c, r); let d = ''; for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); d += (i ? 'L' : 'M') + (x + SIZE * Math.cos(a)).toFixed(1) + ',' + (y + SIZE * Math.sin(a)).toFixed(1); } return d + 'Z'; };
+  const diamond = (x, y, r) => `M${x},${y - r}L${x + r},${y}L${x},${y + r}L${x - r},${y}Z`;
+  const tri = (x, y, r) => `M${x},${y - r}L${x + r},${y + r * 0.8}L${x - r},${y + r * 0.8}Z`;
+  const inside = (c, r) => { const nx = (c - COLS / 2) / (COLS / 2), ny = (r - ROWS / 2) / (ROWS / 2); return nx * nx + ny * ny * 1.15 < 0.92 + 0.12 * Math.sin(c * 0.9) + 0.1 * Math.cos(r * 1.3); };
+  const farmland = (c, r) => Math.round(Math.max(0, Math.min(1, 0.5 + 0.28 * Math.sin(c * 0.42 + 1.1) + 0.22 * Math.cos(r * 0.55 - 0.4) + 0.15 * Math.sin((c + r) * 0.8))) * 1650);
+  const cells = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (inside(c, r)) cells.push({ c, r, ha: farmland(c, r) });
+  const cellAt = (c, r) => cells.find(x => x.c === c && x.r === r);
+  const farmClass = (ha) => ha < 300 ? 0 : ha < 650 ? 1 : ha < 1000 ? 2 : ha < 1350 ? 3 : 4;
+  const TOTAL_HA = cells.reduce((s, c) => s + c.ha, 0);
+
+  // ================= Daten (erfunden, wie Sales-Ansicht) =================
+  const customers = [[5,6],[6,7],[7,9],[8,6],[9,10],[10,7],[11,9],[12,6],[8,11],[6,10],[10,4],[13,8],[4,8],[11,12],[7,4],[14,10]]
+    .map(([c, r], i) => ({ id: 'K-' + (1001 + i), c, r, name: 'Testbetrieb ' + String(i + 1).padStart(2, '0'), lastVisitDays: [40, 210, 95, 18, 260, 33, 120, 70, 300, 55, 18, 180, 88, 240, 140, 62][i] }));
+  const leads = [
+    { id: 'L-14', c: 14, r: 4, name: 'Gut Hinterberger', src: 'Rieder Messe', status: 'CUSTOMER', by: 'S. Gruber' },
+    { id: 'L-15', c: 4, r: 5, name: 'Hof Brandstätter', src: 'Feldtag Eferding', status: 'LOST', by: 'M. Huber' },
+    { id: 'L-16', c: 18, r: 12, name: 'Ackerbau Wimmer', src: 'Rieder Messe', status: 'LEAD', by: 'M. Huber' },
+    { id: 'L-17', c: 17, r: 6, name: 'Hofgut Steinbauer', src: 'Agraria Wels 2026', status: 'LEAD', by: 'M. Huber' },
+    { id: 'L-18', c: 15, r: 12, name: 'Agrar Pichler KG', src: 'Rieder Messe', status: 'LEAD', by: 'M. Huber' },
+    { id: 'L-19', c: 19, r: 9, name: 'Biohof Rauscher', src: 'Agraria Wels 2026', status: 'LEAD', by: 'dealer' },
+    { id: 'L-20', c: 3, r: 11, name: 'Mayr Agrar', src: 'Feldtag Eferding', status: 'QUALIFIED', by: 'M. Huber' },
+    { id: 'L-21', c: 16, r: 9, name: 'Leitnerhof GbR', src: 'Agraria Wels 2026', status: 'LEAD', by: 'M. Huber' },
+  ];
+  const isOpen = (l) => l.status === 'LEAD' || l.status === 'QUALIFIED';
+  const competitors = [{ c: 20, r: 7, name: 'Wettbewerber A' }, { c: 13, r: 14, name: 'Wettbewerber B' }, { c: 2, r: 7, name: 'Wettbewerber C' }];
+  const SITES = [{ c: 9, r: 8, name: 'Wels', kind: 'Hauptstandort' }, { c: 4, r: 10, name: 'Eferding', kind: 'Werkstatt' }];
+  const PLACES = [['Grieskirchen', 16, 9], ['Gallspach', 17, 6], ['Ried', 19, 4], ['Kematen', 18, 12], ['Pichl', 15, 12], ['Peuerbach', 4, 5], ['Wallern', 14, 4], ['Marchtrenk', 11, 10], ['Lambach', 6, 12], ['Haag', 21, 8], ['Schwanenstadt', 20, 11], ['Waizenkirchen', 7, 3], ['Thalheim', 11, 13], ['Bad Schallerbach', 12, 6]];
+  const placeName = (p) => PLACES.map(([n, c, r]) => [n, dist(p, { c, r })]).sort((a, b) => a[1] - b[1])[0][0];
+  const team = [
+    { name: 'M. Huber', area: 'Nord / Ost', tours: 4, visits: 13, openLeads: 5, overdue: 2 },
+    { name: 'S. Gruber', area: 'Süd', tours: 3, visits: 11, openLeads: 0, overdue: 1 },
+    { name: 'T. Wallner', area: 'West', tours: 1, visits: 3, openLeads: 1, overdue: 2 },
+  ];
+
+  // ================= Abdeckung =================
+  const minTo = (p, sites) => Math.min(...sites.map(s => 6 + 8 * dist(p, s)));
+  const isWhiteSpot = (cell) => cell.ha >= 900 && !customers.some(k => dist(k, cell) <= 1);
+  const WS = cells.filter(isWhiteSpot);
+  function metrics(sites) {
+    const covered = cells.filter(c => minTo(c, sites) <= 60);
+    const haCov = covered.reduce((s, c) => s + c.ha, 0);
+    return {
+      pct: Math.round(haCov / TOTAL_HA * 100), haCov, haOut: TOTAL_HA - haCov,
+      custOut: customers.filter(k => minTo(k, sites) > 60).length,
+      leadsOut: leads.filter(l => isOpen(l) && minTo(l, sites) > 60).length,
+      wsCov: WS.filter(c => minTo(c, sites) <= 60).length,
+      wsHaOut: WS.filter(c => minTo(c, sites) > 60).reduce((s, c) => s + c.ha, 0),
+      compIn: competitors.filter(k => minTo(k, sites) <= 30).length,
+    };
+  }
+  const BASE = metrics(SITES);
+
+  // Bester Kandidat: maximale zusätzliche Fläche plus Leads innerhalb 60 min
+  const BEST = (() => {
+    let best = null;
+    for (const cell of cells) {
+      const m = metrics([...SITES, cell]);
+      const gain = (m.haCov - BASE.haCov) + (BASE.leadsOut - m.leadsOut) * 800 + (BASE.custOut - m.custOut) * 400;
+      if (!best || gain > best.gain) best = { cell, gain, m };
+    }
+    return { c: best.cell.c, r: best.cell.r, name: placeName(best.cell), m: best.m };
+  })();
+
+  // ================= Empfehlungen =================
+  const eastLeads = leads.filter(l => isOpen(l) && minTo(l, SITES) > 60);
+  const overdue = customers.filter(k => k.lastVisitDays >= 240);
+  const RECS = [
+    {
+      id: 'markt', kind: 'Markt erschließen', title: 'Den Osten über Leads erschließen',
+      facts: [
+        [`${eastLeads.length} offene Leads`, `liegen außerhalb der 60-min-Zone`],
+        [`${fmt(BASE.wsHaOut)} ha`, 'Ackerfläche in weißen Flecken ohne Standortnähe'],
+        ['Agraria Wels 2026', 'liefert die meisten neuen Kontakte dort'],
+      ],
+      conf: 'hoch', source: 'Visitenkarten-Scans · INVEKOS 2025 · CRM-Kunden',
+      actions: `<label class="row muted" style="font-size:12px" data-stop>Zuweisen an <select id="assignSel"><option>M. Huber</option><option>S. Gruber</option><option>T. Wallner</option></select></label><button class="btn-primary btn-sm" data-act="assign">Zuweisen</button>`,
+    },
+    {
+      id: 'standort', kind: 'Standort prüfen', title: `Niederlassung bei ${BEST.name} prüfen`,
+      facts: [
+        [`+${BEST.m.pct - BASE.pct} Prozentpunkte`, `Ackerfläche innerhalb 60 min (${BASE.pct} → ${BEST.m.pct} %)`],
+        [`${BASE.leadsOut - BEST.m.leadsOut} von ${BASE.leadsOut} Leads`, 'kämen in die 60-min-Zone'],
+        [`${competitors.filter(k => minTo(k, [BEST]) <= 30).length} Wettbewerber`, 'innerhalb 30 min des Standorts'],
+      ],
+      conf: 'mittel', confWhy: 'Fahrzeit geschätzt, wenige Kunden im Gebiet',
+      source: 'Fahrzeit (Mapbox, hier geschätzt) · INVEKOS 2025 · Leads · Standorte',
+      actions: `<button class="btn-primary btn-sm" data-act="add-best">Als Szenario vergleichen</button>`,
+    },
+    {
+      id: 'betreuung', kind: 'Betreuung sichern', title: `${overdue.length} Kunden seit über 240 Tagen ohne Besuch`,
+      facts: [
+        [`${overdue.length} Kunden`, `zusammen ${fmt(overdue.reduce((s, k) => s + (cellAt(k.c, k.r)?.ha || 0), 0))} ha in ihren Zellen`],
+        [`${overdue.filter(k => minTo(k, SITES) <= 30).length} davon`, 'liegen sogar unter 30 min vom Standort'],
+        ['Risiko', 'Abwanderung zum Wettbewerb'],
+      ],
+      conf: 'hoch', source: 'Besuchshistorie terramax-service · CRM',
+      actions: `<button class="btn-primary btn-sm" data-act="plan-overdue">In Touren einplanen lassen</button>`,
+    },
+  ];
+
+  // ================= Zustand =================
+  const state = {
+    sel: null, placing: false, scen: [], active: null,
+    layers: { farm: true, out: true, ws: true, density: true, lead: true, cust: true, comp: true },
+  };
+  const activeSites = () => state.active != null ? [...SITES, state.scen[state.active]] : SITES;
+
+  // ================= Karte =================
+  const svg = $('map'), tip = $('tip');
+  function drawMap() {
+    const sites = activeSites(), scen = state.active != null ? state.scen[state.active] : null, L = state.layers;
+    let s = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="transparent"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--hatch)" stroke-width="2"/></pattern></defs>`;
+    for (const c of cells) s += `<path class="cell" data-c="${c.c}" data-r="${c.r}" d="${hexPath(c.c, c.r)}" fill="${L.farm ? `var(--farm-${farmClass(c.ha)})` : 'var(--farm-0)'}"/>`;
+    if (L.density) for (const c of cells) if (leads.some(l => isOpen(l) && dist(l, c) <= 1)) s += `<path class="density" d="${hexPath(c.c, c.r)}"/>`;
+    if (L.ws) for (const c of WS) s += `<path class="ws" d="${hexPath(c.c, c.r)}"/>`;
+    if (scen) for (const c of cells) if (minTo(c, SITES) > 60 && minTo(c, sites) <= 60) s += `<path class="gain" d="${hexPath(c.c, c.r)}"/>`;
+    if (L.out) for (const c of cells) if (minTo(c, sites) > 60) s += `<path class="out" d="${hexPath(c.c, c.r)}"/>`;
+    if (state.sel === 'markt') for (const c of WS) if (minTo(c, SITES) > 60) s += `<path class="hl" d="${hexPath(c.c, c.r)}"/>`;
+    if (L.cust) for (const k of customers) { const [x, y] = center(k.c, k.r); s += `<circle class="cust${state.sel === 'betreuung' && k.lastVisitDays >= 240 ? ' overdue' : ''}" cx="${x}" cy="${y}" r="${state.sel === 'betreuung' && k.lastVisitDays >= 240 ? 6 : 4}"/>`; }
+    if (L.comp) for (const k of competitors) { const [x, y] = center(k.c, k.r); s += `<path class="comp" d="${tri(x, y, 7)}"/>`; }
+    if (L.lead) for (const l of leads) { const [x, y] = center(l.c, l.r); s += `<path class="lead ${l.status}" d="${diamond(x, y, state.sel === 'markt' && isOpen(l) ? 10 : 7)}"/>`; }
+    for (const st of SITES) { const [x, y] = center(st.c, st.r); s += `<rect class="site" x="${x - 7}" y="${y - 7}" width="14" height="14" rx="3"/><text class="label" x="${x + 11}" y="${y + 4}">${st.name}</text>`; }
+    state.scen.forEach((sc, i) => {
+      if (i !== state.active && state.sel !== 'standort') return;
+      const [x, y] = center(sc.c, sc.r);
+      if (i === state.active) s += `<circle class="pulse" cx="${x}" cy="${y}" r="10"/>`;
+      s += `<rect class="site scen" x="${x - 7}" y="${y - 7}" width="14" height="14" rx="3" opacity="${i === state.active ? 1 : 0.55}"/><text class="label" x="${x + 11}" y="${y + 4}">${sc.name} (neu)</text>`;
+    });
+    if (state.sel === 'standort' && !state.scen.some(sc => sc.c === BEST.c && sc.r === BEST.r)) {
+      const [x, y] = center(BEST.c, BEST.r);
+      s += `<circle class="pulse" cx="${x}" cy="${y}" r="10"/><rect class="site scen" x="${x - 7}" y="${y - 7}" width="14" height="14" rx="3"/><text class="label" x="${x + 11}" y="${y + 4}">Vorschlag ${BEST.name}</text>`;
+    }
+    svg.innerHTML = s;
+    svg.classList.toggle('placing', state.placing);
+    $('placeHint').hidden = !state.placing;
+    document.querySelectorAll('[data-act="place"]').forEach(b => b.classList.toggle('on', state.placing));
+    $('mapSub').textContent = scen
+      ? `Szenario: Wels, Eferding + ${scen.name} · orange = neu innerhalb 60 min · schraffiert = weiterhin > 60 min`
+      : 'Netz heute: Wels, Eferding · schraffiert = mehr als 60 min zum nächsten Standort';
+  }
+  svg.addEventListener('mousemove', (e) => {
+    const p = e.target.closest('[data-c]');
+    if (!p) { tip.style.display = 'none'; return; }
+    const cell = cellAt(+p.dataset.c, +p.dataset.r), sites = activeSites();
+    const near = leads.filter(l => isOpen(l) && dist(l, cell) <= 1).length;
+    const box = svg.parentElement.getBoundingClientRect();
+    tip.innerHTML = `<b>${placeName(cell)}</b><small>${fmt(cell.ha)} ha Ackerfläche · ${minTo(cell, sites)} min zum nächsten Standort${isWhiteSpot(cell) ? ' · weißer Fleck' : ''}${near ? ` · ${near} Lead${near > 1 ? 's' : ''} in der Nähe` : ''}${state.placing ? '<br><b>Klicken: Standort hier simulieren</b>' : ''}</small>`;
+    tip.style.display = 'block';
+    let x = e.clientX - box.left + 12; if (x + 260 > box.width) x -= 270;
+    tip.style.left = x + 'px'; tip.style.top = (e.clientY - box.top + 12) + 'px';
+  });
+  svg.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  svg.addEventListener('click', (e) => {
+    if (!state.placing) return;
+    const p = e.target.closest('[data-c]'); if (!p) return;
+    addScenario({ c: +p.dataset.c, r: +p.dataset.r });
+    state.placing = false;
+  });
+
+  // ================= Szenarien =================
+  function addScenario(cell) {
+    if (state.scen.some(s => s.c === cell.c && s.r === cell.r)) { state.active = state.scen.findIndex(s => s.c === cell.c && s.r === cell.r); render(); return; }
+    if (state.scen.length >= 3) state.scen.shift();
+    const sc = { c: cell.c, r: cell.r, name: placeName(cell) };
+    sc.m = metrics([...SITES, sc]);
+    state.scen.push(sc); state.active = state.scen.length - 1; state.sel = null;
+    toast(`Szenario ${sc.name}: ${BASE.pct} → ${sc.m.pct} % der Ackerfläche innerhalb 60 min.`);
+    render();
+    $('standort').scrollIntoView({ block: 'nearest' });
+  }
+
+  function drawScenarios() {
+    const rows = [['Netz heute', 'Wels, Eferding', BASE, null], ...state.scen.map((s, i) => [`+ ${s.name}`, `Szenario ${i + 1}`, s.m, i])];
+    const d = (v, base, higherIsBetter) => v === base ? '' : ` <span class="${(v > base) === higherIsBetter ? 'better' : 'worse'}">(${v > base ? '+' : ''}${v - base})</span>`;
+    $('scenTable').innerHTML = `<table><thead><tr><th>Netz</th><th class="num">Ackerfläche ≤ 60 min</th><th class="num">Kunden &gt; 60 min</th><th class="num">offene Leads &gt; 60 min</th><th class="num">weiße Flecken erreichbar</th><th class="num">Wettbewerber ≤ 30 min</th><th></th></tr></thead><tbody>${
+      rows.map(([n, sub, m, i]) => `<tr class="${i != null && i === state.active ? 'active' : ''}" ${i != null ? `style="cursor:pointer" data-act="scen" data-i="${i}"` : ''}>
+        <td><b>${n}</b><br><small class="muted">${sub}</small></td>
+        <td class="num">${m.pct} %${d(m.pct, BASE.pct, true)}<span class="bar"><i class="${i != null ? 's' : ''}" style="width:${m.pct}%"></i></span></td>
+        <td class="num">${m.custOut}${d(m.custOut, BASE.custOut, false)}</td>
+        <td class="num">${m.leadsOut}${d(m.leadsOut, BASE.leadsOut, false)}</td>
+        <td class="num">${m.wsCov} von ${WS.length}${d(m.wsCov, BASE.wsCov, true)}</td>
+        <td class="num">${i == null ? '–' : competitors.filter(k => minTo(k, [state.scen[i]]) <= 30).length}</td>
+        <td>${i != null ? `<button class="btn-ghost btn-sm" data-act="scen-del" data-i="${i}">Entfernen</button>` : ''}</td></tr>`).join('')
+    }</tbody></table>${state.scen.length ? '' : `<p class="empty" style="margin-top:10px">Noch kein Szenario. Auf der Karte „+ Standort simulieren“ wählen oder den Vorschlag <button class="link" data-act="add-best">${BEST.name}</button> übernehmen.</p>`}`;
+  }
+
+  // ================= Kennzahlen =================
+  function drawKpis() {
+    const m = state.active != null ? state.scen[state.active].m : BASE;
+    const delta = (v, b, unit = '') => state.active != null && v !== b ? `<span class="delta">${v > b ? '+' : ''}${v - b}${unit}</span>` : '';
+    const won = leads.filter(l => l.status === 'CUSTOMER').length;
+    $('kpis').innerHTML = `
+      <div class="kpi"><b>${m.pct} %${delta(m.pct, BASE.pct, ' pp')}</b><span>Ackerfläche innerhalb 60 min</span></div>
+      <div class="kpi"><b>${m.custOut}${delta(m.custOut, BASE.custOut)}</b><span>Kunden über 60 min entfernt</span></div>
+      <div class="kpi"><b>${leads.filter(isOpen).length}</b><span>offene Leads, ${m.leadsOut} davon über 60 min</span></div>
+      <div class="kpi"><b>${won} von ${leads.length}</b><span>Messe-Kontakte wurden Kunde</span></div>`;
+    $('kpiNote').textContent = state.active != null ? `Werte mit Szenario ${state.scen[state.active].name}, Änderung gegenüber heute in Orange.` : 'Werte für das Netz heute.';
+  }
+
+  // ================= Empfehlungen, Vertrieb, Team =================
+  function drawRecs() {
+    $('recs').innerHTML = RECS.map((r, i) => `
+      <article class="panel rec${state.sel === r.id ? ' sel' : ''}" data-act="sel" data-id="${r.id}">
+        <div class="rec-top"><span class="rank">${i + 1}</span><div><div class="kind">${r.kind}</div><h3>${r.title}</h3></div></div>
+        <ul class="facts">${r.facts.map(([a, b]) => `<li><span><b>${a}</b> ${b}</span></li>`).join('')}</ul>
+        <div class="source"><span class="conf ${r.conf}">Konfidenz ${r.conf}</span>${r.confWhy ? `<span>${r.confWhy}</span>` : ''}<span>ⓘ ${r.source}</span></div>
+        <div class="actions">${r.actions}<button class="link" data-act="sel" data-id="${r.id}">${state.sel === r.id ? 'Auf Karte markiert' : 'Auf Karte zeigen'}</button></div>
+      </article>`).join('');
+  }
+  function drawMesse() {
+    const g = {};
+    for (const l of leads) (g[l.src] ||= []).push(l);
+    $('messeTable').innerHTML = `<table><thead><tr><th>Messe / Event</th><th class="num">Karten</th><th>Ergebnis</th><th class="num">Kunde</th><th class="num">im Osten</th></tr></thead><tbody>${
+      Object.entries(g).map(([src, ls]) => {
+        const won = ls.filter(l => l.status === 'QUALIFIED' || l.status === 'CUSTOMER').length, open = ls.filter(l => l.status === 'LEAD').length, lost = ls.filter(l => l.status === 'LOST').length;
+        return `<tr><td><b>${src}</b></td><td class="num">${ls.length}</td><td><div class="funnel"><i style="width:${won / ls.length * 100}%"></i><i style="width:${open / ls.length * 100}%"></i><i style="width:${lost / ls.length * 100}%"></i></div></td><td class="num">${ls.filter(l => l.status === 'CUSTOMER').length}</td><td class="num">${ls.filter(l => isOpen(l) && minTo(l, SITES) > 60).length}</td></tr>`;
+      }).join('')}</tbody></table>`;
+  }
+  function drawTeam() {
+    $('teamTable').innerHTML = `<table><thead><tr><th>Sales Professional</th><th>Gebiet</th><th class="num">Touren</th><th class="num">Besuche</th><th class="num">offene Leads</th><th class="num">Kunden &gt; 240 T.</th></tr></thead><tbody>${
+      team.map(t => `<tr><td><b>${t.name}</b></td><td>${t.area}</td><td class="num">${t.tours}</td><td class="num">${t.visits}</td><td class="num">${t.openLeads}</td><td class="num">${t.overdue ? `<span class="tag" style="background:var(--low-bg);color:var(--low)">${t.overdue}</span>` : '0'}</td></tr>`).join('')}</tbody></table>`;
+  }
+
+  // ================= Bericht =================
+  function drawReport() {
+    const sc = state.active != null ? state.scen[state.active] : (state.scen[0] || { ...BEST, m: BEST.m });
+    $('report').innerHTML = `
+      <h2>Standortentscheidung: Niederlassung ${sc.name}</h2>
+      <p class="muted">Händler D-100 · erstellt 24.11.2026 · TerraMax</p>
+      <h3>Empfehlung</h3>
+      <p>Eine Niederlassung bei <b>${sc.name}</b> erhöht den Anteil der Ackerfläche innerhalb von 60 Minuten Fahrzeit von <b>${BASE.pct} %</b> auf <b>${sc.m.pct} %</b>. Kunden außerhalb der 60-Minuten-Zone: ${BASE.custOut} → ${sc.m.custOut}. Offene Leads außerhalb: ${BASE.leadsOut} → ${sc.m.leadsOut}.</p>
+      <h3>Begründung</h3>
+      <p>Im Osten des Gebiets liegen ${fmt(BASE.wsHaOut)} ha Ackerfläche in weißen Flecken ohne Standortnähe. Der Vertrieb hat dort auf Messen bereits ${eastLeads.length} Kontakte gesammelt, die bisher nicht innerhalb der 1-Stunden-Regel betreut werden können.</p>
+      <h3>Vergleich</h3>
+      <table><thead><tr><th>Netz</th><th class="num">Fläche ≤ 60 min</th><th class="num">Kunden &gt; 60 min</th><th class="num">Leads &gt; 60 min</th></tr></thead><tbody>
+        <tr><td>Heute (Wels, Eferding)</td><td class="num">${BASE.pct} %</td><td class="num">${BASE.custOut}</td><td class="num">${BASE.leadsOut}</td></tr>
+        ${(state.scen.length ? state.scen : [sc]).map(s => `<tr><td>+ ${s.name}</td><td class="num">${s.m.pct} %</td><td class="num">${s.m.custOut}</td><td class="num">${s.m.leadsOut}</td></tr>`).join('')}
+      </tbody></table>
+      <h3>Datenquellen und Konfidenz</h3>
+      <p>Ackerfläche: INVEKOS 2025, aggregiert auf H3-Zellen (Auflösung 6). Kunden: CRM-Export und terramax-service. Leads: Visitenkarten-Scans des Vertriebs. Fahrzeit: Mapbox Isochronen.</p>
+      <p><span class="conf mittel">Konfidenz mittel</span> Wenige Bestandskunden im betroffenen Gebiet. Die Gewichtung der Kriterien (Kundennähe, Flächenabdeckung, offene Servicefälle) ist mit John Deere abzustimmen.</p>`;
+  }
+
+  // ================= Allgemein =================
+  function render() { drawRecs(); drawMap(); drawKpis(); drawScenarios(); }
+  let tt;
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3400); }
+
+  const ACTIONS = {
+    sel: (t) => { state.sel = state.sel === t.dataset.id ? null : t.dataset.id; if (state.sel) state.active = null; render(); },
+    unsel: () => { state.sel = null; state.active = null; state.placing = false; render(); },
+    place: () => { state.placing = !state.placing; state.sel = null; drawMap(); drawRecs(); if (state.placing) svg.scrollIntoView({ block: 'center' }); },
+    'add-best': () => addScenario(BEST),
+    scen: (t) => { const i = +t.dataset.i; state.active = state.active === i ? null : i; state.sel = null; render(); },
+    'scen-del': (t) => { const i = +t.dataset.i; state.scen.splice(i, 1); state.active = null; render(); },
+    assign: () => { const who = $('assignSel').value; toast(`${eastLeads.length} Leads im Osten an ${who} zugewiesen. Sie erscheinen in „Nächste Schritte“ der Sales-Ansicht.`); },
+    'plan-overdue': () => toast(`${overdue.length} Kunden als Empfehlung an die zuständigen Sales Professionals gegeben.`),
+    report: () => { drawReport(); $('reportDlg').showModal(); },
+    'report-close': () => $('reportDlg').close(),
+    print: () => window.print(),
+  };
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-stop]')) return;
+    const t = e.target.closest('[data-act]');
+    if (!t || !ACTIONS[t.dataset.act]) return;
+    ACTIONS[t.dataset.act](t);
+  });
+  document.addEventListener('change', (e) => { const k = e.target.dataset.layer; if (k) { state.layers[k] = e.target.checked; drawMap(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.placing) { state.placing = false; drawMap(); } });
+
+  // Navigation: aktiven Abschnitt markieren
+  const navLinks = [...document.querySelectorAll('nav a')];
+  const obs = new IntersectionObserver((entries) => {
+    for (const en of entries) if (en.isIntersecting) navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id));
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  ['uebersicht', 'standort', 'vertrieb', 'team'].forEach(id => obs.observe($(id)));
+
+  render(); drawMesse(); drawTeam();
+})();
+</script>
+</body>
+</html>

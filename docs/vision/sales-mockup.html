@@ -1,0 +1,1128 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TerraMax Lead-Kreislauf</title>
+<!--
+  Mockup v1: Vom Lead zur Empfehlung.
+  Rein statisch, keine Abhängigkeiten, alle Daten sind erfunden.
+  Die Karte ist eine schematische H3-Darstellung, kein echtes Kartenmaterial.
+  Tabs: Marktkarte, Besuchstour, Leads, Protokolle (gemeinsamer Zustand im Skript unten).
+-->
+<style>
+  :root {
+    --bg: #f6f6f3;
+    --panel: #ffffff;
+    --text: #4b4654;
+    --text-h: #110e17;
+    --muted: #8a8492;
+    --border: #e4e2e7;
+    --accent: #8f2fe0;
+    --accent-bg: rgba(143, 47, 224, 0.09);
+    --map-bg: #e9eee4;
+    --farm-0: #f0f4e8;
+    --farm-1: #cfe2b4;
+    --farm-2: #a3c97f;
+    --farm-3: #6fa84f;
+    --farm-4: #3f7f2e;
+    --hex-line: rgba(255, 255, 255, 0.65);
+    --customer: #ffffff;
+    --customer-stroke: #1f2a1b;
+    --lead: #8f2fe0;
+    --white-spot: #ffffff;
+    --dealer: #f2b705;
+    --ok: #1f8a4c;
+    --ok-bg: rgba(31, 138, 76, 0.12);
+    --warn: #b7791f;
+    --warn-bg: rgba(183, 121, 31, 0.13);
+    --low: #b23b3b;
+    --low-bg: rgba(178, 59, 59, 0.11);
+    --shadow: 0 8px 24px rgba(20, 16, 28, 0.08), 0 2px 6px rgba(20, 16, 28, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121317; --panel: #1b1c22; --text: #b4b0bc; --text-h: #f2f1f5; --muted: #7f7b88;
+      --border: #2c2d36; --accent: #c084fc; --accent-bg: rgba(192, 132, 252, 0.14);
+      --map-bg: #1a2018; --farm-0: #22291f; --farm-1: #2e4227; --farm-2: #3d5e30; --farm-3: #4f7c3b; --farm-4: #66a04a;
+      --hex-line: rgba(0, 0, 0, 0.45); --customer: #f4f4f4; --customer-stroke: #0d0f0c; --lead: #c084fc;
+      --ok: #4ade80; --ok-bg: rgba(74, 222, 128, 0.13); --warn: #f6ad55; --warn-bg: rgba(246, 173, 85, 0.13);
+      --low: #f87171; --low-bg: rgba(248, 113, 113, 0.13); --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121317; --panel: #1b1c22; --text: #b4b0bc; --text-h: #f2f1f5; --muted: #7f7b88;
+    --border: #2c2d36; --accent: #c084fc; --accent-bg: rgba(192, 132, 252, 0.14);
+    --map-bg: #1a2018; --farm-0: #22291f; --farm-1: #2e4227; --farm-2: #3d5e30; --farm-3: #4f7c3b; --farm-4: #66a04a;
+    --hex-line: rgba(0, 0, 0, 0.45); --customer: #f4f4f4; --customer-stroke: #0d0f0c; --lead: #c084fc;
+    --ok: #4ade80; --ok-bg: rgba(74, 222, 128, 0.13); --warn: #f6ad55; --warn-bg: rgba(246, 173, 85, 0.13);
+    --low: #f87171; --low-bg: rgba(248, 113, 113, 0.13); --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif; }
+  h1, h2, h3 { color: var(--text-h); margin: 0; font-weight: 650; }
+  h1 { font-size: 16px; }
+  h3 { font-size: 15px; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  code { font-size: 12px; }
+
+  /* Kopfzeile */
+  header { display: flex; align-items: center; gap: 20px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+  .brand { font-weight: 750; color: var(--text-h); font-size: 17px; letter-spacing: 0.2px; }
+  .brand span { color: var(--accent); }
+  nav { display: flex; gap: 4px; }
+  nav a { padding: 6px 12px; border-radius: 8px; color: var(--text); text-decoration: none; white-space: nowrap; }
+  nav a:hover { color: var(--text-h); }
+  nav a.active { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+  nav a .count { font-size: 11px; background: var(--accent); color: #fff; border-radius: 9px; padding: 0 6px; margin-left: 4px; }
+  .spacer { flex: 1; }
+  .bell { position: relative; background: none; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; color: var(--text-h); }
+  .bell .dot { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+  .user { color: var(--muted); font-size: 13px; }
+  .btn-primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 8px; padding: 7px 14px; font-weight: 600; }
+  .btn-primary:disabled { opacity: 0.45; cursor: default; }
+  .btn-ghost { background: none; color: var(--text-h); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; }
+  .btn-ghost:hover:not(:disabled), .bell:hover { border-color: var(--accent); }
+  .btn-ghost:disabled { opacity: 0.45; cursor: default; }
+  .btn-danger { background: none; color: var(--low); border: 1px solid var(--low-bg); border-radius: 8px; padding: 6px 12px; }
+  .btn-danger:hover { border-color: var(--low); }
+  .btn-sm { font-size: 12px; padding: 4px 10px; }
+  .link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+
+  /* Gemeinsame Bausteine */
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+  .pad { padding: 16px; }
+  .cap { font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 10px; font-weight: 650; }
+  .muted { color: var(--muted); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .page { padding: 16px 20px; display: grid; gap: 16px; }
+  .two { grid-template-columns: minmax(0, 1fr) 400px; align-items: start; }
+  .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+  .tag.LEAD { background: var(--accent-bg); color: var(--accent); }
+  .tag.QUALIFIED { background: var(--ok-bg); color: var(--ok); }
+  .tag.CUSTOMER { background: var(--border); color: var(--text-h); }
+  .tag.LOST { background: var(--low-bg); color: var(--low); }
+  .tag.kunde { background: var(--border); color: var(--text-h); }
+  .tag.warn { background: var(--warn-bg); color: var(--warn); }
+  .conf { font-weight: 600; padding: 2px 7px; border-radius: 10px; font-size: 11px; }
+  .conf.hoch { background: var(--ok-bg); color: var(--ok); }
+  .conf.mittel { background: var(--warn-bg); color: var(--warn); }
+  .conf.niedrig { background: var(--low-bg); color: var(--low); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--border); background: none; border-radius: 16px; padding: 4px 12px; font-size: 12px; color: var(--text-h); }
+  .chip.on { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  select, input[type="text"], input[type="date"], input[type="search"], textarea {
+    padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text-h);
+  }
+  textarea { width: 100%; resize: vertical; min-height: 54px; }
+  .scroll-x { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 650; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--text-h); white-space: nowrap; }
+  td.wrap { white-space: normal; }
+  tbody tr.click { cursor: pointer; }
+  tbody tr.click:hover { background: var(--accent-bg); }
+  tbody tr.sel { background: var(--accent-bg); box-shadow: inset 3px 0 0 var(--accent); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  dl.fields { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; margin: 0; }
+  dl.fields dt { color: var(--muted); font-size: 12px; padding-top: 1px; }
+  dl.fields dd { margin: 0; color: var(--text-h); }
+  .hint { border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  .hint.warn { background: var(--warn-bg); color: var(--text-h); border: 1px solid var(--warn); }
+  .hint.info { background: var(--accent-bg); color: var(--text-h); border: 1px solid var(--accent); }
+  .hint.ok { background: var(--ok-bg); color: var(--text-h); border: 1px solid var(--ok); }
+  .empty { color: var(--muted); font-style: italic; }
+
+  /* Marktkarte */
+  .karte { display: grid; grid-template-columns: 220px 1fr 380px; gap: 16px; padding: 16px 20px; }
+  aside.layers { padding: 16px; align-self: start; }
+  .toggle { display: flex; align-items: center; gap: 10px; padding: 7px 0; color: var(--text-h); cursor: pointer; }
+  .toggle input { accent-color: var(--accent); }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+  .legend { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; }
+  .ramp { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 6px 0 2px; }
+  .ramp div { flex: 1; }
+  .ramp-labels { display: flex; justify-content: space-between; color: var(--muted); }
+  .kpis { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); display: grid; gap: 10px; }
+  .kpi b { display: block; font-size: 20px; color: var(--text-h); font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: 12px; color: var(--muted); }
+  .map-wrap { position: relative; overflow: hidden; display: flex; flex-direction: column; align-self: start; }
+  .map-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); gap: 12px; }
+  .map-head p { margin: 0; color: var(--muted); font-size: 12px; }
+  #map { width: 100%; height: auto; aspect-ratio: 760 / 520; background: var(--map-bg); display: block; }
+  svg .cell { stroke: var(--hex-line); stroke-width: 1; }
+  svg .ws { fill: var(--white-spot); fill-opacity: 0.35; stroke: var(--white-spot); stroke-width: 1.6; stroke-dasharray: 3 2; pointer-events: none; }
+  svg .iso { fill: none; stroke: var(--dealer); stroke-width: 2; stroke-dasharray: 6 5; pointer-events: none; }
+  svg .cust { fill: var(--customer); stroke: var(--customer-stroke); stroke-width: 1.5; cursor: pointer; transform-box: fill-box; transform-origin: center; }
+  svg .lead { fill: var(--lead); stroke: #fff; stroke-width: 1.5; cursor: pointer; transform-box: fill-box; transform-origin: center; }
+  svg .lead.QUALIFIED { fill: var(--ok); }
+  svg .lead.CUSTOMER { fill: var(--customer); stroke: var(--lead); stroke-width: 2.5; }
+  svg .lead.LOST { fill: var(--muted); opacity: 0.6; }
+  svg .sel { transform: scale(1.6); }
+  svg .pulse { fill: none; stroke: var(--lead); stroke-width: 2; pointer-events: none; animation: pulse 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulse { from { opacity: 0.9; transform: scale(0.6); } to { opacity: 0; transform: scale(2.4); } }
+  svg .dealer { fill: var(--dealer); stroke: #3a2b00; stroke-width: 1.5; }
+  svg .label { font-size: 11px; fill: var(--text-h); paint-order: stroke; stroke: var(--map-bg); stroke-width: 3px; pointer-events: none; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--text-h); max-width: 240px; display: none; z-index: 2; }
+  .tooltip small { color: var(--muted); display: block; }
+
+  .rec { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .rec:hover { border-color: var(--accent); }
+  .rec.sel { border-color: var(--accent); background: var(--accent-bg); }
+  .rec.new { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { background: var(--accent-bg); } to { background: transparent; } }
+  .rec-top { display: flex; align-items: center; gap: 8px; }
+  .rank { width: 22px; height: 22px; border-radius: 50%; background: var(--accent-bg); color: var(--accent); font-weight: 700; font-size: 12px; display: grid; place-items: center; flex: none; }
+  .rec-title { font-weight: 650; color: var(--text-h); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rec-reason { margin: 6px 0 8px 30px; }
+  .bars { margin-left: 30px; display: grid; grid-template-columns: 92px 1fr 30px; gap: 3px 8px; align-items: center; font-size: 11px; color: var(--muted); }
+  .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .bars .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .rec-meta { margin: 8px 0 0 30px; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); align-items: center; }
+  .rec-actions { margin: 10px 0 0 30px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .done { color: var(--ok); font-weight: 600; font-size: 12px; }
+  .tour-mini ol { margin: 0; padding-left: 20px; }
+  .tour-mini li { padding: 4px 0; color: var(--text-h); }
+  .tour-mini li small { color: var(--muted); }
+  .loop { margin: 0 20px 20px; padding: 14px 18px; }
+  .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .step { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  .step b { display: block; color: var(--muted); font-size: 13px; }
+  .step.done { border-color: var(--ok); background: var(--ok-bg); }
+  .step.done b { color: var(--ok); }
+  .step.now { border-color: var(--accent); background: var(--accent-bg); }
+  .step.now b { color: var(--accent); }
+
+  /* Besuchstour */
+  .tour-shell { max-width: 640px; }
+  .progress { display: flex; gap: 4px; margin: 12px 0 16px; }
+  .progress i { flex: 1; height: 6px; border-radius: 3px; background: var(--border); }
+  .progress i.BESUCHT { background: var(--ok); }
+  .progress i.UEBERSPRUNGEN { background: var(--warn); }
+  .progress i.now { background: var(--accent); }
+  .stop-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 12px; }
+  .stop-card h3 { display: flex; gap: 8px; align-items: center; }
+  .plan-list { list-style: none; margin: 12px 0; padding: 0; }
+  .plan-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); color: var(--text-h); }
+  .plan-list li .grow { flex: 1; min-width: 0; }
+  .plan-list li small { color: var(--muted); display: block; }
+  .proc { list-style: none; margin: 0; padding: 0; counter-reset: p; }
+  .proc li { counter-increment: p; display: flex; gap: 10px; align-items: baseline; padding: 6px 0; color: var(--muted); font-size: 13px; }
+  .proc li::before { content: counter(p); width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border); display: inline-grid; place-items: center; font-size: 11px; flex: none; }
+  .proc li.now { color: var(--accent); font-weight: 600; }
+  .proc li.now::before { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .proc li.past::before { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+  .proc code { color: inherit; opacity: 0.8; }
+  .rec-box { display: grid; place-items: center; gap: 12px; padding: 28px 0; text-align: center; }
+  .mic { width: 84px; height: 84px; border-radius: 50%; background: var(--low); display: grid; place-items: center; color: #fff; font-size: 30px; animation: mic 1.2s ease-in-out infinite; }
+  @keyframes mic { 0%, 100% { box-shadow: 0 0 0 0 var(--low-bg); } 50% { box-shadow: 0 0 0 18px var(--low-bg); } }
+  .wave { display: flex; gap: 3px; height: 28px; align-items: center; }
+  .wave i { width: 4px; background: var(--low); border-radius: 2px; animation: wave 0.9s ease-in-out infinite; }
+  @keyframes wave { 0%, 100% { height: 6px; } 50% { height: 26px; } }
+  .timer { font-variant-numeric: tabular-nums; font-size: 22px; color: var(--text-h); font-weight: 650; }
+  .form-grid { display: grid; gap: 10px; margin-top: 12px; }
+  .form-grid label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .form-grid input, .form-grid select { width: 100%; }
+  .ai-badge { font-size: 11px; color: var(--accent); font-weight: 600; }
+
+  /* Leads */
+  .messe-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .messe { padding: 14px; cursor: pointer; border: 1px solid var(--border); }
+  .messe.on { border-color: var(--accent); background: var(--accent-bg); }
+  .messe h3 { font-size: 14px; }
+  .messe .big { font-size: 22px; font-weight: 700; color: var(--text-h); font-variant-numeric: tabular-nums; }
+  .funnel { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--border); margin: 8px 0 4px; }
+  .funnel i:nth-child(1) { background: var(--ok); }
+  .funnel i:nth-child(2) { background: var(--accent); }
+  .funnel i:nth-child(3) { background: var(--low); opacity: 0.6; }
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .detail-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .vcard { aspect-ratio: 85 / 55; border-radius: 8px; background: linear-gradient(135deg, #fbfaf6, #eceae2); color: #2a2a2a; padding: 12px 14px; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); position: relative; transform: rotate(-1.5deg); max-width: 280px; margin: 4px 0 16px; }
+  .vcard b { font-size: 14px; display: block; }
+  .vcard .logo { position: absolute; right: 12px; top: 12px; width: 22px; height: 22px; border-radius: 50%; background: #5d8a3a; }
+  .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 14px; align-items: start; margin-bottom: 14px; }
+  .detail-grid .vcard { margin: 4px 0 0; max-width: none; }
+  #tourHist table { font-size: 12px; }
+  #tourHist th, #tourHist td { padding: 7px 6px; }
+  .mini { width: 150px; height: 120px; border-radius: 8px; background: var(--map-bg); display: block; }
+  .section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 4px; }
+  .timeline li { position: relative; padding: 0 0 12px 20px; border-left: 2px solid var(--border); margin-left: 5px; }
+  .timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .timeline li::before { content: ''; position: absolute; left: -7px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent); }
+  .timeline li.last::before { background: var(--accent); }
+  .timeline li b { color: var(--text-h); font-weight: 600; }
+  .timeline li small { color: var(--muted); display: block; }
+
+  /* Protokolle */
+  .fu { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .fu:last-child { border-bottom: 0; }
+  .fu .date { font-variant-numeric: tabular-nums; font-weight: 650; color: var(--text-h); min-width: 54px; }
+  .fu .date.over { color: var(--low); }
+  .fu .date.soon { color: var(--warn); }
+  .fu .grow { flex: 1; min-width: 0; }
+  .fu small { color: var(--muted); display: block; }
+  .proto { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; cursor: pointer; }
+  .proto:hover { border-color: var(--accent); }
+  .proto.sel { border-color: var(--accent); background: var(--accent-bg); }
+  .proto p { margin: 6px 0 0; }
+  .proto .meta { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; gap: 12px; flex-wrap: wrap; }
+  details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+  details p { font-style: italic; margin: 8px 0 0; }
+
+  /* Dialog, Toast */
+  dialog { border: 1px solid var(--border); border-radius: 14px; padding: 0; background: var(--panel); color: var(--text); box-shadow: var(--shadow); width: min(640px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(10, 8, 14, 0.45); }
+  .dlg-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .dlg-body { padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .dlg-body .vcard { max-width: none; transform: rotate(-2deg); }
+  .scan-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: scan 1.4s ease-in-out infinite alternate; }
+  @keyframes scan { from { top: 6%; } to { top: 92%; } }
+  .dlg-fields label { display: block; font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .dlg-fields input { width: 100%; }
+  .dlg-fields .ok { font-size: 11px; color: var(--ok); margin-top: 8px; }
+  .dlg-foot { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .toast { position: fixed; right: 20px; top: 66px; background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; box-shadow: var(--shadow); color: var(--text-h); font-size: 13px; transform: translateY(-20px); opacity: 0; transition: all 0.3s; pointer-events: none; max-width: 340px; z-index: 10; }
+  .toast.show { transform: none; opacity: 1; }
+  .note { margin: 0 20px 20px; font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 1180px) {
+    .karte { grid-template-columns: 1fr; }
+    aside.layers { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 4px 16px; }
+    aside.layers .cap, .legend, .kpis { grid-column: 1 / -1; }
+    .two { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 640px) {
+    header { flex-wrap: wrap; padding: 10px 16px; gap: 10px; }
+    nav { order: 3; width: 100%; overflow-x: auto; }
+    .karte, .page { padding: 16px; }
+    .loop, .note { margin-left: 16px; margin-right: 16px; }
+    .steps { grid-template-columns: repeat(2, 1fr); }
+    .dlg-body, .detail-grid { grid-template-columns: 1fr; }
+    dl.fields { grid-template-columns: 1fr; gap: 2px; }
+    dl.fields dd { margin-bottom: 6px; }
+    .user { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Terra<span>Max</span></div>
+  <nav id="nav">
+    <a href="#karte" data-view="karte">Marktkarte</a>
+    <a href="#tour" data-view="tour">Besuchstour</a>
+    <a href="#leads" data-view="leads">Leads <span class="count" id="navLeads"></span></a>
+    <a href="#protokolle" data-view="protokolle">Protokolle</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn-primary" data-act="scan">Visitenkarte scannen</button>
+  <button class="bell" data-act="bell" title="Benachrichtigungen">🔔<span class="dot" id="bellDot">2</span></button>
+  <span class="user">sales · Händler D-100</span>
+</header>
+
+<!-- ================= Marktkarte ================= -->
+<div class="view" id="view-karte">
+  <main class="karte">
+    <aside class="panel layers">
+      <h2 class="cap">Ebenen</h2>
+      <label class="toggle"><input type="checkbox" data-layer="farm" checked><span class="swatch" style="background:var(--farm-3)"></span>Ackerfläche (H3)</label>
+      <label class="toggle"><input type="checkbox" data-layer="ws" checked><span class="swatch" style="border:2px dashed var(--muted)"></span>Weiße Flecken</label>
+      <label class="toggle"><input type="checkbox" data-layer="cust" checked><span class="swatch" style="background:var(--customer);border:1.5px solid var(--customer-stroke);border-radius:50%"></span>CRM-Kunden</label>
+      <label class="toggle"><input type="checkbox" data-layer="lead" checked><span class="swatch" style="background:var(--lead);transform:rotate(45deg) scale(.8)"></span>Leads</label>
+      <label class="toggle"><input type="checkbox" data-layer="iso" checked><span class="swatch" style="border:2px dashed var(--dealer);border-radius:50%"></span>60 min Fahrzeit</label>
+      <div class="legend">
+        Ackerfläche je Zelle
+        <div class="ramp"><div style="background:var(--farm-0)"></div><div style="background:var(--farm-1)"></div><div style="background:var(--farm-2)"></div><div style="background:var(--farm-3)"></div><div style="background:var(--farm-4)"></div></div>
+        <div class="ramp-labels"><span>0 ha</span><span>1.500+ ha</span></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b id="kpiLeads">0</b><span>offene Leads im Gebiet</span></div>
+        <div class="kpi"><b id="kpiWs">0</b><span>weiße Flecken, davon <em id="kpiWsLead">0</em> mit Lead</span></div>
+        <div class="kpi"><b id="kpiHa">0</b><span>ha Ackerfläche ohne Betreuung</span></div>
+      </div>
+    </aside>
+
+    <section class="panel map-wrap">
+      <div class="map-head">
+        <div>
+          <h1>Marktkarte Gebiet Wels</h1>
+          <p>H3 Auflösung 6 · Kunden aus terramax-service · Leads aus Visitenkarten-Scan</p>
+        </div>
+        <button class="btn-ghost" data-act="unsel">Auswahl aufheben</button>
+      </div>
+      <svg id="map" viewBox="0 0 760 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Schematische Marktkarte mit H3-Zellen, Kunden und Leads"></svg>
+      <div class="tooltip" id="tip"></div>
+    </section>
+
+    <div class="side">
+      <section class="panel pad">
+        <div class="between"><h2 class="cap" style="margin:0">Nächste Schritte</h2><small class="muted">regelbasiert · Stand heute</small></div>
+        <div id="recList"></div>
+      </section>
+      <section class="panel pad tour-mini">
+        <h2 class="cap">Besuchsplan morgen</h2>
+        <div id="tourMini"></div>
+        <div class="between" style="margin-top:10px;font-size:12px"><span class="muted" id="tourMiniMeta"></span><button class="btn-ghost btn-sm" data-act="tour-open">Zur Besuchstour</button></div>
+      </section>
+    </div>
+  </main>
+
+  <section class="panel loop">
+    <div class="between" style="margin-bottom:10px"><h2 class="cap" style="margin:0">Kreislauf</h2><span id="loopName" style="color:var(--text-h);font-weight:600"></span></div>
+    <div class="steps" id="steps"></div>
+  </section>
+</div>
+
+<!-- ================= Besuchstour ================= -->
+<div class="view" id="view-tour" hidden>
+  <div class="page two">
+    <section class="panel pad"><div class="tour-shell" id="tourMain"></div></section>
+    <div class="side">
+      <section class="panel pad">
+        <h2 class="cap">Prozessschritt (BPMN Besuchstour)</h2>
+        <ol class="proc" id="procList"></ol>
+      </section>
+      <section class="panel pad">
+        <h2 class="cap">Historie</h2>
+        <div class="scroll-x" id="tourHist"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Leads ================= -->
+<div class="view" id="view-leads" hidden>
+  <div class="page">
+    <div class="messe-row" id="messeRow"></div>
+    <div class="two" style="display:grid;gap:16px">
+      <section class="panel pad">
+        <div class="between" style="margin-bottom:12px"><h1>Leads</h1><span class="muted" id="leadCount"></span></div>
+        <div class="filters">
+          <div class="chips" id="statusChips"></div>
+          <label class="row muted" style="font-size:12px"><input type="checkbox" id="fWs" data-change="lf-ws"> nur weiße Flecken</label>
+        </div>
+        <div class="scroll-x" id="leadTable"></div>
+      </section>
+      <section class="panel pad" id="leadDetail"></section>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Protokolle ================= -->
+<div class="view" id="view-protokolle" hidden>
+  <div class="page two">
+    <div class="side">
+      <section class="panel pad">
+        <div class="between"><h2 class="cap" style="margin:0">Offene Follow-ups</h2><small class="muted">fällig in 14 Tagen → fließt in „Nächste Schritte“</small></div>
+        <div id="fuList" style="margin-top:6px"></div>
+      </section>
+      <section class="panel pad">
+        <div class="between">
+          <h1>Besuchsprotokolle</h1>
+          <div class="row">
+            <input type="search" id="pq" placeholder="Suchen …" data-input="pq" style="width:160px">
+            <select data-change="pt" id="pt"><option value="ALL">Alle</option><option value="lead">Leads</option><option value="kunde">Kunden</option></select>
+          </div>
+        </div>
+        <div id="protoList"></div>
+      </section>
+    </div>
+    <section class="panel pad" id="protoDetail"></section>
+  </div>
+</div>
+
+<p class="note">Mockup v1 · Alle Betriebe, Personen und Zahlen sind erfunden. Die Karte ist schematisch. Score-Regeln: Ackerfläche, weißer Fleck, Fahrzeit vom Standort, Aktualität des Kontakts bzw. Tage seit letztem Besuch, fällige Follow-ups aus Protokollen.</p>
+
+<!-- Scan-Dialog -->
+<dialog id="scanDlg">
+  <div class="dlg-head"><h3>Visitenkarte scannen</h3><button class="btn-ghost" data-act="scan-close">Schließen</button></div>
+  <div class="dlg-body">
+    <div>
+      <div class="vcard">
+        <div class="logo"></div>
+        <b>Johann Leitner</b>
+        Betriebsleiter<br><br>
+        <strong>Leitnerhof GbR</strong><br>
+        Hauptstraße 12<br>
+        4710 Grieskirchen<br>
+        +43 7248 000000
+        <div class="scan-line"></div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:18px">Erkannt auf: <b style="color:var(--text-h)">Agraria Wels 2026</b>, Stand Halle 20</p>
+    </div>
+    <div class="dlg-fields">
+      <label>Betrieb</label><input type="text" value="Leitnerhof GbR">
+      <label>Ansprechpartner</label><input type="text" value="Johann Leitner, Betriebsleiter">
+      <label>Adresse</label><input type="text" value="Hauptstraße 12, 4710 Grieskirchen">
+      <label>Notiz</label><input type="text" value="Interesse an 6R, Ersatz für 2 Fremdtraktoren">
+      <div class="ok">✓ Adresse geokodiert · H3-Zelle zugeordnet · Gebiet Wels</div>
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <span>Lead wird im terramax-service gespeichert und als Event <code>lead.created</code> veröffentlicht.</span>
+    <button class="btn-primary" data-act="scan-create">Lead anlegen</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ================= Raster =================
+  const COLS = 24, ROWS = 17, SIZE = 17;
+  const W = Math.sqrt(3) * SIZE, H = 1.5 * SIZE;
+  const OX = 18, OY = 22;
+  const center = (c, r) => [OX + W * (c + 0.5 * (r & 1)), OY + H * r];
+  const toCube = (c, r) => { const q = c - (r - (r & 1)) / 2; return [q, r, -q - r]; };
+  const dist = (a, b) => { const x = toCube(a.c, a.r), y = toCube(b.c, b.r); return Math.max(Math.abs(x[0]-y[0]), Math.abs(x[1]-y[1]), Math.abs(x[2]-y[2])); };
+  const hexPath = (c, r) => {
+    const [x, y] = center(c, r); let d = '';
+    for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); d += (i ? 'L' : 'M') + (x + SIZE * Math.cos(a)).toFixed(1) + ',' + (y + SIZE * Math.sin(a)).toFixed(1); }
+    return d + 'Z';
+  };
+  const inside = (c, r) => {
+    const nx = (c - COLS / 2) / (COLS / 2), ny = (r - ROWS / 2) / (ROWS / 2);
+    const wobble = 0.12 * Math.sin(c * 0.9) + 0.1 * Math.cos(r * 1.3);
+    return nx * nx + ny * ny * 1.15 < 0.92 + wobble;
+  };
+  const farmland = (c, r) => {
+    const v = 0.5 + 0.28 * Math.sin(c * 0.42 + 1.1) + 0.22 * Math.cos(r * 0.55 - 0.4) + 0.15 * Math.sin((c + r) * 0.8);
+    return Math.round(Math.max(0, Math.min(1, v)) * 1650);
+  };
+  const cells = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (inside(c, r)) cells.push({ c, r, ha: farmland(c, r) });
+  const cellAt = (c, r) => cells.find(x => x.c === c && x.r === r) || { c, r, ha: 0 };
+  const DEALER = { c: 9, r: 8, name: 'Standort Wels' };
+  const minutes = (p) => 6 + dist(p, DEALER) * 8;
+  const diamond = (x, y, r) => `M${x},${y - r}L${x + r},${y}L${x},${y + r}L${x - r},${y}Z`;
+  const farmClass = (ha) => ha < 300 ? 0 : ha < 650 ? 1 : ha < 1000 ? 2 : ha < 1350 ? 3 : 4;
+
+  // ================= Daten (erfunden) =================
+  const TODAY = '2026-11-24', TOUR_DATE = '2026-11-25';
+  const today = new Date(TODAY);
+  const daysSince = (iso) => Math.round((today - new Date(iso)) / 864e5);
+  const daysUntil = (iso) => -daysSince(iso);
+  const addDays = (iso, n) => { const d = new Date(iso); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const fmtDate = (iso) => iso ? new Date(iso).toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–';
+  const fmtShort = (iso) => new Date(iso).toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit' });
+
+  const customers = [
+    [5,6],[6,7],[7,9],[8,6],[9,10],[10,7],[11,9],[12,6],[8,11],[6,10],[10,4],[13,8],[4,8],[11,12],[7,4],[14,10]
+  ].map(([c, r], i) => ({ id: 'K-' + (1001 + i), kind: 'kunde', c, r, name: 'Testbetrieb ' + String(i + 1).padStart(2, '0'),
+    lastVisitDays: [40, 210, 95, 18, 260, 33, 120, 70, 300, 55, 18, 180, 88, 240, 140, 62][i] }));
+
+  const leads = [
+    { id: 'L-14', c: 14, r: 4, name: 'Gut Hinterberger', who: 'Georg Hinterberger', role: 'Inhaber', place: 'Wallern', src: 'Rieder Messe', scanned: '2026-09-07', by: 'dealer', geo: 'Adresse', status: 'CUSTOMER', note: 'Sucht 6M für Grünland',
+      history: [['2026-09-07', 'Visitenkarte gescannt', 'Rieder Messe, von dealer'], ['2026-09-08', 'Empfohlen', 'Score 71, Konfidenz hoch'], ['2026-10-10', 'Zur Tour T-39 hinzugefügt'], ['2026-10-15', 'Besucht', 'Protokoll P-299'], ['2026-10-28', 'Kunde geworden', 'an CRM übergeben, Kundennr. K-1017']] },
+    { id: 'L-15', c: 4, r: 5, name: 'Hof Brandstätter', who: 'Anna Brandstätter', role: 'Betriebsleiterin', place: 'Peuerbach', src: 'Feldtag Eferding', scanned: '2026-10-02', by: 'sales', geo: 'Adresse', status: 'LOST', note: '',
+      history: [['2026-10-02', 'Visitenkarte gescannt', 'Feldtag Eferding, von sales'], ['2026-10-10', 'Zur Tour T-39 hinzugefügt'], ['2026-10-15', 'Besucht', 'Protokoll P-298'], ['2026-10-15', 'Kein Interesse', 'aus Empfehlungen entfernt']] },
+    { id: 'L-16', c: 18, r: 12, name: 'Ackerbau Wimmer', who: 'Peter Wimmer', role: 'Inhaber', place: 'Kematen', src: 'Rieder Messe', scanned: '2026-09-08', by: 'sales', geo: 'Adresse', status: 'LEAD', note: 'Rückruf gewünscht',
+      history: [['2026-09-08', 'Visitenkarte gescannt', 'Rieder Messe, von sales']] },
+    { id: 'L-17', c: 17, r: 6, name: 'Hofgut Steinbauer', who: 'Maria Steinbauer', role: 'Betriebsleiterin', place: 'Gallspach', src: 'Agraria Wels 2026', scanned: '2026-11-20', by: 'sales', geo: 'Adresse', status: 'LEAD', note: 'Fragt nach Precision Ag',
+      history: [['2026-11-20', 'Visitenkarte gescannt', 'Agraria Wels 2026, von sales'], ['2026-11-21', 'Empfohlen', 'in „Nächste Schritte“']] },
+    { id: 'L-18', c: 15, r: 12, name: 'Agrar Pichler KG', who: 'Thomas Pichler', role: 'Geschäftsführer', place: 'Pichl', src: 'Rieder Messe', scanned: '2026-09-08', by: 'sales', geo: 'Adresse', status: 'LEAD', note: '',
+      history: [['2026-09-08', 'Visitenkarte gescannt', 'Rieder Messe, von sales']] },
+    { id: 'L-19', c: 19, r: 9, name: 'Biohof Rauscher', who: 'Eva Rauscher', role: 'Inhaberin', place: '4720 (PLZ)', src: 'Agraria Wels 2026', scanned: '2026-11-21', by: 'dealer', geo: 'PLZ', status: 'LEAD', note: 'Bio-Betrieb, Hacktechnik',
+      history: [['2026-11-21', 'Visitenkarte gescannt', 'Agraria Wels 2026, von dealer'], ['2026-11-21', 'Nur auf PLZ geokodiert', 'Adresse auf Karte unvollständig, bitte prüfen']] },
+    { id: 'L-20', c: 3, r: 11, name: 'Mayr Agrar', who: 'Franz Mayr', role: 'Betriebsinhaber', place: 'Eferding', src: 'Feldtag Eferding', scanned: '2026-10-02', by: 'sales', geo: 'Adresse', status: 'QUALIFIED', note: 'Zwei ältere Traktoren',
+      history: [['2026-10-02', 'Visitenkarte gescannt', 'Feldtag Eferding, von sales'], ['2026-10-03', 'Empfohlen', 'Score 64'], ['2026-11-12', 'Zur Tour T-41 hinzugefügt'], ['2026-11-18', 'Besucht', 'Protokoll P-301'], ['2026-11-18', 'Qualifiziert', 'Vorschlag aus Protokoll übernommen']] },
+  ];
+  leads.forEach(l => l.kind = 'lead');
+  const NEW_LEAD = { id: 'L-21', kind: 'lead', c: 16, r: 9, name: 'Leitnerhof GbR', who: 'Johann Leitner', role: 'Betriebsleiter', place: 'Grieskirchen', src: 'Agraria Wels 2026', scanned: TODAY, by: 'sales', geo: 'Adresse', status: 'LEAD',
+    note: 'Interesse an 6R, Ersatz für 2 Fremdtraktoren', dup: 'Leitner Johann (CRM K-0877), Grieskirchen',
+    history: [[TODAY, 'Visitenkarte gescannt', 'Agraria Wels 2026, von sales'], [TODAY, 'Auf der Karte', 'Adresse geokodiert, H3-Zelle zugeordnet'], [TODAY, 'Empfohlen', 'in „Nächste Schritte“']] };
+
+  const protocols = [
+    { id: 'P-301', ref: 'L-20', date: '2026-11-18', tour: 'T-41', by: 'sales', contactPerson: 'Franz Mayr, Betriebsinhaber', topics: 'Fuhrpark, Ersatz für zwei ältere Traktoren, Finanzierung',
+      outcome: 'Konkretes Interesse an einem 6R 150. Wünscht ein Angebot mit Inzahlungnahme.', nextSteps: 'Angebot 6R 150 mit Inzahlungnahme erstellen und vorbeibringen', followUpDate: '2026-12-05', status: 'QUALIFIED',
+      transcript: 'War gerade beim Mayr in Eferding. Er hat zwei ältere Traktoren, die er nächstes Jahr ersetzen will, und interessiert sich für den 6R 150. Finanzierung ist ein Thema, er will ein Angebot mit Inzahlungnahme. Ich soll Anfang Dezember mit dem Angebot vorbeikommen.' },
+    { id: 'P-300', ref: 'K-1004', date: '2026-11-06', tour: 'T-40', by: 'sales', contactPerson: 'Betriebsleiterin', topics: 'Wartung, Ersatzteile',
+      outcome: 'Wartungsvertrag um ein Jahr verlängert.', nextSteps: 'Wintercheck im Februar einplanen', followUpDate: '2027-02-15',
+      transcript: 'Wartungsvertrag ist verlängert, alles passt. Im Februar machen wir den Wintercheck.' },
+    { id: 'P-297', ref: 'K-1011', date: '2026-11-06', tour: 'T-40', by: 'sales', contactPerson: 'Betriebsinhaber', topics: 'Ersatzteile Mähdrescher',
+      outcome: 'Ersatzteile bestellt, Liefertermin noch offen.', nextSteps: 'Beim Ersatzteillager nachfassen und Kunden informieren', followUpDate: '2026-11-28',
+      transcript: 'Mähdrescher-Teile sind bestellt, aber noch kein Liefertermin. Ich muss Ende November nachfragen und ihm Bescheid geben.' },
+    { id: 'P-299', ref: 'L-14', date: '2026-10-15', tour: 'T-39', by: 'dealer', contactPerson: 'Georg Hinterberger, Inhaber', topics: 'Kauf 6M, Lieferzeit',
+      outcome: 'Kaufvertrag für einen 6M 125 unterschrieben.', nextSteps: 'An CRM übergeben, Auslieferung planen', followUpDate: null, status: 'CUSTOMER',
+      transcript: 'Hinterberger hat unterschrieben, 6M 125, Auslieferung im Dezember. Bitte als Kunden anlegen.' },
+    { id: 'P-298', ref: 'L-15', date: '2026-10-15', tour: 'T-39', by: 'dealer', contactPerson: 'Anna Brandstätter, Betriebsleiterin', topics: 'Fuhrpark',
+      outcome: 'Kein Bedarf, bleibt beim bisherigen Händler.', nextSteps: '–', followUpDate: null, status: 'LOST',
+      transcript: 'Frau Brandstätter ist zufrieden mit ihrem jetzigen Händler, aktuell kein Bedarf.' },
+    { id: 'P-296', ref: 'K-1003', date: '2026-08-21', tour: 'T-37', by: 'sales', contactPerson: 'Betriebsinhaber', topics: 'Saisonrückblick',
+      outcome: 'Zufrieden, kein akuter Bedarf.', nextSteps: 'Im Frühjahr wieder melden', followUpDate: null,
+      transcript: 'Saison war gut, kein Bedarf gerade. Im Frühjahr wieder vorbeischauen.' },
+  ];
+
+  const tourHistory = [
+    { id: 'T-41', date: '2026-11-18', by: 'sales', stops: 3, skipped: 1, status: 'abgeschlossen' },
+    { id: 'T-40', date: '2026-11-06', by: 'sales', stops: 4, skipped: 0, status: 'abgeschlossen' },
+    { id: 'T-39', date: '2026-10-15', by: 'dealer', stops: 4, skipped: 0, status: 'abgeschlossen' },
+    { id: 'T-38', date: '2026-09-30', by: 'sales', stops: 3, skipped: 0, status: 'abgebrochen' },
+    { id: 'T-37', date: '2026-08-21', by: 'sales', stops: 3, skipped: 0, status: 'abgeschlossen' },
+  ];
+
+  const STATUS = { LEAD: 'neu', QUALIFIED: 'qualifiziert', CUSTOMER: 'Kunde geworden', LOST: 'kein Interesse' };
+  const statusTag = (s) => `<span class="tag ${s}">${STATUS[s]}</span>`;
+  const find = (id) => leads.find(l => l.id === id) || customers.find(k => k.id === id);
+  const isWhiteSpot = (cell) => cell.ha >= 900 && !customers.some(k => dist(k, cell) <= 1);
+
+  // ================= Score =================
+  const MAX = { 'Ackerfläche': 35, 'Weißer Fleck': 25, 'Fahrzeit': 20, 'Aktualität': 20, 'Letzter Besuch': 25, 'Follow-up': 15 };
+  const openFollowUp = (id) => protocols.filter(p => p.ref === id && p.followUpDate && !p.fuDone).sort((a, b) => a.followUpDate.localeCompare(b.followUpDate))[0];
+  function followUpPart(id) {
+    const fu = openFollowUp(id);
+    return fu && daysUntil(fu.followUpDate) <= 14 ? fu : null;
+  }
+  function scoreLead(l) {
+    const cell = cellAt(l.c, l.r), ws = isWhiteSpot(cell), min = minutes(cell), age = daysSince(l.scanned), fu = followUpPart(l.id);
+    const parts = [
+      ['Ackerfläche', Math.round(Math.min(cell.ha / 1650, 1) * 35)],
+      ['Weißer Fleck', ws ? 25 : 0],
+      ['Fahrzeit', min <= 60 ? 20 : 6],
+      ['Aktualität', age <= 14 ? 20 : age <= 60 ? 10 : 3],
+    ];
+    if (fu) parts.push(['Follow-up', 15]);
+    const score = Math.min(100, parts.reduce((s, p) => s + p[1], 0));
+    let reason = [
+      ws ? 'Liegt in einem weißen Fleck' : 'Liegt nahe bestehender Kunden',
+      `${cell.ha.toLocaleString('de-AT')} ha Ackerfläche in der Zelle`,
+      `${min} min vom Standort`,
+      `auf „${l.src}“ ${age === 0 ? 'heute' : 'vor ' + age + ' Tagen'} gescannt`,
+    ].join(', ') + '.';
+    if (fu) reason += ` Follow-up fällig am ${fmtShort(fu.followUpDate)}: ${fu.nextSteps}.`;
+    return { ref: l, score, parts, conf: l.geo === 'Adresse' ? 'hoch' : 'mittel', reason, ws, min, ha: cell.ha,
+      source: 'Visitenkarte · Ackerfläche INVEKOS 2025 · Fahrzeit Mapbox' + (fu ? ' · Protokoll ' + fu.id : '') + (l.geo === 'PLZ' ? ' · Adresse nur PLZ' : '') };
+  }
+  function scoreCustomer(k) {
+    const cell = cellAt(k.c, k.r), min = minutes(k), fu = followUpPart(k.id);
+    const parts = [
+      ['Ackerfläche', Math.round(Math.min(cell.ha / 1650, 1) * 35)],
+      ['Fahrzeit', min <= 60 ? 20 : 6],
+      ['Letzter Besuch', k.lastVisitDays >= 240 ? 25 : k.lastVisitDays >= 120 ? 15 : 4],
+    ];
+    if (fu) parts.push(['Follow-up', 15]);
+    const score = Math.min(100, parts.reduce((s, p) => s + p[1], 0));
+    let reason = k.lastVisitDays === 0 ? 'Heute besucht.' : `Seit ${k.lastVisitDays} Tagen nicht besucht, ${cell.ha.toLocaleString('de-AT')} ha in der Zelle, ${min} min vom Standort.`;
+    if (fu) reason += ` Follow-up fällig am ${fmtShort(fu.followUpDate)}: ${fu.nextSteps}.`;
+    return { ref: k, score, parts, conf: 'hoch', min, ha: cell.ha, reason, source: 'CRM-Kunde · Besuchshistorie terramax-service' + (fu ? ' · Protokoll ' + fu.id : '') };
+  }
+  const scoreOf = (x) => x.kind === 'lead' ? scoreLead(x) : scoreCustomer(x);
+  const recs = () => [
+    ...leads.filter(l => l.status === 'LEAD' || l.status === 'QUALIFIED').map(scoreLead),
+    ...customers.map(scoreCustomer),
+  ].sort((a, b) => b.score - a.score).slice(0, 5);
+
+  // ================= Zustand =================
+  const state = {
+    view: 'karte', sel: null, newId: null,
+    layers: { farm: true, ws: true, cust: true, lead: true, iso: true },
+    tour: new Set(), visited: new Set(['L-20', 'L-14', 'L-15']),
+    run: { phase: 'idle', stops: [], idx: 0, sub: 'prep', skipOpen: false, recSec: 0, id: 'T-42' },
+    lf: { status: 'ALL', src: 'ALL', ws: false }, leadSel: 'L-17',
+    pq: '', pt: 'ALL', protoSel: 'P-301', protoEdit: false,
+  };
+  let recTimer = null;
+
+  // ================= Marktkarte =================
+  const svg = $('map');
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
+  const tip = $('tip');
+  function showTip(evt, html) {
+    const box = svg.parentElement.getBoundingClientRect();
+    tip.innerHTML = html; tip.style.display = 'block';
+    let x = evt.clientX - box.left + 12; const y = evt.clientY - box.top + 12;
+    if (x + 250 > box.width) x -= 260;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  const hideTip = () => { tip.style.display = 'none'; };
+
+  function drawMap() {
+    svg.innerHTML = '';
+    const g = el('g', {});
+    for (const cell of cells) {
+      const p = el('path', { d: hexPath(cell.c, cell.r), class: 'cell', fill: state.layers.farm ? `var(--farm-${farmClass(cell.ha)})` : 'var(--farm-0)' }, g);
+      p.addEventListener('mousemove', e => showTip(e, `<b>H3-Zelle</b><small>${cell.ha.toLocaleString('de-AT')} ha Ackerfläche · ${minutes(cell)} min vom Standort${isWhiteSpot(cell) ? ' · weißer Fleck' : ''}</small>`));
+      p.addEventListener('mouseleave', hideTip);
+    }
+    if (state.layers.ws) for (const cell of cells) if (isWhiteSpot(cell)) el('path', { d: hexPath(cell.c, cell.r), class: 'ws' });
+    if (state.layers.iso) {
+      const [x, y] = center(DEALER.c, DEALER.r);
+      el('circle', { cx: x, cy: y, r: W * 6.6, class: 'iso' });
+      el('text', { x: x + W * 4.9, y: y - W * 4.9, class: 'label' }).textContent = '60 min';
+    }
+    if (state.layers.cust) for (const k of customers) {
+      const [x, y] = center(k.c, k.r);
+      const dot = el('circle', { cx: x, cy: y, r: 4.5, class: 'cust' + (state.sel === k.id ? ' sel' : ''), 'data-act': 'sel', 'data-id': k.id });
+      dot.addEventListener('mousemove', e => showTip(e, `<b>${k.name}</b><small>CRM-Kunde ${k.id} · ${k.lastVisitDays ? 'letzter Besuch vor ' + k.lastVisitDays + ' Tagen' : 'heute besucht'}</small>`));
+      dot.addEventListener('mouseleave', hideTip);
+    }
+    const [dx, dy] = center(DEALER.c, DEALER.r);
+    el('rect', { x: dx - 7, y: dy - 7, width: 14, height: 14, rx: 3, class: 'dealer' });
+    el('text', { x: dx + 11, y: dy + 4, class: 'label' }).textContent = DEALER.name;
+    if (state.layers.lead) for (const l of leads) {
+      const [x, y] = center(l.c, l.r);
+      if (l.id === state.newId) el('circle', { cx: x, cy: y, r: 10, class: 'pulse' });
+      const d = el('path', { d: diamond(x, y, 8), class: `lead ${l.status}` + (state.sel === l.id ? ' sel' : ''), 'data-act': 'sel', 'data-id': l.id });
+      d.addEventListener('mousemove', e => showTip(e, `<b>${esc(l.name)}</b><small>Lead ${l.id} · ${STATUS[l.status]}<br>${esc(l.who)} · ${esc(l.src)}, ${fmtDate(l.scanned)}</small>`));
+      d.addEventListener('mouseleave', hideTip);
+      if (state.sel === l.id) el('text', { x: x + 11, y: y + 4, class: 'label' }).textContent = l.name;
+    }
+  }
+
+  const bars = (parts) => `<div class="bars">${parts.map(([n, v]) => `<span>${n}</span><span class="bar"><i style="width:${Math.round(v / MAX[n] * 100)}%"></i></span><span class="v">${v}</span>`).join('')}</div>`;
+
+  function drawRecs() {
+    $('recList').innerHTML = recs().map((rec, i) => {
+      const x = rec.ref, id = x.id, isLead = x.kind === 'lead';
+      const inTour = state.tour.has(id), visited = state.visited.has(id) && (isLead || x.lastVisitDays === 0);
+      const tag = isLead ? `<span class="tag ${x.status}">Lead · ${STATUS[x.status]}</span>` : '<span class="tag kunde">Kunde</span>';
+      let actions;
+      if (inTour && !visited) actions = `<span class="done">✓ im Besuchsplan</span><button class="btn-ghost btn-sm" data-act="tour-open">Zur Besuchstour</button>`;
+      else if (visited && isLead && !followUpPart(id)) actions = `<span class="done">✓ besucht · ${STATUS[x.status]}</span>`;
+      else actions = `<button class="btn-primary btn-sm" data-act="add-tour" data-id="${id}">Zur Tour hinzufügen</button>` +
+        (isLead ? `<button class="btn-ghost btn-sm" data-act="goto-lead" data-id="${id}">Lead öffnen</button>` : '');
+      return `<div class="rec${state.sel === id ? ' sel' : ''}${id === state.newId ? ' new' : ''}" data-act="sel" data-id="${id}">
+        <div class="rec-top"><span class="rank">${i + 1}</span><span class="rec-title">${esc(x.name)}</span>${tag}</div>
+        <p class="rec-reason">${esc(rec.reason)}</p>
+        ${bars(rec.parts)}
+        <div class="rec-meta"><span class="conf ${rec.conf}">Konfidenz ${rec.conf}</span><span>Score ${rec.score}/100</span><span>ⓘ ${esc(rec.source)}</span></div>
+        <div class="rec-actions">${actions}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function drawTourMini() {
+    const items = [...state.tour].map(find).filter(x => x && !state.visited.has(x.id));
+    $('tourMini').innerHTML = items.length
+      ? '<ol>' + items.map(x => `<li>${esc(x.name)} <small>${x.kind === 'lead' ? 'Lead' : 'Kunde'} · ${minutes(x)} min</small></li>`).join('') + '</ol>'
+      : '<p class="empty">Noch keine Halte. Empfehlungen oben hinzufügen.</p>';
+    $('tourMiniMeta').textContent = `${items.length} Halte · Reihenfolge per Luftlinie`;
+  }
+
+  const STEPS = [['Erfasst', 'Visitenkarte oder CRM'], ['Auf der Karte', 'H3-Zelle, Gebiet'], ['Empfohlen', 'Score + Begründung'], ['Im Besuchsplan', 'Besuchstour'], ['Besucht', 'Sprachprotokoll'], ['Status', 'fließt zurück in die Karte']];
+  function stageOf(x) {
+    if (!x) return -1;
+    if (state.visited.has(x.id) && (x.kind === 'lead' || x.lastVisitDays === 0)) return 5;
+    if (state.tour.has(x.id)) return 3;
+    if (recs().some(r => r.ref.id === x.id)) return 2;
+    return 1;
+  }
+  function drawLoop() {
+    const x = find(state.sel), reached = stageOf(x);
+    $('loopName').textContent = x ? `${x.name} (${x.id})` : 'Eintrag rechts oder auf der Karte auswählen';
+    $('steps').innerHTML = STEPS.map(([t, s], i) => {
+      const cls = !x ? '' : i < reached ? 'done' : i === reached ? (reached === 5 ? 'done' : 'now') : '';
+      const sub = i === 5 && x && x.status && reached === 5 ? `→ ${STATUS[x.status]}` : s;
+      return `<div class="step ${cls}"><b>${i + 1}. ${t}</b>${sub}</div>`;
+    }).join('');
+  }
+  function drawKpis() {
+    const ws = cells.filter(isWhiteSpot);
+    const open = leads.filter(l => l.status === 'LEAD' || l.status === 'QUALIFIED');
+    $('kpiLeads').textContent = open.length;
+    $('kpiWs').textContent = ws.length;
+    $('kpiWsLead').textContent = ws.filter(c => open.some(l => dist(l, c) <= 1)).length;
+    $('kpiHa').textContent = ws.reduce((s, c) => s + c.ha, 0).toLocaleString('de-AT');
+    $('navLeads').textContent = leads.filter(l => l.status === 'LEAD').length;
+  }
+
+  // ================= Besuchstour =================
+  const PROC = [
+    ['idle', 'Tour starten', 'terramax:tour-starten'],
+    ['plan', 'Besuchsplan prüfen', 'terramax:besuchsplan-pruefen'],
+    ['prep', 'Besuch vorbereiten', 'terramax:besuch-vorbereiten'],
+    ['run', 'Besuch durchführen', 'terramax:besuch-durchfuehren'],
+    ['record', 'Sprachnotiz', 'terramax:sprachnotiz'],
+    ['review', 'Protokoll prüfen', 'terramax:protokoll-pruefen'],
+    ['done', 'Tourübersicht', 'terramax:tour-uebersicht'],
+  ];
+  const phaseKey = () => { const r = state.run; return r.phase === 'visit' ? r.sub : r.phase; };
+
+  function draftFor(x) {
+    if (x.kind === 'lead') return {
+      contactPerson: `${x.who}, ${x.role}`, topics: `Fuhrpark, ${x.note || 'aktueller Bedarf'}`,
+      outcome: 'Interesse bestätigt. Wünscht eine Vorführung auf dem eigenen Betrieb.', nextSteps: 'Vorführtermin vereinbaren und Angebot vorbereiten',
+      followUpDate: addDays(TOUR_DATE, 10), status: 'QUALIFIED',
+      transcript: `Gerade bei ${x.name} gewesen, Gespräch mit ${x.who}. ${x.note ? x.note + '. ' : ''}Interesse ist da, sie wollen eine Vorführung auf dem eigenen Feld. Ich melde mich in etwa zehn Tagen mit einem Termin.` };
+    return {
+      contactPerson: 'Betriebsinhaber', topics: 'Service, Ersatzteile, Wintercheck',
+      outcome: 'Zufrieden mit der Werkstatt. Fragt nach einem Angebot für den Wintercheck.', nextSteps: 'Angebot Wintercheck schicken',
+      followUpDate: addDays(TOUR_DATE, 21), status: null,
+      transcript: `Besuch bei ${x.name}. Mit der Werkstatt passt alles, er hätte gern ein Angebot für den Wintercheck. In drei Wochen nachfassen.` };
+  }
+
+  function drawTour() {
+    const r = state.run, box = $('tourMain');
+    const key = phaseKey(), keyIdx = PROC.findIndex(p => p[0] === key);
+    $('procList').innerHTML = PROC.map(([k, t, f], i) => `<li class="${r.phase === 'aborted' ? '' : i === keyIdx ? 'now' : i < keyIdx ? 'past' : ''}"><span>${t}<br><code>${f}</code></span></li>`).join('');
+    $('tourHist').innerHTML = `<table><thead><tr><th>Tour</th><th>Datum</th><th>Von</th><th class="num">Halte</th><th>Status</th></tr></thead><tbody>${
+      tourHistory.map(t => `<tr><td>${t.id}</td><td>${fmtDate(t.date)}</td><td>${t.by}</td><td class="num">${t.stops}${t.skipped ? ` <small class="muted">(−${t.skipped})</small>` : ''}</td><td>${t.status === 'abgebrochen' ? '<span class="tag LOST">abgebrochen</span>' : '<span class="tag QUALIFIED">abgeschlossen</span>'}</td></tr>`).join('')}</tbody></table>`;
+
+    const head = (title, sub) => `<div class="between"><div><h1>${title}</h1><p class="muted" style="margin:2px 0 0">${sub}</p></div>${r.phase === 'visit' ? '<button class="btn-danger btn-sm" data-act="tour-abort">Tour abbrechen</button>' : ''}</div>`;
+    const progress = () => `<div class="progress">${r.stops.map((s, i) => `<i class="${s.status !== 'OFFEN' ? s.status : i === r.idx && r.phase === 'visit' ? 'now' : ''}"></i>`).join('')}</div>`;
+
+    if (r.phase === 'idle') {
+      const items = [...state.tour].map(find).filter(x => x && !state.visited.has(x.id));
+      box.innerHTML = head(`Besuchstour ${fmtDate(TOUR_DATE)}`, 'Der Plan kommt aus „Nächste Schritte“ auf der Marktkarte.') + `
+        <ul class="plan-list">${items.map(x => `<li><span class="grow">${esc(x.name)}<small>${x.kind === 'lead' ? 'Lead · ' + esc(x.src) : 'Kunde'} · ${minutes(x)} min vom Standort</small></span>${x.kind === 'lead' ? statusTag(x.status) : '<span class="tag kunde">Kunde</span>'}</li>`).join('') || '<li class="empty">Noch keine Halte geplant.</li>'}</ul>
+        ${items.length < 2 ? `<div class="hint info">Eine Tour braucht mindestens zwei Halte. <button class="link" data-act="tour-fill">Top-Empfehlungen übernehmen</button></div>` : ''}
+        <div class="row" style="margin-top:14px"><button class="btn-primary" data-act="tour-plan" ${items.length < 2 ? 'disabled' : ''}>Tour starten</button><button class="btn-ghost" data-act="view" data-view="karte">Weitere Halte auf der Karte wählen</button></div>`;
+      return;
+    }
+    if (r.phase === 'plan') {
+      const total = r.stops.reduce((s, st) => s + minutes(find(st.id)), 0);
+      box.innerHTML = head('Besuchsplan prüfen', `${r.stops.length} Halte · Reihenfolge nach Luftlinie ab ${DEALER.name}`) + `
+        <ul class="plan-list">${r.stops.map((st, i) => { const x = find(st.id); return `<li><span class="rank">${i + 1}</span><span class="grow">${esc(x.name)}<small>${x.kind === 'lead' ? 'Lead · ' + esc(x.src) : 'Kunde · letzter Besuch vor ' + x.lastVisitDays + ' Tagen'} · ${minutes(x)} min</small></span><button class="btn-ghost btn-sm" data-act="plan-remove" data-id="${x.id}">Entfernen</button></li>`; }).join('')}</ul>
+        <p class="muted" style="font-size:12px">Summe der Anfahrten vom Standort: ca. ${total} min. Die Route wird noch nicht nach Fahrzeit optimiert.</p>
+        ${r.stops.length < 2 ? '<div class="hint warn">Mit weniger als zwei Halten endet der Prozess ohne Tour.</div>' : ''}
+        <div class="row" style="margin-top:14px"><button class="btn-primary" data-act="plan-confirm" ${r.stops.length < 2 ? 'disabled' : ''}>Plan bestätigen</button><button class="btn-ghost" data-act="tour-reset">Verwerfen</button></div>`;
+      return;
+    }
+    if (r.phase === 'visit') {
+      const st = r.stops[r.idx], x = find(st.id), isLead = x.kind === 'lead';
+      const title = `Halt ${r.idx + 1} von ${r.stops.length}: ${esc(x.name)}`;
+      if (r.sub === 'prep') {
+        const last = protocols.filter(p => p.ref === x.id).sort((a, b) => b.date.localeCompare(a.date))[0];
+        const fu = openFollowUp(x.id);
+        box.innerHTML = head(title, `${minutes(x)} min vom Standort · ${isLead ? 'Lead' : 'Kunde ' + x.id}`) + progress() + `
+          <div class="stop-card">
+            <h3>${esc(x.name)} ${isLead ? statusTag(x.status) : '<span class="tag kunde">Kunde</span>'}</h3>
+            <dl class="fields" style="margin-top:10px">
+              ${isLead ? `<dt>Ansprechpartner</dt><dd>${esc(x.who)}, ${esc(x.role)}</dd><dt>Erfasst</dt><dd>${esc(x.src)}, ${fmtDate(x.scanned)} (von ${x.by})</dd><dt>Notiz vom Scan</dt><dd>${esc(x.note || '–')}</dd>` : `<dt>Letzter Besuch</dt><dd>vor ${x.lastVisitDays} Tagen</dd>`}
+              <dt>Ackerfläche Zelle</dt><dd>${cellAt(x.c, x.r).ha.toLocaleString('de-AT')} ha</dd>
+              <dt>Letztes Protokoll</dt><dd>${last ? `${fmtDate(last.date)}: ${esc(last.outcome)} <button class="link" data-act="goto-proto" data-id="${last.id}">öffnen</button>` : '<span class="muted">noch keins, Erstbesuch</span>'}</dd>
+              <dt>Offenes Follow-up</dt><dd>${fu ? `${fmtDate(fu.followUpDate)}: ${esc(fu.nextSteps)}` : '–'}</dd>
+            </dl>
+          </div>
+          ${r.skipOpen ? `<div class="stop-card"><label class="muted" style="font-size:12px">Grund fürs Überspringen</label><div class="row" style="margin-top:6px"><select id="skipReason"><option>Betrieb nicht anwesend</option><option>Termin vom Kunden abgesagt</option><option>Zeit reicht nicht</option><option>Wetter / Straßenlage</option></select><button class="btn-primary btn-sm" data-act="skip-confirm">Überspringen</button><button class="btn-ghost btn-sm" data-act="skip-cancel">Zurück</button></div></div>` : ''}
+          <div class="row" style="margin-top:14px"><button class="btn-primary" data-act="visit-start">Besuch beginnen</button><button class="btn-ghost" data-act="skip-open">Überspringen …</button></div>`;
+      } else if (r.sub === 'run') {
+        box.innerHTML = head(title, 'Besuch läuft seit 09:42') + progress() + `
+          <div class="stop-card"><p style="margin:0">Nach dem Gespräch eine Sprachnotiz aufnehmen (max. ca. 2 Minuten). Daraus erstellt der speech-service einen Protokollentwurf.</p></div>
+          <div class="row" style="margin-top:14px"><button class="btn-primary" data-act="rec-start">🎙 Sprachnotiz aufnehmen</button><button class="btn-ghost" data-act="no-note">Ohne Sprachnotiz abschließen</button></div>`;
+      } else if (r.sub === 'record') {
+        box.innerHTML = head(title, 'Sprachnotiz') + progress() + `
+          <div class="rec-box"><div class="mic">🎙</div><div class="wave">${Array.from({ length: 14 }, (_, i) => `<i style="animation-delay:${(i * 0.07).toFixed(2)}s"></i>`).join('')}</div>
+          <div class="timer" id="recTimer">0:${String(r.recSec).padStart(2, '0')}</div><button class="btn-primary" data-act="rec-stop">Aufnahme beenden</button></div>`;
+      } else if (r.sub === 'review') {
+        const d = r.draft;
+        box.innerHTML = head(title, 'Protokollentwurf prüfen und bestätigen') + progress() + `
+          <div class="stop-card">
+            <div class="between"><h3>Protokollentwurf</h3><span class="ai-badge">✦ aus Sprachnotiz erstellt</span></div>
+            <details style="margin-top:8px"><summary>Transkript anzeigen</summary><p>„${esc(d.transcript)}“</p></details>
+            <div class="form-grid">
+              <div><label>Gesprächspartner</label><input type="text" id="pf-contact" value="${esc(d.contactPerson)}"></div>
+              <div><label>Themen</label><input type="text" id="pf-topics" value="${esc(d.topics)}"></div>
+              <div><label>Ergebnis</label><textarea id="pf-outcome">${esc(d.outcome)}</textarea></div>
+              <div><label>Nächste Schritte</label><input type="text" id="pf-next" value="${esc(d.nextSteps)}"></div>
+              <div><label>Follow-up am</label><input type="date" id="pf-fu" value="${d.followUpDate || ''}"></div>
+              ${isLead ? `<div><label>Lead-Status <span class="ai-badge">Vorschlag: ${STATUS[d.status]}</span></label><select id="pf-status">${Object.keys(STATUS).map(s => `<option value="${s}" ${s === d.status ? 'selected' : ''}>${STATUS[s]}</option>`).join('')}</select></div>` : ''}
+            </div>
+          </div>
+          <div class="row" style="margin-top:14px"><button class="btn-primary" data-act="proto-confirm">Protokoll bestätigen</button><button class="btn-ghost" data-act="rec-start">Neu aufnehmen</button></div>`;
+      }
+      return;
+    }
+    if (r.phase === 'done' || r.phase === 'aborted') {
+      const done = r.stops.filter(s => s.status === 'BESUCHT').length;
+      box.innerHTML = `<h1>${r.phase === 'done' ? 'Tourübersicht ' + r.id : 'Tour ' + r.id + ' abgebrochen'}</h1>
+        <p class="muted" style="margin:2px 0 12px">${fmtDate(TOUR_DATE)} · ${done} besucht · ${r.stops.filter(s => s.status === 'UEBERSPRUNGEN').length} übersprungen${r.phase === 'aborted' ? ' · ' + r.stops.filter(s => s.status === 'OFFEN').length + ' offen' : ''}</p>
+        <div class="scroll-x"><table><thead><tr><th>Halt</th><th>Typ</th><th>Ergebnis</th><th>Protokoll</th></tr></thead><tbody>${r.stops.map(s => { const x = find(s.id); return `<tr><td>${esc(x.name)}</td><td>${x.kind === 'lead' ? 'Lead' : 'Kunde'}</td><td>${s.status === 'BESUCHT' ? (x.kind === 'lead' ? statusTag(x.status) : '<span class="tag QUALIFIED">besucht</span>') : s.status === 'UEBERSPRUNGEN' ? `<span class="tag warn">übersprungen</span> <small class="muted">${esc(s.reason)}</small>` : '<span class="tag kunde">offen</span>'}</td><td>${s.proto ? `<button class="link" data-act="goto-proto" data-id="${s.proto}">${s.proto}</button>` : '–'}</td></tr>`; }).join('')}</tbody></table></div>
+        ${r.phase === 'done' ? '<div class="hint ok" style="margin-top:14px">Status und Follow-ups sind gespeichert. Die Marktkarte und „Nächste Schritte“ zeigen schon den neuen Stand.</div>' : ''}
+        <div class="row" style="margin-top:14px"><button class="btn-primary" data-act="view" data-view="karte">Zur Marktkarte</button><button class="btn-ghost" data-act="tour-reset">Neue Tour planen</button></div>`;
+    }
+  }
+
+  function nextStop() {
+    const r = state.run;
+    r.idx++; r.sub = 'prep'; r.skipOpen = false;
+    if (r.idx >= r.stops.length) {
+      r.phase = 'done';
+      tourHistory.unshift({ id: r.id, date: TOUR_DATE, by: 'sales', stops: r.stops.length, skipped: r.stops.filter(s => s.status === 'UEBERSPRUNGEN').length, status: 'abgeschlossen' });
+      toast(`Tour ${r.id} abgeschlossen.`);
+    }
+  }
+
+  // ================= Leads =================
+  function drawLeads() {
+    const groups = {};
+    for (const l of leads) (groups[l.src] ||= []).push(l);
+    $('messeRow').innerHTML = Object.entries(groups).map(([src, ls]) => {
+      const won = ls.filter(l => l.status === 'QUALIFIED' || l.status === 'CUSTOMER').length, open = ls.filter(l => l.status === 'LEAD').length, lost = ls.filter(l => l.status === 'LOST').length;
+      const visited = ls.filter(l => state.visited.has(l.id)).length;
+      return `<div class="panel messe${state.lf.src === src ? ' on' : ''}" data-act="lf-src" data-id="${esc(src)}">
+        <h3>${esc(src)}</h3><div class="big">${ls.length} <small class="muted" style="font-size:12px;font-weight:400">Karten</small></div>
+        <div class="funnel"><i style="width:${won / ls.length * 100}%"></i><i style="width:${open / ls.length * 100}%"></i><i style="width:${lost / ls.length * 100}%"></i></div>
+        <small class="muted">${visited} besucht · ${won} qualifiziert/Kunde · ${open} offen</small></div>`;
+    }).join('');
+
+    const chips = [['ALL', 'Alle'], ...Object.entries(STATUS)];
+    $('statusChips').innerHTML = chips.map(([k, t]) => `<button class="chip${state.lf.status === k ? ' on' : ''}" data-act="lf-status" data-id="${k}">${t}</button>`).join('') +
+      (state.lf.src !== 'ALL' ? `<button class="chip on" data-act="lf-src" data-id="${esc(state.lf.src)}">${esc(state.lf.src)} ✕</button>` : '');
+
+    const list = leads.filter(l => (state.lf.status === 'ALL' || l.status === state.lf.status) && (state.lf.src === 'ALL' || l.src === state.lf.src) && (!state.lf.ws || isWhiteSpot(cellAt(l.c, l.r))))
+      .sort((a, b) => b.scanned.localeCompare(a.scanned));
+    $('leadCount').textContent = `${list.length} von ${leads.length}`;
+    $('leadTable').innerHTML = list.length ? `<table><thead><tr><th>Betrieb</th><th>Ansprechpartner</th><th>Quelle</th><th>Erfasst</th><th>Geo</th><th>Status</th><th class="num">Score</th></tr></thead><tbody>${list.map(l => {
+      const open = l.status === 'LEAD' || l.status === 'QUALIFIED';
+      return `<tr class="click${state.leadSel === l.id ? ' sel' : ''}" data-act="lead-sel" data-id="${l.id}"><td><b>${esc(l.name)}</b><br><small class="muted">${esc(l.place)}</small></td><td>${esc(l.who)}</td><td>${esc(l.src)}</td><td>${fmtDate(l.scanned)}<br><small class="muted">von ${l.by}</small></td><td>${l.geo === 'PLZ' ? '<span class="tag warn">nur PLZ</span>' : '✓'}</td><td>${statusTag(l.status)}</td><td class="num">${open ? scoreLead(l).score : '–'}</td></tr>`;
+    }).join('')}</tbody></table>` : '<p class="empty">Keine Leads für diesen Filter.</p>';
+
+    drawLeadDetail();
+  }
+
+  function miniMap(l) {
+    const [cx, cy] = center(l.c, l.r), R = W * 2.6;
+    let s = `<svg class="mini" viewBox="${(cx - R * 1.25).toFixed(0)} ${(cy - R).toFixed(0)} ${(R * 2.5).toFixed(0)} ${(R * 2).toFixed(0)}">`;
+    for (const cell of cells) if (dist(cell, l) <= 3) s += `<path class="cell" d="${hexPath(cell.c, cell.r)}" fill="var(--farm-${farmClass(cell.ha)})"/>` + (isWhiteSpot(cell) ? `<path class="ws" d="${hexPath(cell.c, cell.r)}"/>` : '');
+    for (const k of customers) if (dist(k, l) <= 3) { const [x, y] = center(k.c, k.r); s += `<circle class="cust" cx="${x}" cy="${y}" r="4"/>`; }
+    s += `<path class="lead ${l.status}" d="${diamond(cx, cy, 8)}"/></svg>`;
+    return s;
+  }
+
+  function drawLeadDetail() {
+    const l = leads.find(x => x.id === state.leadSel), box = $('leadDetail');
+    if (!l) { box.innerHTML = '<p class="empty">Lead in der Liste auswählen.</p>'; return; }
+    const open = l.status === 'LEAD' || l.status === 'QUALIFIED', sc = open ? scoreLead(l) : null, cell = cellAt(l.c, l.r);
+    const protos = protocols.filter(p => p.ref === l.id).sort((a, b) => b.date.localeCompare(a.date));
+    const inTour = state.tour.has(l.id) && !state.visited.has(l.id);
+    box.innerHTML = `
+      <div class="detail-head"><div><h1>${esc(l.name)}</h1><small class="muted">${l.id} · ${esc(l.place)}</small></div>${statusTag(l.status)}</div>
+      ${l.dup ? `<div class="hint warn" style="margin-bottom:12px">Mögliche Dublette: <b>${esc(l.dup)}</b>. <div class="row" style="margin-top:8px"><button class="btn-ghost btn-sm" data-act="dup-merge">Zusammenführen</button><button class="btn-ghost btn-sm" data-act="dup-no">Kein Duplikat</button></div></div>` : ''}
+      <div class="detail-grid">
+        <div class="vcard"><div class="logo"></div><b>${esc(l.who)}</b>${esc(l.role)}<br><br><strong>${esc(l.name)}</strong><br>${esc(l.place)}<br><small style="color:#777">gescannt ${fmtDate(l.scanned)}, ${esc(l.src)}</small></div>
+        <div>${miniMap(l)}<button class="link" style="font-size:12px;margin-top:4px" data-act="goto-map" data-id="${l.id}">Auf Karte zeigen</button></div>
+      </div>
+        <dl class="fields">
+          <dt>Ansprechpartner</dt><dd>${esc(l.who)}, ${esc(l.role)}</dd>
+          <dt>Notiz vom Scan</dt><dd>${esc(l.note || '–')}</dd>
+          <dt>Geokodierung</dt><dd>${l.geo === 'PLZ' ? '<span class="tag warn">nur PLZ</span> Adresse prüfen' : 'Adresse ✓'}</dd>
+          <dt>H3-Zelle</dt><dd>${cell.ha.toLocaleString('de-AT')} ha${isWhiteSpot(cell) ? ' · weißer Fleck' : ''} · ${minutes(l)} min</dd>
+          ${sc ? `<dt>Score</dt><dd>${sc.score}/100 <span class="conf ${sc.conf}">Konfidenz ${sc.conf}</span></dd>` : ''}
+        </dl>
+      <div class="section"><h2 class="cap">Aktionen</h2><div class="row">
+        ${open ? (inTour ? '<span class="done">✓ im Besuchsplan</span>' : `<button class="btn-primary btn-sm" data-act="add-tour" data-id="${l.id}">Zur Tour hinzufügen</button>`) : ''}
+        <label class="row muted" style="font-size:12px">Status <select data-change="lead-status" data-id="${l.id}">${Object.keys(STATUS).map(s => `<option value="${s}" ${s === l.status ? 'selected' : ''}>${STATUS[s]}</option>`).join('')}</select></label>
+        ${l.status === 'QUALIFIED' ? `<button class="btn-ghost btn-sm" data-act="lead-crm" data-id="${l.id}">Als Kunde ins CRM übernehmen</button>` : ''}
+      </div></div>
+      <div class="section"><h2 class="cap">Verlauf</h2><ol class="timeline">${l.history.map(([d, t, s], i) => `<li class="${i === l.history.length - 1 ? 'last' : ''}"><b>${esc(t)}</b> <span class="muted">· ${fmtDate(d)}</span>${s ? `<small>${esc(s)}</small>` : ''}</li>`).join('')}</ol></div>
+      <div class="section"><h2 class="cap">Protokolle</h2>${protos.length ? protos.map(p => `<p style="margin:0 0 6px"><button class="link" data-act="goto-proto" data-id="${p.id}">${p.id}</button> · ${fmtDate(p.date)} · ${esc(p.outcome)}</p>`).join('') : '<p class="empty">Noch kein Besuch.</p>'}</div>`;
+  }
+
+  // ================= Protokolle =================
+  function drawProtocols() {
+    const fus = protocols.filter(p => p.followUpDate && !p.fuDone).sort((a, b) => a.followUpDate.localeCompare(b.followUpDate));
+    $('fuList').innerHTML = fus.length ? fus.map(p => {
+      const d = daysUntil(p.followUpDate), x = find(p.ref);
+      return `<div class="fu"><span class="date ${d < 0 ? 'over' : d <= 14 ? 'soon' : ''}">${fmtShort(p.followUpDate)}</span><span class="grow">${esc(p.nextSteps)}<small>${esc(x.name)} · ${p.id}${d <= 14 ? ' · in Empfehlung' : ''}</small></span><button class="btn-ghost btn-sm" data-act="fu-done" data-id="${p.id}">Erledigt</button></div>`;
+    }).join('') : '<p class="empty">Keine offenen Follow-ups.</p>';
+    drawProtoList();
+    drawProtoDetail();
+  }
+  function drawProtoList() {
+    const q = state.pq.toLowerCase();
+    const list = protocols.filter(p => {
+      const x = find(p.ref);
+      if (state.pt !== 'ALL' && x.kind !== state.pt) return false;
+      return !q || [x.name, p.topics, p.outcome, p.nextSteps, p.contactPerson, p.id].join(' ').toLowerCase().includes(q);
+    }).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    $('protoList').innerHTML = list.length ? list.map(p => {
+      const x = find(p.ref);
+      return `<div class="proto${state.protoSel === p.id ? ' sel' : ''}" data-act="proto-sel" data-id="${p.id}">
+        <div class="between"><b style="color:var(--text-h)">${esc(x.name)}</b>${x.kind === 'lead' ? `<span class="tag ${x.status}">Lead · ${STATUS[x.status]}</span>` : '<span class="tag kunde">Kunde</span>'}</div>
+        <p>${esc(p.outcome)}</p>
+        <div class="meta"><span>${fmtDate(p.date)}</span><span>Tour ${p.tour}</span><span>von ${p.by}</span>${p.followUpDate && !p.fuDone ? `<span>Follow-up ${fmtShort(p.followUpDate)}</span>` : ''}</div></div>`;
+    }).join('') : '<p class="empty">Keine Treffer.</p>';
+  }
+  function drawProtoDetail() {
+    const p = protocols.find(x => x.id === state.protoSel), box = $('protoDetail');
+    if (!p) { box.innerHTML = '<p class="empty">Protokoll auswählen.</p>'; return; }
+    const x = find(p.ref), ed = state.protoEdit;
+    const f = (label, key, area) => `<dt>${label}</dt><dd>${ed ? (area ? `<textarea id="pe-${key}">${esc(p[key])}</textarea>` : `<input type="text" style="width:100%" id="pe-${key}" value="${esc(p[key])}">`) : esc(p[key] || '–')}</dd>`;
+    box.innerHTML = `
+      <div class="detail-head"><div><h1>${p.id} · ${esc(x.name)}</h1><small class="muted">${fmtDate(p.date)} · Tour ${p.tour} · erstellt von ${p.by}</small></div>
+        ${ed ? '<button class="btn-primary btn-sm" data-act="proto-save">Speichern</button>' : '<button class="btn-ghost btn-sm" data-act="proto-edit">Bearbeiten</button>'}</div>
+      <dl class="fields">
+        ${f('Gesprächspartner', 'contactPerson')}
+        ${f('Themen', 'topics')}
+        ${f('Ergebnis', 'outcome', true)}
+        ${f('Nächste Schritte', 'nextSteps')}
+        <dt>Follow-up</dt><dd>${ed ? `<input type="date" id="pe-followUpDate" value="${p.followUpDate || ''}">` : p.followUpDate ? fmtDate(p.followUpDate) + (p.fuDone ? ' · erledigt' : '') : '–'}</dd>
+      </dl>
+      ${x.kind === 'lead' ? `<div class="section"><h2 class="cap">Rückfluss in den Kreislauf</h2>
+        <div class="hint ok">${p.status ? `Lead-Status aus diesem Protokoll: ${statusTag(p.status)} übernommen.` : 'Kein Statusvorschlag.'}
+        ${p.followUpDate && !p.fuDone ? `<br>Follow-up am ${fmtDate(p.followUpDate)} hebt den Lead in „Nächste Schritte“, sobald es in 14 Tagen fällig ist.` : ''}</div>
+        <div class="row" style="margin-top:10px"><button class="btn-ghost btn-sm" data-act="goto-lead" data-id="${x.id}">Lead öffnen</button><button class="btn-ghost btn-sm" data-act="goto-map" data-id="${x.id}">Auf Karte zeigen</button></div></div>`
+      : `<div class="section"><h2 class="cap">Rückfluss in den Kreislauf</h2><div class="hint ok">Besuchsdatum aktualisiert „Letzter Besuch“ in der Empfehlung.${p.followUpDate && !p.fuDone ? ` Follow-up am ${fmtDate(p.followUpDate)} fließt als Kriterium ein.` : ''}</div></div>`}
+      <div class="section"><h2 class="cap">Transkript</h2><details open><summary>Sprachnotiz (speech-service)</summary><p>„${esc(p.transcript)}“</p></details></div>`;
+  }
+
+  // ================= Rendern, Navigation =================
+  function render() {
+    drawKpis();
+    if (state.view === 'karte') { drawMap(); drawRecs(); drawTourMini(); drawLoop(); }
+    if (state.view === 'tour') drawTour();
+    if (state.view === 'leads') drawLeads();
+    if (state.view === 'protokolle') drawProtocols();
+  }
+  function showView(v) {
+    if (!['karte', 'tour', 'leads', 'protokolle'].includes(v)) v = 'karte';
+    state.view = v;
+    document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'view-' + v);
+    document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.view === v));
+    if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+    window.scrollTo(0, 0);
+    render();
+  }
+  let toastTimer;
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3400); }
+  const pushHistory = (l, t, s) => l.history.push([TOUR_DATE, t, s || '']);
+
+  function addToTour(id) {
+    const x = find(id);
+    state.tour.add(id);
+    if (x.kind === 'lead') { state.visited.delete(id); pushHistory(x, 'Zum Besuchsplan hinzugefügt', 'Tour ' + state.run.id); }
+    toast(`${x.name} ist im Besuchsplan für morgen.`);
+  }
+
+  // ================= Aktionen =================
+  const ACTIONS = {
+    view: (id, t) => showView(t.dataset.view),
+    sel: (id) => { state.sel = state.sel === id ? null : id; render(); },
+    unsel: () => { state.sel = null; render(); },
+    'add-tour': (id) => { addToTour(id); state.sel = id; render(); },
+    'tour-open': () => showView('tour'),
+    'goto-lead': (id) => { state.leadSel = id; state.lf = { status: 'ALL', src: 'ALL', ws: false }; $('fWs').checked = false; showView('leads'); },
+    'goto-map': (id) => { state.sel = id; showView('karte'); },
+    'goto-proto': (id) => { state.protoSel = id; state.protoEdit = false; showView('protokolle'); },
+    scan: () => { if (leads.some(l => l.id === NEW_LEAD.id)) { toast('Demo: Leitnerhof wurde bereits angelegt.'); return; } $('scanDlg').showModal(); },
+    'scan-close': () => $('scanDlg').close(),
+    'scan-create': () => {
+      $('scanDlg').close();
+      leads.push(structuredClone(NEW_LEAD)); leads[leads.length - 1].kind = 'lead';
+      state.newId = NEW_LEAD.id; state.sel = NEW_LEAD.id; state.leadSel = NEW_LEAD.id;
+      $('bellDot').textContent = Number($('bellDot').textContent) + 1;
+      toast('Neuer Lead in deinem Gebiet: Leitnerhof GbR, Grieskirchen.');
+      showView('karte');
+    },
+    bell: () => toast('Neue Leads: Hofgut Steinbauer, Biohof Rauscher (Agraria Wels 2026). Follow-up fällig: Testbetrieb 11 am 28.11.'),
+
+    // Besuchstour
+    'tour-fill': () => { recs().filter(r => !state.tour.has(r.ref.id) && !(state.visited.has(r.ref.id) && r.ref.kind === 'lead' && !followUpPart(r.ref.id))).slice(0, 3).forEach(r => addToTour(r.ref.id)); render(); },
+    'tour-plan': () => {
+      const r = state.run;
+      r.stops = [...state.tour].filter(id => !state.visited.has(id)).map(id => find(id))
+        .sort((a, b) => minutes(a) - minutes(b)).map(x => ({ id: x.id, status: 'OFFEN' }));
+      r.phase = 'plan'; r.idx = 0; render();
+    },
+    'plan-remove': (id) => { state.run.stops = state.run.stops.filter(s => s.id !== id); state.tour.delete(id); render(); },
+    'plan-confirm': () => { const r = state.run; r.phase = 'visit'; r.idx = 0; r.sub = 'prep'; r.skipOpen = false; render(); },
+    'skip-open': () => { state.run.skipOpen = true; render(); },
+    'skip-cancel': () => { state.run.skipOpen = false; render(); },
+    'skip-confirm': () => {
+      const r = state.run, st = r.stops[r.idx], x = find(st.id);
+      st.status = 'UEBERSPRUNGEN'; st.reason = $('skipReason').value;
+      if (x.kind === 'lead') pushHistory(x, 'Besuch übersprungen', st.reason);
+      nextStop(); render();
+    },
+    'visit-start': () => { state.run.sub = 'run'; render(); },
+    'rec-start': () => {
+      const r = state.run; r.sub = 'record'; r.recSec = 0; render();
+      clearInterval(recTimer);
+      recTimer = setInterval(() => { r.recSec++; const t = $('recTimer'); if (t) t.textContent = `${Math.floor(r.recSec / 60)}:${String(r.recSec % 60).padStart(2, '0')}`; }, 1000);
+    },
+    'rec-stop': () => { clearInterval(recTimer); const r = state.run; r.draft = draftFor(find(r.stops[r.idx].id)); r.sub = 'review'; render(); toast('Transkript und Protokollentwurf erstellt.'); },
+    'no-note': () => {
+      const r = state.run, st = r.stops[r.idx], x = find(st.id);
+      st.status = 'BESUCHT'; state.visited.add(x.id);
+      if (x.kind === 'lead') pushHistory(x, 'Besucht', 'ohne Sprachnotiz'); else x.lastVisitDays = 0;
+      nextStop(); render();
+    },
+    'proto-confirm': () => {
+      const r = state.run, st = r.stops[r.idx], x = find(st.id), d = r.draft;
+      const id = 'P-' + (Math.max(...protocols.map(p => Number(p.id.slice(2)))) + 1);
+      const status = x.kind === 'lead' ? $('pf-status').value : undefined;
+      protocols.push({ id, ref: x.id, date: TOUR_DATE, tour: r.id, by: 'sales', contactPerson: $('pf-contact').value, topics: $('pf-topics').value,
+        outcome: $('pf-outcome').value, nextSteps: $('pf-next').value, followUpDate: $('pf-fu').value || null, status, transcript: d.transcript });
+      st.status = 'BESUCHT'; st.proto = id; state.visited.add(x.id);
+      if (x.kind === 'lead') {
+        pushHistory(x, 'Besucht', 'Protokoll ' + id);
+        if (status !== x.status) { x.status = status; pushHistory(x, STATUS[status].replace(/^./, c => c.toUpperCase()), 'aus Protokoll ' + id + ' übernommen'); }
+        toast(`Protokoll ${id} gespeichert. ${x.name}: ${STATUS[x.status]}.`);
+      } else { x.lastVisitDays = 0; toast(`Protokoll ${id} gespeichert.`); }
+      nextStop(); render();
+    },
+    'tour-abort': () => {
+      if (!confirm('Tour wirklich abbrechen? Bisherige Besuche bleiben gespeichert.')) return;
+      clearInterval(recTimer);
+      const r = state.run; r.phase = 'aborted';
+      tourHistory.unshift({ id: r.id, date: TOUR_DATE, by: 'sales', stops: r.stops.length, skipped: r.stops.filter(s => s.status === 'UEBERSPRUNGEN').length, status: 'abgebrochen' });
+      render();
+    },
+    'tour-reset': () => {
+      const n = Number(state.run.id.slice(2)) + (state.run.phase === 'done' || state.run.phase === 'aborted' ? 1 : 0);
+      state.run = { phase: 'idle', stops: [], idx: 0, sub: 'prep', skipOpen: false, recSec: 0, id: 'T-' + n };
+      render();
+    },
+
+    // Leads
+    'lead-sel': (id) => { state.leadSel = id; drawLeads(); },
+    'lf-status': (id) => { state.lf.status = id; drawLeads(); },
+    'lf-src': (id) => { state.lf.src = state.lf.src === id ? 'ALL' : id; drawLeads(); },
+    'lead-crm': (id) => { const l = find(id); l.status = 'CUSTOMER'; pushHistory(l, 'Kunde geworden', 'an CRM übergeben'); toast(`${l.name} wurde ans CRM übergeben.`); render(); },
+    'dup-merge': () => { const l = find(state.leadSel); delete l.dup; pushHistory(l, 'Mit CRM-Kunde zusammengeführt', 'K-0877'); toast('Zusammengeführt. Der Lead verweist jetzt auf K-0877.'); render(); },
+    'dup-no': () => { const l = find(state.leadSel); delete l.dup; render(); },
+
+    // Protokolle
+    'proto-sel': (id) => { state.protoSel = id; state.protoEdit = false; drawProtocols(); },
+    'proto-edit': () => { state.protoEdit = true; drawProtoDetail(); },
+    'proto-save': () => {
+      const p = protocols.find(x => x.id === state.protoSel);
+      for (const k of ['contactPerson', 'topics', 'outcome', 'nextSteps', 'followUpDate']) { const e = $('pe-' + k); if (e) p[k] = e.value || (k === 'followUpDate' ? null : ''); }
+      state.protoEdit = false; toast(`${p.id} gespeichert.`); drawProtocols();
+    },
+    'fu-done': (id) => { const p = protocols.find(x => x.id === id); p.fuDone = true; toast('Follow-up erledigt. Es zählt nicht mehr in der Empfehlung.'); drawProtocols(); },
+  };
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-act]');
+    if (!t) return;
+    const fn = ACTIONS[t.dataset.act];
+    if (!fn) return;
+    e.stopPropagation();
+    fn(t.dataset.id, t);
+  });
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); showView(a.dataset.view); }));
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.layer) { state.layers[t.dataset.layer] = t.checked; drawMap(); return; }
+    const k = t.dataset.change;
+    if (k === 'lf-ws') { state.lf.ws = t.checked; drawLeads(); }
+    if (k === 'pt') { state.pt = t.value; drawProtoList(); }
+    if (k === 'lead-status') {
+      const l = find(t.dataset.id); l.status = t.value; pushHistory(l, 'Status geändert: ' + STATUS[t.value], 'manuell');
+      if (t.value === 'LOST') state.tour.delete(l.id);
+      render();
+    }
+  });
+  document.addEventListener('input', (e) => { if (e.target.dataset.input === 'pq') { state.pq = e.target.value; drawProtoList(); } });
+  window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+
+  showView(location.hash.slice(1) || 'karte');
+})();
+</script>
+</body>
+</html>
