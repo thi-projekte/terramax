@@ -67,14 +67,17 @@ jobs:
       # Image-Tags nach https://winfprojekt.de/docs/technik/semver (Git-Tag v1.2.0 -> 1.2.0, 1.2, latest)
       - name: Docker metadata
         id: meta
+        # Git-Tag hello-1.2.3 -> Image-Tags 1.2.3, 1.2, latest (siehe README, Abschnitt Release)
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/thi-projekte/terramax-frontend
+          images: ${{ env.IMAGE_NAME }}
           tags: |
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha,prefix=sha-
+            type=match,pattern=frontend-(\d+\.\d+\.\d+)$,group=1
+            type=match,pattern=frontend-(\d+\.\d+)\.\d+$,group=1
+            type=raw,value=main,enable={{is_default_branch}}
+            type=sha
+            type=ref,event=pr
+      
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v7
