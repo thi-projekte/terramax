@@ -24,10 +24,10 @@
   min-height: 0;
   margin: 0;
   padding: 2px 8px;
-  border: 1px dashed var(--accent-border);
+  border: 1px dashed var(--brand-ring);
   border-radius: 999px;
-  background: var(--accent-bg);
-  color: var(--accent);
+  background: var(--brand-bg);
+  color: var(--brand);
   font: inherit;
   font-weight: 600;
   line-height: inherit;
@@ -42,7 +42,7 @@
 }
 
 .ki-hinweis .ki-hinweis-marke:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -51,7 +51,7 @@
 }
 
 .ki-hinweis-quelle {
-  color: var(--text);
+  color: var(--ink-2);
   font-style: italic;
 }
 
@@ -66,11 +66,11 @@
   white-space: normal;
   text-align: left;
   padding: 6px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--bg);
+  background: var(--panel);
   box-shadow: var(--shadow);
-  color: var(--text-h);
+  color: var(--ink);
   font-style: normal;
   font-weight: 400;
   font-size: 0.95em;
