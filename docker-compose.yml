@@ -83,7 +83,7 @@ services:
 
   speech-service:
     # Image aus .github/workflows/speech-service.yml
-    image: ghcr.io/thi-projekte/terramax-speech-service:${SPEECH_SERVICE_TAG:-0.1.0}
+    image: ghcr.io/thi-projekte/terramax-speech-service:${SPEECH_SERVICE_TAG:-0.2.0}
     restart: unless-stopped
     environment:
       # Öffentliche Adresse, weil sie als Aussteller (iss) in den Tokens steht
@@ -144,7 +144,7 @@ services:
 
   process-engine:
     # Image aus .github/workflows/process-engine.yml
-    image: ghcr.io/thi-projekte/terramax-process-engine:${PROCESS_ENGINE_TAG:-0.1.0}
+    image: ghcr.io/thi-projekte/terramax-process-engine:${PROCESS_ENGINE_TAG:-0.2.0}
     restart: unless-stopped
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://process-engine-db:5432/process_engine
