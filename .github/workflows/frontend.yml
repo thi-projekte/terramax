@@ -21,6 +21,9 @@ permissions:
   contents: read
   packages: write
 
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/terramax-frontend
+
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
