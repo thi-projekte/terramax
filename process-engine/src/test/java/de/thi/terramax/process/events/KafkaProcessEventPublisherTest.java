@@ -1,7 +1,7 @@
 package de.thi.terramax.process.events;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -50,15 +50,15 @@ class KafkaProcessEventPublisherTest {
                 .isEqualTo("application/cloudevents+json");
 
         JsonNode json = objectMapper.readTree(record.value());
-        assertThat(json.get("specversion").asText()).isEqualTo("1.0");
-        assertThat(json.get("type").asText()).isEqualTo("de.thi.terramax.process.visit.documented");
-        assertThat(json.get("source").asText()).isEqualTo("/process-engine");
-        assertThat(json.get("subject").asText()).isEqualTo("pi-1");
-        assertThat(json.get("userid").asText()).isEqualTo("sub-123");
-        assertThat(json.get("datacontenttype").asText()).isEqualTo("application/json");
-        assertThat(json.get("time").asText()).endsWith("Z");
-        assertThat(json.get("id").asText()).isNotBlank();
-        assertThat(json.get("data").get("kundeId").asText()).isEqualTo("K-2");
+        assertThat(json.get("specversion").asString()).isEqualTo("1.0");
+        assertThat(json.get("type").asString()).isEqualTo("de.thi.terramax.process.visit.documented");
+        assertThat(json.get("source").asString()).isEqualTo("/process-engine");
+        assertThat(json.get("subject").asString()).isEqualTo("pi-1");
+        assertThat(json.get("userid").asString()).isEqualTo("sub-123");
+        assertThat(json.get("datacontenttype").asString()).isEqualTo("application/json");
+        assertThat(json.get("time").asString()).endsWith("Z");
+        assertThat(json.get("id").asString()).isNotBlank();
+        assertThat(json.get("data").get("kundeId").asString()).isEqualTo("K-2");
         assertThat(json.get("data").has("sprachnotizId")).isTrue();
         assertThat(json.get("data").get("sprachnotizId").isNull()).isTrue();
     }

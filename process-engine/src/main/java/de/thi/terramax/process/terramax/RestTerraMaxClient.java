@@ -1,7 +1,7 @@
 package de.thi.terramax.process.terramax;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -170,7 +170,7 @@ public class RestTerraMaxClient implements TerraMaxClient {
         try {
             JsonNode node = JSON.readTree(body);
             if (node.hasNonNull("error")) {
-                return node.get("error").asText();
+                return node.get("error").asString();
             }
         } catch (Exception ignored) {
             // kein JSON
