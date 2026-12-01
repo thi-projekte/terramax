@@ -3,16 +3,20 @@ package de.thi.terramax.crm;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import de.thi.terramax.TestData;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
  * Synthetisches CRM für die Kunden des Testhändlers D-100 (huber, maier, ohneKoordinaten). Der Kunde fremd gehört zu
- * D-200 und bekommt keine Daten.
+ * D-200 und bekommt keine Daten. Die Testkunden stehen nicht in der Data-Designer-Datei und kommen deshalb aus
+ * {@link SyntheticCrmGenerator}; ein Kunde mit der ID MOCK-003 bekommt sein Profil aus der Datei.
  */
 @QuarkusTest
 class CrmSeedImporterTest {
@@ -22,6 +26,9 @@ class CrmSeedImporterTest {
 
     @Inject
     CrmSeedImporter crmSeedImporter;
+
+    @Inject
+    ObjectMapper objectMapper;
 
     private TestData.Fixture fixture;
 
@@ -65,6 +72,25 @@ class CrmSeedImporterTest {
         crmSeedImporter.importAll();
 
         assertEquals(first, snapshot());
+    }
+
+    @Test
+    void customerFromDataDesignerFileGetsItsProfile() {
+        long id = testData.addCustomer("MOCK-003", "Testbetrieb 03", 48.1, 16.5);
+        Map<String, SyntheticCrmGenerator.Profile> file = CrmSeedFile.read(objectMapper, "data/synthetic_crm.json");
+        SyntheticCrmGenerator.Profile expected = file.get("MOCK-003");
+
+        assertEquals(4, crmSeedImporter.importAll());
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            CrmStatus status = CrmStatus.findByCustomer(id).orElseThrow();
+            assertEquals(expected.funnelStage(), status.funnelStage);
+            assertEquals(expected.purchaseInterest(), status.purchaseInterest);
+            // Datei älteste zuerst, API neueste zuerst
+            List<String> expectedSummaries = expected.activities().reversed().stream().map(a -> a.summary()).toList();
+            List<String> summaries = CrmActivity.listByCustomer(id).stream().map(a -> a.summary).toList();
+            assertEquals(expectedSummaries, summaries);
+        });
     }
 
     /** Stufe, Interesse und Anzahl der Einträge je Kunde, sortiert nach Kundennummer. */
