@@ -1,0 +1,4 @@
+# lokale Python-Umgebung und Zwischenergebnisse von Data Designer
+.venv/
+artifacts/
+__pycache__/
