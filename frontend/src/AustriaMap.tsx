@@ -21,6 +21,9 @@ import RecommendationList from './RecommendationList'
 import type { Recommendation } from './recommendationData'
 import { cellToLatLng } from 'h3-js'
 import { fetchGeoCells } from './geoLayer'
+import { DATENQUELLEN, ohneWert, type Datenquelle } from './konfidenz/datenquellen'
+import { konfidenzElement } from './konfidenz/konfidenzElement'
+import { Konfidenz } from './konfidenz/Konfidenz'
 
 type LocationState = { status: 'loading' } | LocationLoadResult
 import type { Feature, FeatureCollection, Polygon, MultiPolygon, Point } from 'geojson'
@@ -63,6 +66,16 @@ type CoverageStatus = {
   outsideCells: number | null
   outsideCropHectares: number | null
   outsideCustomers: number | null
+}
+
+// #20: Quellen der Fahrzeitauswertung; die Testkunden nur, wenn sie geladen wurden
+function coverageSources(status: CoverageStatus): Datenquelle[] {
+  return [
+    DATENQUELLEN.mapboxFahrzeit,
+    DATENQUELLEN.johnDeereStandorte,
+    DATENQUELLEN.invekosWeizenSoja,
+    ...(status.outsideCustomers === null ? [] : [DATENQUELLEN.crmTestkunden])
+  ]
 }
 
 function insideRing(point: number[], ring: number[][]): boolean {
@@ -614,11 +627,12 @@ export default function AustriaMap() {
                   }
                 )} ha`
 
-          const source = document.createElement('p')
-          source.textContent =
+          // #20: Datenquelle und Konfidenzstufe, ohne Flächenwert „unbekannt“
+          const source = konfidenzElement([
             hektar === null
-              ? 'Datenquelle: kein Flächenwert vorhanden'
-              : 'Datenquelle: INVEKOS Österreich 2024 (vorläufig)'
+              ? ohneWert(DATENQUELLEN.invekosWeizenSoja, 'Für diese Zelle liegt kein Flächenwert vor')
+              : DATENQUELLEN.invekosWeizenSoja
+          ])
 
           popup.append(title, id, area, source)
 
@@ -733,24 +747,24 @@ export default function AustriaMap() {
 
 <div
         style={{
-  position: 'absolute',
-  top: '12px',
-  left: '15px',
-  bottom: '12px',
-  zIndex: 3,
-  background: 'rgba(255,255,255,0.96)',
-  color: '#222',
-  padding: '12px',
-  borderRadius: '8px',
-  boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
-  fontSize: '12px',
-  textAlign: 'left',
-  width: '280px',
-  maxWidth: 'calc(100% - 30px)',
-  boxSizing: 'border-box',
-  overflowY: 'auto'
-}}
 
+          position: 'absolute',
+          top: '12px',
+          left: '15px',
+          bottom: '12px',
+          zIndex: 3,
+          background: 'rgba(255,255,255,0.96)',
+          color: '#222',
+          padding: '12px',
+          borderRadius: '8px',
+          boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
+          fontSize: '12px',
+          textAlign: 'left',
+          width: '280px',
+          maxWidth: 'calc(100% - 30px)',
+          boxSizing: 'border-box',
+          overflowY: 'auto'
+        }}
       >
                 <details>
   <summary style={{ cursor: 'pointer', fontWeight: 'bold' }}>
@@ -863,6 +877,7 @@ export default function AustriaMap() {
                 Hektar beziehen sich nur auf bekannte Weizen- und
                 Sojaflächen.
               </p>
+                <Konfidenz quellen={coverageSources(coverageStatus)} />
             </>
           )}
 
