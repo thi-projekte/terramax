@@ -310,7 +310,14 @@ async function loadCoverage(context: CoverageContext): Promise<void> {
   }
 }
 
-export default function AustriaMap() {
+type AustriaMapProps = {
+  /** Höhe der Karte, z. B. '520px' oder 'calc(100vh - 220px)' */
+  height?: string
+  /** Box „Fahrzeitabdeckung (60 Min.)“ mit Standortsimulation anzeigen (Dealer-Sichten) */
+  showCoverage?: boolean
+}
+
+export default function AustriaMap({ height = '600px', showCoverage = true }: AustriaMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const [locations, setLocations] = useState<LocationState>({
@@ -643,11 +650,12 @@ export default function AustriaMap() {
         ref={mapContainer}
         style={{
           width: '100%',
-          height: '600px',
+          height,
           background: '#101827'
         }}
       />
 
+      {showCoverage && (
       <div
         style={{
           position: 'absolute', top: '12px', left: '12px', zIndex: 3,
@@ -685,6 +693,7 @@ export default function AustriaMap() {
         {simulationMode && <p>Jetzt auf die Karte klicken.</p>}
         {candidateLocation && <p>Teststandort: {candidateLocation}</p>}
       </div>
+      )}
 
       <div
         style={{

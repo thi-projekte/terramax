@@ -1,0 +1,75 @@
+// Ansichten und Seitenleiste nach dem Vision-Prototyp (docs/vision/TerraMax_Interactive.html, NAV).
+// Die gewählte Ansicht steht im URL-Hash (#/leads), damit Neuladen, Zurück-Taste und Links funktionieren.
+
+export type Mode = 'sales' | 'dealer'
+
+export type ViewId =
+  | 'cockpit'
+  | 'karte'
+  | 'leads'
+  | 'tour'
+  | 'protokolle'
+  | 'aufgaben'
+  | 'lagebild'
+  | 'strategie'
+  | 'erreichbarkeit'
+  | 'standort'
+  | 'steuerung'
+  | 'quellen'
+  | 'modell'
+
+export type NavEntry = {
+  id: ViewId
+  icon: string
+  label: string
+  /** null = für beide Rollen ("Gemeinsam") */
+  mode: Mode | null
+}
+
+export const NAV: NavEntry[] = [
+  { id: 'cockpit', icon: '⌂', label: 'Cockpit', mode: 'sales' },
+  { id: 'karte', icon: '⬡', label: 'Marktkarte', mode: 'sales' },
+  { id: 'leads', icon: '◇', label: 'Leads', mode: 'sales' },
+  { id: 'tour', icon: '➜', label: 'Besuchstour', mode: 'sales' },
+  { id: 'protokolle', icon: '🎙', label: 'Protokolle', mode: 'sales' },
+  { id: 'aufgaben', icon: '✓', label: 'Aufgaben', mode: 'sales' },
+  { id: 'lagebild', icon: '⌂', label: 'Lagebild', mode: 'dealer' },
+  { id: 'strategie', icon: '⬡', label: 'Strategische Karte', mode: 'dealer' },
+  { id: 'erreichbarkeit', icon: '◔', label: 'Erreichbarkeit & Händler', mode: 'dealer' },
+  { id: 'standort', icon: '■', label: 'Standortsimulation', mode: 'dealer' },
+  { id: 'steuerung', icon: '👥', label: 'Vertriebssteuerung', mode: 'dealer' },
+  { id: 'quellen', icon: '⬈', label: 'Lead-Quellen', mode: 'dealer' },
+  { id: 'modell', icon: 'ƒ', label: 'Bewertungsmodell', mode: null },
+]
+
+export const SECTION_LABEL: Record<Mode, string> = {
+  sales: 'Vertrieb',
+  dealer: 'Marktentwicklung',
+}
+
+export const START_VIEW: Record<Mode, ViewId> = {
+  sales: 'cockpit',
+  dealer: 'lagebild',
+}
+
+export const MODE_LABEL: Record<Mode, string> = {
+  sales: 'Sales Professional',
+  dealer: 'Dealer Principal',
+}
+
+// Alte Hashes aus der Reiter-Navigation (#karte, #tour, #erfassung) weiter unterstützen
+const ALIAS: Record<string, ViewId> = { erfassung: 'leads' }
+
+export function navEntry(id: ViewId): NavEntry {
+  return NAV.find((n) => n.id === id)!
+}
+
+export function viewFromHash(hash: string): ViewId | null {
+  let id = hash.replace(/^#\/?/, '')
+  id = ALIAS[id] ?? id
+  return NAV.some((n) => n.id === id) ? (id as ViewId) : null
+}
+
+export function hashFor(id: ViewId): string {
+  return `#/${id}`
+}
