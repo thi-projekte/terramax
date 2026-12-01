@@ -1,5 +1,6 @@
 package de.thi.terramax;
 
+import de.thi.terramax.common.ClockProducer;
 import de.thi.terramax.customer.Customer;
 import de.thi.terramax.customer.CustomerSource;
 import de.thi.terramax.customer.CustomerStatus;
@@ -242,6 +243,9 @@ public class TestData {
         p.nextSteps = "Angebot schicken";
         p.followUpDate = LocalDate.of(2026, 11, 27);
         p.createdBy = createdBy;
+        // Fest auf den Tourtag statt "jetzt": createdAt zählt als letzter Besuch (LastVisits), sonst hängen
+        // Planungstests mit festem Datum vom Tag des Testlaufs ab
+        p.createdAt = tour.tourDate.atTime(16, 0).atZone(ClockProducer.ZONE).toOffsetDateTime();
         p.persist();
         return p;
     }
