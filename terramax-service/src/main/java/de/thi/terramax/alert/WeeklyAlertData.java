@@ -30,9 +30,10 @@ public class WeeklyAlertData {
     EntityManager em;
 
     public Inputs load(String dealerId, LocalDate deliveredOn) {
-        List<Customer> all = Customer.list("dealer.id", dealerId);
+        // Verlorene Leads bekommen keine Hinweise mehr
+        List<Customer> all = Customer.list("dealer.id = ?1 and status <> ?2", dealerId, CustomerStatus.LOST);
         List<CustomerInfo> customers = all.stream()
-                .map(c -> new CustomerInfo(c.id, c.region, c.segment, c.status == CustomerStatus.LEAD)).toList();
+                .map(c -> new CustomerInfo(c.id, c.region, c.segment, c.status.isOpenLead())).toList();
 
         List<FollowUp> followUps = VisitorProtocol.<VisitorProtocol> list(
                 "customer.dealer.id = ?1 and followUpDate is not null and followUpDate >= ?2", dealerId,
@@ -45,7 +46,7 @@ public class WeeklyAlertData {
                 StopStatus.UEBERSPRUNGEN, deliveredOn.minusDays(WeeklyAlertRules.WEEK), deliveredOn).stream()
                 .map(s -> new SkippedStop(s.customer.id, s.tour.tourDate, s.skipReason)).toList();
 
-        List<Long> leadIds = all.stream().filter(c -> c.status == CustomerStatus.LEAD).map(c -> c.id).toList();
+        List<Long> leadIds = all.stream().filter(c -> c.status.isOpenLead()).map(c -> c.id).toList();
         Set<Long> latestSeen = new HashSet<>();
         // neueste Erfassung zuerst; je Lead zählt nur sie
         List<LeadCapture> leads = LeadNote.listForCustomers(leadIds).stream()

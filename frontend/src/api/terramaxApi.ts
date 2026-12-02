@@ -35,8 +35,8 @@ export async function terramaxFetch<T>(path: string, init: RequestInit = {}): Pr
 
 // ---------- Typen (Spiegel der DTOs im terramax-service) ----------
 
-/** customer.status – QUALIFIED/LOST gibt es im Backend noch nicht (siehe docs/vision/BACKLOG-UI.md). */
-export type CustomerStatus = 'CUSTOMER' | 'LEAD'
+/** customer.status: Bestandskunde oder Lead (offen, qualifiziert, verloren). */
+export type CustomerStatus = 'CUSTOMER' | 'LEAD' | 'QUALIFIED' | 'LOST'
 export type CustomerSource = 'MESSE' | 'BESUCH' | 'MANUELL'
 
 /** CustomerDto */
@@ -67,6 +67,12 @@ export type Lead = {
   city: string | null
   latitude: number | null
   longitude: number | null
+  /** JJJJ-MM-TT, null ohne Follow-up */
+  followUpOn: string | null
+  followUpNote: string | null
+  /** nur bei LOST */
+  lostReason: string | null
+  statusChangedAt: string | null
   contact: { id: number; name: string | null; role: string | null; phone: string | null; email: string | null } | null
   note: {
     id: number
@@ -148,9 +154,36 @@ export type Dealer = {
   locationId: string | null
 }
 
+/** UpdateLeadRequest (PUT /leads/{id}): ersetzt alle Felder, leere werden gelöscht. */
+export type LeadUpdate = {
+  name: string
+  street: string | null
+  postalCode: string | null
+  city: string | null
+  latitude: number | null
+  longitude: number | null
+  /** ohne Angabe bleibt der Ansprechpartner unverändert */
+  contact?: { name: string; role: string | null; phone: string | null; email: string | null }
+  followUpOn: string | null
+  followUpNote: string | null
+}
+
 // ---------- Endpunkte ----------
 
 export const getLeads = () => terramaxFetch<Lead[]>('/leads')
+
+function putJson<T>(path: string, body: unknown): Promise<T> {
+  return terramaxFetch<T>(path, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export const updateLead = (customerId: number, update: LeadUpdate) => putJson<Lead>(`/leads/${customerId}`, update)
+/** Qualifizieren, verlieren (mit Grund), wieder öffnen oder zum Kunden machen. */
+export const changeLeadStatus = (customerId: number, status: CustomerStatus, lostReason: string | null = null) =>
+  putJson<Lead>(`/leads/${customerId}/status`, { status, lostReason })
 export const getCustomers = () => terramaxFetch<Customer[]>('/customers')
 export const getCustomerProtocols = (customerId: number) =>
   terramaxFetch<Protocol[]>(`/customers/${customerId}/protocols`)

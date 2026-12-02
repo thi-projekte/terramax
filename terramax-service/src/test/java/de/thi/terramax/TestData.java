@@ -107,6 +107,12 @@ public class TestData {
         return c.id;
     }
 
+    /** Setzt den Status eines Kunden direkt in der Datenbank (ohne API), z. B. LOST für einen Lead. */
+    @Transactional
+    public void setStatus(long customerId, CustomerStatus status) {
+        Customer.<Customer> findById(customerId).status = status;
+    }
+
     /** Setzt einen Halt direkt in der Datenbank auf DOKUMENTIERT (ohne API). */
     @Transactional
     public void documentStop(long tourId, long customerId) {

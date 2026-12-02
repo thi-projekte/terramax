@@ -45,6 +45,9 @@ erDiagram
   `customer` also gets `source` (`MESSE`, `BESUCH`, `MANUELL`) and an address
   (`street`, `postal_code`, `city`). The customer list, the map and tour planning only
   use `status = 'CUSTOMER'` for now; bringing leads in is part of #126.
+- Lead workflow (`V9__lead_workflow.sql`): `status` also allows `QUALIFIED` and `LOST`.
+  `customer` gets `follow_up_on`, `follow_up_note`, `lost_reason` and `status_changed_at`,
+  which only matter while the customer is a lead. Converting a lead sets `status = 'CUSTOMER'`.
 
 ## CRM (#128)
 

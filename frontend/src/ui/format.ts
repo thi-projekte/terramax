@@ -12,6 +12,8 @@ export function ort(postalCode: string | null, city: string | null): string {
 
 export const STATUS_LABEL: Record<string, string> = {
   LEAD: 'Lead',
+  QUALIFIED: 'Qualifiziert',
+  LOST: 'Verloren',
   CUSTOMER: 'Kunde',
 }
 

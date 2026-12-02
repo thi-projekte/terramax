@@ -12,6 +12,8 @@ type Props = {
     deliveryDay: number
     /** „Auf der Karte zeigen“: wechselt zur Marktkarte und zeigt den Kunden (ohne: kein Knopf) */
     onZeigeAufKarte?: (ziel: Omit<KartenFokus, 'key'>) => void
+    /** „Lead öffnen“: wechselt zu den Leads und öffnet das Detail (ohne: kein Knopf) */
+    onOeffneLead?: (customerId: number) => void
 }
 
 type Stand =
@@ -32,13 +34,15 @@ type HinweisProps = Readonly<{
     offen: boolean
     onUmschalten: () => void
     onZeigeAufKarte?: (alert: Alert) => void
+    onOeffneLead?: (alert: Alert) => void
 }>
 
 // Ein Hinweis: kompakt mit Anlass, Kunde und Konfidenz; ein Klick klappt Grundlage, Bewertung und Aktionen auf.
-function Hinweis({ alert, nummer, offen, onUmschalten, onZeigeAufKarte }: HinweisProps) {
+function Hinweis({ alert, nummer, offen, onUmschalten, onZeigeAufKarte, onOeffneLead }: HinweisProps) {
     const detailsId = useId()
     const crm = crmLink(alert.crmUrl)
     const aufKarte = onZeigeAufKarte && alert.latitude !== null && alert.longitude !== null
+    const leadOeffnen = onOeffneLead && alert.lead
     return (
         <li className={offen ? 'bell-item bell-item-offen' : 'bell-item'}>
             <span className="bell-rank">{nummer}</span>
@@ -59,8 +63,13 @@ function Hinweis({ alert, nummer, offen, onUmschalten, onZeigeAufKarte }: Hinwei
                     <div id={detailsId} className="bell-details">
                         <p className="bell-meta">Quelle: {alert.source}</p>
                         <EmpfehlungKonfidenz bewertung={alert.confidence} grundlage={alert.basedOn} />
-                        {(aufKarte || crm) && (
+                        {(aufKarte || crm || leadOeffnen) && (
                             <div className="bell-actions">
+                                {leadOeffnen && (
+                                    <button type="button" className="bell-action" onClick={() => onOeffneLead(alert)}>
+                                        Lead öffnen
+                                    </button>
+                                )}
                                 {aufKarte && (
                                     <button type="button" className="bell-action" onClick={() => onZeigeAufKarte(alert)}>
                                         Auf der Karte zeigen
@@ -82,7 +91,7 @@ function Hinweis({ alert, nummer, offen, onUmschalten, onZeigeAufKarte }: Hinwei
 
 // Glocke mit den Hinweisen der Woche (#24). Geladen wird erst beim Öffnen: Der Service erzeugt die Liste beim ersten
 // Abruf der Woche und lässt sie dabei bewerten (#131), das soll nicht schon beim Start der App passieren.
-function NotificationBell({ deliveryDay, onZeigeAufKarte }: Props) {
+function NotificationBell({ deliveryDay, onZeigeAufKarte, onOeffneLead }: Props) {
     const [open, setOpen] = useState(false)
     const [mehr, setMehr] = useState(false)
     // höchstens ein Hinweis aufgeklappt, damit die Liste kurz bleibt
@@ -123,6 +132,12 @@ function NotificationBell({ deliveryDay, onZeigeAufKarte }: Props) {
                   longitude: alert.longitude,
                   crmUrl: alert.crmUrl,
               })
+          }
+        : undefined
+    const oeffnen = onOeffneLead
+        ? (alert: Alert) => {
+              setOpen(false)
+              onOeffneLead(alert.customerId)
           }
         : undefined
 
@@ -171,6 +186,7 @@ function NotificationBell({ deliveryDay, onZeigeAufKarte }: Props) {
                                     offen={aufgeklappt === alert.id}
                                     onUmschalten={() => umschalten(alert.id)}
                                     onZeigeAufKarte={zeigen}
+                                    onOeffneLead={oeffnen}
                                 />
                             ))}
                         </ol>
@@ -192,6 +208,7 @@ function NotificationBell({ deliveryDay, onZeigeAufKarte }: Props) {
                                             offen={aufgeklappt === alert.id}
                                             onUmschalten={() => umschalten(alert.id)}
                                             onZeigeAufKarte={zeigen}
+                                            onOeffneLead={oeffnen}
                                         />
                                     ))}
                                 </ol>

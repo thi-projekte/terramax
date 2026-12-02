@@ -100,7 +100,9 @@ im Format `{"error": "…"}`.
 | `GET /tours/{id}/recommendations` | beide, Engine | Begründung, Grundlage und Konfidenz je Kunde der Tour, dazu die Alternativen für „Mehr anzeigen“ (#131), siehe [Empfehlungen mit Konfidenz](#empfehlungen-mit-konfidenz-131) |
 | `GET /alerts/weekly?deliveredOn=` | beide | Hinweise der Woche für die Glocke (#24) mit Konfidenz (#131), je Händler und Zustelltag einmal erzeugt, siehe [Wochen-Hinweise](#wochen-hinweise-für-die-glocke-get-alertsweekly) |
 | `GET /tours/{id}/protocols` | beide, Engine | Besuchsprotokolle der Tour |
-| `GET /leads` | beide | Leads des eigenen Händlers, zuletzt erfasste zuerst, mit Ansprechpartner und Kommentar der neuesten Erfassung |
+| `GET /leads` | beide | Leads des eigenen Händlers (Status `LEAD`, `QUALIFIED`, `LOST`), zuletzt erfasste zuerst, mit Ansprechpartner und Kommentar der neuesten Erfassung, Follow-up und Verlustgrund |
+| `PUT /leads/{id}` | beide | Lead bearbeiten: Name, Adresse, Koordinaten, Follow-up (`followUpOn`, `followUpNote`) und optional den Ansprechpartner der neuesten Erfassung. Ersetzt alle Felder, leere werden gelöscht. `409` für Bestandskunden |
+| `PUT /leads/{id}/status` | beide | Status ändern: `LEAD`/`QUALIFIED` → jeder andere Status, `LOST` (mit optionalem `lostReason`) → `LEAD`/`QUALIFIED`. `CUSTOMER` macht den Lead zum Bestandskunden (Kundenliste, Karte, Tourplanung). Bei `LOST` und `CUSTOMER` wird das Follow-up gelöscht; nicht erlaubte Wechsel `409` |
 | `POST /leads` | beide | Lead erfassen (Aufrufer: speech-service nach `POST /business-cards`). Ohne `existingCustomerId` neuer Kunde mit `status = LEAD` (Name = Firma, sonst Person); mit ihr Ansprechpartner und Kommentar an den bestehenden Kunden (`404`, wenn fremd oder unbekannt) |
 | `POST /tours/{id}/protocols` | beide, Engine | Protokoll speichern (Aufrufer: speech-service, nicht die Engine); Format wie `VisitProtocol` im speech-service plus `customerId` und optional `transcript` (Vertrag mit `TerraMaxApi` im speech-service, unverändert) |
 | `GET /protocols/{id}` | beide, Engine | ein Protokoll |

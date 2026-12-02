@@ -73,11 +73,11 @@ public record CreateLeadRequest(
         return isBlank(value) ? null : value.strip();
     }
 
-    private static boolean isBlank(String value) {
+    static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
 
-    private static void maxLength(String value, int max, String label) {
+    static void maxLength(String value, int max, String label) {
         if (value != null && value.strip().length() > max) {
             throw ApiErrors.badRequest(label + " ist zu lang (max. " + max + " Zeichen).");
         }

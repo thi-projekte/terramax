@@ -4,13 +4,16 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 import de.thi.terramax.TestData;
 import de.thi.terramax.ai.RecommendationJudge;
 import de.thi.terramax.ai.RecommendationJudge.Judgement;
 import de.thi.terramax.common.ClockProducer;
+import de.thi.terramax.customer.CustomerStatus;
 import de.thi.terramax.recommendation.RecommendationPolicy;
 import de.thi.terramax.security.Roles;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -139,6 +142,25 @@ class WeeklyAlertResourceTest {
 
         given().when().get("/alerts/weekly").then().statusCode(200)
                 .body("alerts.customerId", contains(first.toArray()));
+    }
+
+    @Test
+    @TestSecurity(user = "sales", roles = Roles.SALES_PROFESSIONAL)
+    @OidcSecurity(claims = { @Claim(key = "sub", value = TestData.SALES_SUB),
+            @Claim(key = "dealer_id", value = TestData.DEALER) })
+    void qualifiedLeadsStayLeadsAndLostLeadsGetNoAlert() {
+        long qualified = testData.addLead("Qualifiziert", null, null);
+        testData.addLeadNote(qualified, OffsetDateTime.now(), null, null);
+        testData.setStatus(qualified, CustomerStatus.QUALIFIED);
+        long lost = testData.addLead("Verloren", null, null);
+        testData.addLeadNote(lost, OffsetDateTime.now(), null, null);
+        testData.setStatus(lost, CustomerStatus.LOST);
+
+        given().when().get("/alerts/weekly").then().statusCode(200)
+                .body("alerts.customerId", hasItem((int) qualified))
+                .body("alerts.customerId", not(hasItem((int) lost)))
+                .body("alerts.find { it.customerId == %d }.kind".formatted(qualified), is("new_lead"))
+                .body("alerts.find { it.customerId == %d }.lead".formatted(qualified), is(true));
     }
 
     @Test
