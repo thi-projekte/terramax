@@ -112,6 +112,15 @@ export type Tour = {
   customers: TourStop[]
 }
 
+/** TourSummaryDto (GET /tours) */
+export type TourSummary = {
+  id: number
+  tourDate: string
+  status: TourStatus
+  processInstanceId: string | null
+  customerCount: number
+}
+
 /** ProtocolDto */
 export type Protocol = {
   id: number
@@ -145,7 +154,14 @@ export const getLeads = () => terramaxFetch<Lead[]>('/leads')
 export const getCustomers = () => terramaxFetch<Customer[]>('/customers')
 export const getCustomerProtocols = (customerId: number) =>
   terramaxFetch<Protocol[]>(`/customers/${customerId}/protocols`)
-export const getTours = () => terramaxFetch<Tour[]>('/tours')
+/** GET /tours liefert nur Zusammenfassungen ohne Halte. */
+export const getTourSummaries = () => terramaxFetch<TourSummary[]>('/tours')
+export const getTour = (tourId: number) => terramaxFetch<Tour>(`/tours/${tourId}`)
+/** Alle sichtbaren Touren mit Halten: Liste plus je Tour GET /tours/{id}. */
+export async function getTours(): Promise<Tour[]> {
+  const summaries = await getTourSummaries()
+  return Promise.all(summaries.map((t) => getTour(t.id)))
+}
 export const getTourProtocols = (tourId: number) => terramaxFetch<Protocol[]>(`/tours/${tourId}/protocols`)
 export const getMyDealer = () => terramaxFetch<Dealer>('/dealers/me')
 
@@ -154,7 +170,7 @@ export const getMyDealer = () => terramaxFetch<Dealer>('/dealers/me')
  * (siehe docs/vision/BACKLOG-UI.md). Neueste zuerst.
  */
 export async function getAllProtocols(): Promise<Protocol[]> {
-  const tours = await getTours()
+  const tours = await getTourSummaries()
   const perTour = await Promise.all(tours.map((t) => getTourProtocols(t.id)))
   return perTour.flat().sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
 }
