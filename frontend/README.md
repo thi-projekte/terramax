@@ -142,9 +142,9 @@ URLs als Build-Args übergeben. Sie kommen aus den GitHub-Repository-Variablen
 | `VITE_MAPBOX_TOKEN` | – (Pflicht) |
 | `VITE_KEYCLOAK_URL` | `https://terramax-keycloak.winfprojekt.de` |
 | `VITE_API_URL` | `http://localhost:8080` |
-| `VITE_LOCATION_SERVICE_URL` | `http://localhost:8088` |
+| `VITE_LOCATION_SERVICE_URL` | `https://terramax-service.winfprojekt.de` |
 | `VITE_TERRAMAX_URL` | Wert von `VITE_LOCATION_SERVICE_URL` |
-| `VITE_ENGINE_URL` | `http://localhost:8086/engine-rest` |
+| `VITE_ENGINE_URL` | `https://terramax-engine.winfprojekt.de/engine-rest` |
 
 Betrieb: Service `frontend` im gemeinsamen Stack `terramax` (`docker-compose.yml` im Repo-Root,
 ohne `ports:`, Netzwerk `nginx-proxy-manager`); der Nginx Proxy Manager leitet die Subdomain auf
