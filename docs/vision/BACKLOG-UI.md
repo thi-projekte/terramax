@@ -25,7 +25,7 @@ Die Zeilenangaben beziehen sich auf `TerraMax_Interactive.html`.
 
 | # | Funktion | Ansicht(en) | Prototyp | Was fehlt |
 |---|---|---|---|---|
-| B1 | Lead-Status-Workflow: Qualifiziert, Verloren, Konvertieren zum Kunden | Leads, Cockpit-KPI „Qualifiziert“, Lagebild | `drawerLead` (2300), `API` (1880) | `CustomerStatus` kennt nur `CUSTOMER`/`LEAD`. Es fehlen `QUALIFIED`/`LOST` und ein `PUT`/`PATCH /leads/{id}`. |
+| B1 | Lead-Status-Workflow: Qualifiziert, Verloren, Konvertieren zum Kunden | Leads, Cockpit-KPI „Qualifiziert“, Lagebild | `drawerLead` (2300), `API` (1880) | Umgesetzt (`PUT /leads/{id}/status`, `PUT /leads/{id}` mit Follow-up). Offen: Kennzahlen im Lagebild. |
 | B2 | Lead-Felder Bedarf, Modell, Interesse, Kaufzeitpunkt, Budget, Wettbewerber, Angebot, Follow-up, Zuständig | Leads-Tabelle und -Detail | `viewLeads` (4012) | Felder im Lead-Modell und in `LeadDto` |
 | B3 | Region und H3-Zelle je Lead | Cockpit „Meine Regionen“, Lead-Quellen „Regionale Verteilung“ | `viewCockpit` (3954) | `LeadDto` hat nur Koordinaten. Region bzw. H3-Zelle serverseitig zuordnen. |
 | B4 | Sammel-Endpunkt für Protokolle | Protokolle, Cockpit | `viewProtocols` (4143) | `GET /protocols`. Bisher fragt das Frontend jede Tour einzeln ab (N+1-Aufrufe). |

@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
 import { getCustomers, getLeads, type Customer, type Lead } from '../api/terramaxApi'
 import { useApi } from '../api/useApi'
+import { useShell } from '../shell/shellContext'
 import { ComingSoon, Loading } from '../ui/components'
 import { QUELLE_LABEL, STATUS_LABEL, datum, ort } from '../ui/format'
 import CustomerDrawer from './CustomerDrawer'
+import LeadDetail from './LeadDetail'
+import { leadFollowUpFaellig, leadFollowUpUeberfaellig, offenerLead } from './kennzahlen'
 
 // Leads & Kunden (Prototyp: viewLeads / viewCustomers)
 
@@ -11,6 +14,13 @@ type Tab = 'leads' | 'kunden'
 
 export default function Leads() {
   const [tab, setTab] = useState<Tab>('leads')
+  const { leadFokus } = useShell()
+  // „Lead öffnen“ aus der Glocke landet immer bei den Interessenten (je Klick einmal, beim Rendern angepasst)
+  const [fokusTab, setFokusTab] = useState<number | null>(null)
+  if (leadFokus && leadFokus.key !== fokusTab) {
+    setFokusTab(leadFokus.key)
+    setTab('leads')
+  }
   return (
     <section className="card">
       <div className="tabs" role="tablist">
@@ -31,25 +41,67 @@ function matches(query: string, ...fields: (string | null | undefined)[]): boole
   return !q || fields.some((f) => f?.toLowerCase().includes(q))
 }
 
-type StatusFilter = 'LEAD' | 'CUSTOMER' | 'ALLE'
+type StatusFilter = 'OFFEN' | 'LEAD' | 'QUALIFIED' | 'FOLLOWUP' | 'LOST' | 'ALLE'
+
+const FILTER: { id: StatusFilter; label: string; title?: string }[] = [
+  { id: 'OFFEN', label: 'Offen', title: 'Lead oder qualifiziert' },
+  { id: 'LEAD', label: 'Neu' },
+  { id: 'QUALIFIED', label: 'Qualifiziert' },
+  { id: 'FOLLOWUP', label: 'Follow-up fällig', title: 'Follow-up in den nächsten 7 Tagen oder überfällig' },
+  { id: 'LOST', label: 'Verloren' },
+  { id: 'ALLE', label: 'Alle' },
+]
+
+function passt(filter: StatusFilter, lead: Lead): boolean {
+  switch (filter) {
+    case 'OFFEN':
+      return offenerLead(lead)
+    case 'FOLLOWUP':
+      return leadFollowUpFaellig(lead)
+    case 'ALLE':
+      return true
+    default:
+      return lead.status === filter
+  }
+}
 
 function LeadTable() {
-  const { data, error, loading } = useApi(getLeads)
+  const { data, error, loading, reload } = useApi(getLeads)
+  const { leadFokus } = useShell()
   const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<StatusFilter>('LEAD')
+  const [status, setStatus] = useState<StatusFilter>('OFFEN')
   const [quelle, setQuelle] = useState('')
+  // Der Lead im Drawer, so wie ihn die letzte Antwort geliefert hat. Bleibt auch, wenn er die Liste verlässt
+  // (zum Kunden gemacht), damit man die Bestätigung sieht.
   const [selected, setSelected] = useState<Lead | null>(null)
+
+  // „Lead öffnen“ aus der Glocke: Detail öffnen und Filter so setzen, dass er in der Liste sichtbar ist. Je Klick
+  // nur einmal (beim Rendern angepasst), sonst holte jedes Neuladen der Liste den Lead wieder nach vorn.
+  const [fokusErledigt, setFokusErledigt] = useState<number | null>(null)
+  if (leadFokus && data && leadFokus.key !== fokusErledigt) {
+    setFokusErledigt(leadFokus.key)
+    const lead = data.find((l) => l.customerId === leadFokus.customerId)
+    if (lead) {
+      setSelected(lead)
+      if (!passt(status, lead)) setStatus('ALLE')
+    }
+  }
 
   const rows = useMemo(
     () =>
       (data ?? []).filter(
         (l) =>
-          (status === 'ALLE' || l.status === status) &&
+          passt(status, l) &&
           (!quelle || l.source === quelle) &&
           matches(query, l.name, l.city, l.postalCode, l.contact?.name, l.note?.eventName, l.note?.comment),
       ),
     [data, query, status, quelle],
   )
+
+  const geaendert = (lead: Lead) => {
+    setSelected(lead)
+    reload()
+  }
 
   return (
     <>
@@ -70,14 +122,15 @@ function LeadTable() {
           style={{ minWidth: 260 }}
         />
         <div className="chips">
-          {(['LEAD', 'CUSTOMER', 'ALLE'] as const).map((s) => (
-            <button key={s} type="button" className={`chip ${status === s ? 'on' : ''}`} onClick={() => setStatus(s)}>
-              {s === 'ALLE' ? 'Alle' : STATUS_LABEL[s]}
-            </button>
-          ))}
-          {['Qualifiziert', 'Follow-up fällig', 'Mit Angebot', 'Verloren'].map((s) => (
-            <button key={s} type="button" className="chip" disabled title="Noch nicht verfügbar (Backlog)">
-              {s}
+          {FILTER.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className={`chip ${status === f.id ? 'on' : ''}`}
+              title={f.title}
+              onClick={() => setStatus(f.id)}
+            >
+              {f.label}
             </button>
           ))}
         </div>
@@ -91,7 +144,7 @@ function LeadTable() {
         </select>
       </div>
       <div className="card-b">
-        <Loading error={error} loading={loading} />
+        <Loading error={error} loading={loading && !data} />
         {data && (
           <div className="tbl-wrap">
             <table className="tbl">
@@ -102,6 +155,7 @@ function LeadTable() {
                   <th>Ansprechpartner</th>
                   <th>Quelle</th>
                   <th>Erfasst</th>
+                  <th>Follow-up</th>
                   <th>Kommentar</th>
                 </tr>
               </thead>
@@ -125,6 +179,15 @@ function LeadTable() {
                       {l.note?.eventName && <div className="xs muted">{l.note.eventName}</div>}
                     </td>
                     <td>{datum(l.note?.createdAt)}</td>
+                    <td>
+                      {offenerLead(l) && l.followUpOn ? (
+                        <span className={`tag ${leadFollowUpUeberfaellig(l) ? 'crit' : leadFollowUpFaellig(l) ? 'warn' : ''}`}>
+                          {datum(l.followUpOn)}
+                        </span>
+                      ) : (
+                        '–'
+                      )}
+                    </td>
                     <td className="small" style={{ maxWidth: 320 }}>
                       {l.note?.comment ?? '–'}
                     </td>
@@ -139,49 +202,11 @@ function LeadTable() {
 
       <CustomerDrawer
         customerId={selected?.customerId ?? null}
-        kind="Interessent"
+        kind={selected?.status === 'CUSTOMER' ? 'Kunde' : 'Interessent'}
         title={selected?.name}
         onClose={() => setSelected(null)}
       >
-        {selected && (
-          <>
-            <div className="row">
-              <span className={`tag ${selected.status}`}>{STATUS_LABEL[selected.status]}</span>
-              {selected.newCustomer && <span className="tag brand">neu angelegt</span>}
-            </div>
-            <dl className="kv">
-              <dt>Adresse</dt>
-              <dd>
-                {selected.street ?? ''} {ort(selected.postalCode, selected.city)}
-              </dd>
-              <dt>Ansprechpartner</dt>
-              <dd>
-                {selected.contact?.name ?? '–'}
-                {selected.contact?.role && ` (${selected.contact.role})`}
-              </dd>
-              <dt>Telefon</dt>
-              <dd>{selected.contact?.phone ?? '–'}</dd>
-              <dt>E-Mail</dt>
-              <dd>{selected.contact?.email ?? '–'}</dd>
-              <dt>Quelle</dt>
-              <dd>
-                {selected.source ? QUELLE_LABEL[selected.source] : '–'}
-                {selected.note?.eventName && ` · ${selected.note.eventName}`}
-              </dd>
-              <dt>Erfasst</dt>
-              <dd>{datum(selected.note?.createdAt)}</dd>
-              <dt>Kommentar</dt>
-              <dd>{selected.note?.comment ?? '–'}</dd>
-            </dl>
-            {selected.note?.transcript && (
-              <div className="stack-s">
-                <div className="cap">Diktat (speech-service)</div>
-                <div className="transcript">{selected.note.transcript}</div>
-              </div>
-            )}
-            <ComingSoon title="Qualifizieren, Verkauf bestätigen, zum Kunden konvertieren, Besuchspriorität" />
-          </>
-        )}
+        {selected && <LeadDetail key={selected.customerId} lead={selected} onChanged={geaendert} />}
       </CustomerDrawer>
     </>
   )

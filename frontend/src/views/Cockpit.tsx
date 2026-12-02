@@ -4,7 +4,7 @@ import { useApi } from '../api/useApi'
 import { useShell } from '../shell/shellContext'
 import { Card, ComingSoon, KpiCard, Section } from '../ui/components'
 import RegionTable from './RegionTable'
-import { faelligeFollowUps, offeneBesuche } from './kennzahlen'
+import { faelligeFollowUps, leadFollowUpFaellig, offeneBesuche } from './kennzahlen'
 
 // Sales-Startseite (Prototyp: viewCockpit)
 export default function Cockpit() {
@@ -15,18 +15,30 @@ export default function Cockpit() {
   const customers = useApi(getCustomers)
 
   const offen = leads.data?.filter((l) => l.status === 'LEAD').length
+  const qualifiziert = leads.data?.filter((l) => l.status === 'QUALIFIED').length
+  const leadFollowUps = leads.data?.filter(leadFollowUpFaellig).length
   const followUps = protocols.data ? faelligeFollowUps(protocols.data) : null
   const besuche = tours.data ? offeneBesuche(tours.data) : null
 
   return (
     <>
       <div className="kpis">
-        <KpiCard label="Offene Interessenten" value={offen ?? '…'} hint="Status Lead" onClick={() => goto('leads')} />
-        <KpiCard label="Qualifiziert" value={null} />
+        <KpiCard
+          label="Offene Interessenten"
+          value={offen ?? '…'}
+          hint={leadFollowUps ? `Status Lead · ${leadFollowUps} Follow-ups fällig` : 'Status Lead'}
+          onClick={() => goto('leads')}
+        />
+        <KpiCard
+          label="Qualifiziert"
+          value={qualifiziert ?? '…'}
+          hint="Leads mit echtem Bedarf"
+          onClick={() => goto('leads')}
+        />
         <KpiCard
           label="Fällige Follow-ups"
           value={followUps ? followUps.faellig : '…'}
-          hint={followUps ? `${followUps.ueberfaellig} überfällig · nächste 7 Tage` : undefined}
+          hint={followUps ? `aus Protokollen · ${followUps.ueberfaellig} überfällig · nächste 7 Tage` : undefined}
           onClick={() => goto('protokolle')}
         />
         <KpiCard

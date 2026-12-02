@@ -53,6 +53,8 @@ export default function AppShell() {
   // „Auf der Karte zeigen“ aus der Glocke (#131); beim Wechsel in eine andere Ansicht vergessen,
   // sonst flöge die Karte beim nächsten Öffnen wieder dorthin
   const [kartenFokus, setKartenFokus] = useState<KartenFokus | null>(null)
+  // „Lead öffnen“ aus der Glocke; wie kartenFokus beim Wechsel in eine andere Ansicht vergessen
+  const [leadFokus, setLeadFokus] = useState<{ customerId: number; key: number } | null>(null)
 
   // Hash immer auf die aktuelle Ansicht setzen
   useEffect(() => {
@@ -66,6 +68,7 @@ export default function AppShell() {
       setMode(nextMode)
       setLastView((prev) => ({ ...prev, [nextMode]: next }))
       setKartenFokus(null)
+      setLeadFokus(null)
       if (window.location.hash !== hashFor(next)) window.history.pushState(null, '', hashFor(next))
       document.querySelector('.viewscroll')?.scrollTo({ top: 0 })
     },
@@ -78,6 +81,18 @@ export default function AppShell() {
       goto(modes.includes('sales') ? 'karte' : 'strategie')
       setKartenFokus({ ...ziel, key: Date.now() })
     },
+    [goto, modes],
+  )
+
+  // Leads gibt es nur für Sales Professionals; ohne die Rolle zeigt die Glocke keinen Knopf
+  const oeffneLead = useMemo(
+    () =>
+      modes.includes('sales')
+        ? (customerId: number) => {
+            goto('leads')
+            setLeadFokus({ customerId, key: Date.now() })
+          }
+        : undefined,
     [goto, modes],
   )
 
@@ -100,8 +115,8 @@ export default function AppShell() {
   }, [modes, mode])
 
   const shell: Shell = useMemo(
-    () => ({ goto, openCapture: () => setCaptureOpen(true), kartenFokus }),
-    [goto, kartenFokus],
+    () => ({ goto, openCapture: () => setCaptureOpen(true), kartenFokus, leadFokus }),
+    [goto, kartenFokus, leadFokus],
   )
 
   const entry = navEntry(view)
@@ -141,7 +156,7 @@ export default function AppShell() {
                 + Aufgabe zuweisen
               </button>
             )}
-            <NotificationBell deliveryDay={deliveryDay} onZeigeAufKarte={zeigeAufKarte} />
+            <NotificationBell deliveryDay={deliveryDay} onZeigeAufKarte={zeigeAufKarte} onOeffneLead={oeffneLead} />
             <SettingsMenu
               deliveryDay={deliveryDay}
               onDeliveryDayChange={(day) => {

@@ -14,6 +14,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -71,6 +73,20 @@ public class Customer extends PanacheEntityBase {
     @Column(name = "city")
     public String city;
 
+    /** Nächster Kontakt mit einem Lead; nur für Leads, beim Wechsel zu Kunde oder Verloren gelöscht. */
+    @Column(name = "follow_up_on")
+    public LocalDate followUpOn;
+
+    @Column(name = "follow_up_note")
+    public String followUpNote;
+
+    /** Nur bei Status {@code LOST}. */
+    @Column(name = "lost_reason")
+    public String lostReason;
+
+    @Column(name = "status_changed_at")
+    public OffsetDateTime statusChangedAt;
+
     /**
      * Bestandskunden eines Händlers, sortiert nach Name. Leads fehlen: Kundenliste, Karte und Tourplanung beziehen sie
      * erst mit #126 ein.
@@ -79,9 +95,9 @@ public class Customer extends PanacheEntityBase {
         return list("dealer.id = ?1 and status = ?2", Sort.by("name").and("id"), dealerId, CustomerStatus.CUSTOMER);
     }
 
-    /** Leads eines Händlers, zuletzt angelegte zuerst. */
+    /** Leads eines Händlers (offen, qualifiziert und verloren), zuletzt angelegte zuerst. */
     public static List<Customer> listLeadsByDealer(String dealerId) {
-        return list("dealer.id = ?1 and status = ?2", Sort.descending("id"), dealerId, CustomerStatus.LEAD);
+        return list("dealer.id = ?1 and status in ?2", Sort.descending("id"), dealerId, CustomerStatus.LEADS);
     }
 
     /** Ein Kunde, aber nur, wenn er zum Händler gehört. */

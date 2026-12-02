@@ -5,7 +5,6 @@ import de.thi.terramax.common.ApiErrors;
 import de.thi.terramax.common.ErrorResponse;
 import de.thi.terramax.common.TerraMaxApplication;
 import de.thi.terramax.customer.Customer;
-import de.thi.terramax.customer.CustomerStatus;
 import de.thi.terramax.dealer.Dealer;
 import de.thi.terramax.recommendation.Placement;
 import de.thi.terramax.recommendation.TourRecommendationsDto.RecommendationConfidence;
@@ -131,7 +130,7 @@ public class WeeklyAlertResource {
     private static AlertDto toDto(WeeklyAlert a, Customer customer) {
         return new AlertDto(a.kind.value() + "-" + a.customerId, a.kind.value(), a.kind.label(), a.customerId,
                 customer == null ? null : customer.name, customer == null ? null : customer.region,
-                customer != null && customer.status == CustomerStatus.LEAD, a.reason, a.basedOnList(),
+                customer != null && customer.status.isOpenLead(), a.reason, a.basedOnList(),
                 a.kind.source(), new RecommendationConfidence(a.confidence.value(), a.score, a.judgeReason),
                 customer == null ? null : customer.latitude, customer == null ? null : customer.longitude,
                 customer == null ? null : customer.crmUrl);

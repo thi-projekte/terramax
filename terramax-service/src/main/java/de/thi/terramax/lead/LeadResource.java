@@ -14,10 +14,13 @@ import jakarta.transaction.Transactional;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,9 +36,10 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.logging.Logger;
 
 /**
- * Schnellerfassung von Leads (#134), z. B. per Visitenkarte auf einer Messe. Ein Lead ist ein Kunde mit Status
- * {@code LEAD}; Kundenliste, Karte und Tourplanung zeigen ihn vorerst nicht (#126). Kontaktdaten und Kommentare werden
- * nicht geloggt.
+ * Schnellerfassung von Leads (#134), z. B. per Visitenkarte auf einer Messe, und ihre Bearbeitung (Backlog B1). Ein
+ * Lead ist ein Kunde mit Status {@code LEAD}, {@code QUALIFIED} oder {@code LOST}; Kundenliste, Karte und Tourplanung
+ * zeigen ihn erst, wenn er zum Kunden ({@code CUSTOMER}) gemacht wurde (#126). Kontaktdaten und Kommentare werden nicht
+ * geloggt.
  */
 @Path("/leads")
 @RolesAllowed({ Roles.SALES_PROFESSIONAL, Roles.DEALER_PRINCIPAL })
@@ -137,6 +141,119 @@ public class LeadResource {
 
         LOG.infof("Lead für Kunde %d erfasst (neuer Kunde: %s)", customer.id, newCustomer);
         return Response.status(Response.Status.CREATED).entity(LeadDto.of(customer, newCustomer, note)).build();
+    }
+
+    @PUT
+    @Path("/{id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Transactional
+    @Operation(summary = "Lead bearbeiten", description = "Ersetzt Name, Adresse, Koordinaten, Follow-up und (falls "
+            + "angegeben) den Ansprechpartner der neuesten Erfassung. Leere Felder werden gelöscht. Der Status bleibt.")
+    @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = UpdateLeadRequest.class), examples = @ExampleObject(name = "Follow-up", value = """
+            {"name": "Hof Maier GbR", "street": "Hauptstraße 1", "postalCode": "4600", "city": "Wels",
+             "latitude": 48.16, "longitude": 14.03,
+             "contact": {"name": "Josef Maier", "role": "Betriebsleiter", "phone": "+43 664 1234567",
+                         "email": "maier@example.at"},
+             "followUpOn": "2026-12-10", "followUpNote": "Angebot 8R 410 besprechen"}""")))
+    @APIResponse(responseCode = "200", description = "Geändert", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = LeadDto.class)))
+    @APIResponse(responseCode = "400", description = "Ungültige Angaben", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorResponse.class)))
+    @APIResponse(responseCode = "404", description = "Kein Lead des eigenen Händlers", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorResponse.class)))
+    @APIResponse(responseCode = "409", description = "Schon Kunde, oder Ansprechpartner bei einem Lead ohne Erfassung", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorResponse.class)))
+    public LeadDto update(@PathParam("id") long id, UpdateLeadRequest request) {
+        Customer customer = findLead(id);
+        if (request == null) {
+            throw ApiErrors.badRequest("Die Angaben fehlen.");
+        }
+        request.validate();
+        LeadNote note = latestNote(customer);
+
+        customer.name = request.name().strip();
+        customer.street = CreateLeadRequest.blankToNull(request.street());
+        customer.postalCode = CreateLeadRequest.blankToNull(request.postalCode());
+        customer.city = CreateLeadRequest.blankToNull(request.city());
+        customer.latitude = request.latitude();
+        customer.longitude = request.longitude();
+        customer.followUpOn = request.followUpOn();
+        customer.followUpNote = CreateLeadRequest.blankToNull(request.followUpNote());
+
+        UpdateLeadRequest.Contact data = request.contact();
+        if (data != null) {
+            if (note == null) {
+                throw ApiErrors.conflict("Der Lead hat keine Erfassung, an die der Ansprechpartner gehört.");
+            }
+            CustomerContact contact = note.contact;
+            if (contact == null) {
+                contact = new CustomerContact();
+                contact.customer = customer;
+                note.contact = contact;
+            }
+            contact.name = data.name().strip();
+            contact.role = CreateLeadRequest.blankToNull(data.role());
+            contact.phone = CreateLeadRequest.blankToNull(data.phone());
+            contact.email = CreateLeadRequest.blankToNull(data.email());
+            contact.persist();
+        }
+
+        LOG.infof("Lead %d bearbeitet", customer.id);
+        return LeadDto.of(customer, false, note);
+    }
+
+    @PUT
+    @Path("/{id}/status")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Transactional
+    @Operation(summary = "Status eines Leads ändern", description = "LEAD und QUALIFIED können zu jedem anderen Status "
+            + "wechseln, LOST nur zurück zu LEAD oder QUALIFIED. CUSTOMER macht den Lead zum Kunden: Er erscheint "
+            + "dann in Kundenliste, Karte und Tourplanung und lässt sich hier nicht mehr ändern. Bei LOST und "
+            + "CUSTOMER wird das Follow-up gelöscht. Derselbe Status noch einmal ändert nichts außer dem Grund.")
+    @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = LeadStatusRequest.class), examples = {
+            @ExampleObject(name = "Qualifizieren", value = "{\"status\": \"QUALIFIED\"}"),
+            @ExampleObject(name = "Verloren", value = "{\"status\": \"LOST\", \"lostReason\": \"Kauft beim Mitbewerber\"}"),
+            @ExampleObject(name = "Zum Kunden", value = "{\"status\": \"CUSTOMER\"}") }))
+    @APIResponse(responseCode = "200", description = "Geändert", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = LeadDto.class)))
+    @APIResponse(responseCode = "400", description = "Status fehlt oder Grund ohne LOST", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorResponse.class)))
+    @APIResponse(responseCode = "404", description = "Kein Lead des eigenen Händlers", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorResponse.class)))
+    @APIResponse(responseCode = "409", description = "Wechsel nicht erlaubt, z. B. schon Kunde oder von LOST direkt zu CUSTOMER", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorResponse.class)))
+    public LeadDto changeStatus(@PathParam("id") long id, LeadStatusRequest request) {
+        Customer customer = findLead(id);
+        if (request == null) {
+            throw ApiErrors.badRequest("Die Angaben fehlen.");
+        }
+        request.validate();
+        CustomerStatus next = request.status();
+
+        if (next != customer.status) {
+            if (!customer.status.canChangeTo(next)) {
+                throw ApiErrors.conflict("Ein Lead mit Status " + customer.status + " kann nicht zu " + next
+                        + " wechseln. Verlorene Leads zuerst wieder öffnen.");
+            }
+            customer.status = next;
+            customer.statusChangedAt = OffsetDateTime.now();
+        }
+        customer.lostReason = next == CustomerStatus.LOST ? CreateLeadRequest.blankToNull(request.lostReason())
+                : null;
+        if (!next.isOpenLead()) {
+            customer.followUpOn = null;
+            customer.followUpNote = null;
+        }
+
+        LOG.infof("Lead %d hat jetzt Status %s", customer.id, next);
+        return LeadDto.of(customer, false, latestNote(customer));
+    }
+
+    /** Lead des eigenen Händlers; 404 für fremde und unbekannte, 409 für Bestandskunden. */
+    private Customer findLead(long id) {
+        Customer customer = Customer.findForDealer(id, user.requireDealerId())
+                .orElseThrow(() -> ApiErrors.notFound("Unbekannter Lead: " + id));
+        if (customer.status == CustomerStatus.CUSTOMER) {
+            throw ApiErrors.conflict("Der Kunde ist kein Lead (mehr). Kunden werden in der Kundenliste bearbeitet.");
+        }
+        return customer;
+    }
+
+    private static LeadNote latestNote(Customer customer) {
+        List<LeadNote> notes = LeadNote.listForCustomers(List.of(customer.id));
+        return notes.isEmpty() ? null : notes.get(0);
     }
 
     /** Ergänzt beim bestehenden Kunden nur, was noch fehlt; vorhandene Daten bleiben unverändert. */

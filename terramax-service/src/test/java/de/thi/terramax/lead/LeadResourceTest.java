@@ -3,6 +3,7 @@ package de.thi.terramax.lead;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
@@ -116,6 +117,120 @@ class LeadResourceTest {
         testData.addLead("Eigener Lead", null, null);
         given().when().get("/leads").then().statusCode(200).body("name", contains("Eigener Lead"))
                 .body("[0].note", nullValue());
+    }
+
+    private int createFromCard() {
+        return given().contentType("application/json").body(CARD).when().post("/leads").then().statusCode(201)
+                .extract().path("customerId");
+    }
+
+    private static void status(int id, String body, int expected) {
+        given().contentType("application/json").body(body).when().put("/leads/" + id + "/status").then()
+                .statusCode(expected);
+    }
+
+    @Test
+    void updatesDataFollowUpAndContactOfLatestCapture() {
+        int id = createFromCard();
+        given().contentType("application/json").body("""
+                {"name": " Hof Maier KG ", "street": "", "postalCode": "4600", "city": "Wels",
+                 "contact": {"name": "Maria Maier", "phone": "+43 660 1"},
+                 "followUpOn": "2026-12-10", "followUpNote": "Angebot besprechen"}""").when().put("/leads/" + id)
+                .then().statusCode(200).body("name", is("Hof Maier KG")).body("street", nullValue())
+                .body("latitude", nullValue()).body("followUpOn", is("2026-12-10"))
+                .body("followUpNote", is("Angebot besprechen")).body("contact.name", is("Maria Maier"))
+                .body("contact.role", nullValue()).body("contact.phone", is("+43 660 1"))
+                .body("status", is("LEAD"));
+
+        given().when().get("/leads").then().statusCode(200).body("[0].followUpOn", is("2026-12-10"))
+                .body("[0].contact.name", is("Maria Maier"));
+
+        // Ohne contact bleibt der Ansprechpartner, leeres Follow-up wird gelöscht
+        given().contentType("application/json").body("""
+                {"name": "Hof Maier KG"}""").when().put("/leads/" + id).then().statusCode(200)
+                .body("contact.name", is("Maria Maier")).body("followUpOn", nullValue())
+                .body("followUpNote", nullValue());
+    }
+
+    @Test
+    void addsContactWhenCaptureHadNone() {
+        int id = given().contentType("application/json").body("""
+                {"contact": {"company": "Agrar Huber KG"}}""").when().post("/leads").then().statusCode(201)
+                .extract().path("customerId");
+        given().contentType("application/json").body("""
+                {"name": "Agrar Huber KG", "contact": {"name": "Franz Huber"}}""").when().put("/leads/" + id)
+                .then().statusCode(200).body("contact.name", is("Franz Huber"));
+    }
+
+    @Test
+    void invalidUpdatesAreRejected() {
+        int id = createFromCard();
+        given().contentType("application/json").body("{\"name\": \" \"}").when().put("/leads/" + id).then()
+                .statusCode(400).body("error", containsString("Name fehlt"));
+        given().contentType("application/json").body("{\"name\": \"X\", \"contact\": {\"name\": \"\"}}").when()
+                .put("/leads/" + id).then().statusCode(400).body("error", containsString("Ansprechpartners"));
+        given().contentType("application/json").body("{\"name\": \"X\", \"latitude\": 48.1}").when()
+                .put("/leads/" + id).then().statusCode(400);
+        given().contentType("application/json").body("{\"name\": \"X\", \"followUpOn\": \"morgen\"}").when()
+                .put("/leads/" + id).then().statusCode(400);
+        // Lead ohne Erfassung hat keinen Ansprechpartner, an den sich etwas hängen ließe
+        long ohneErfassung = testData.addLead("Ohne Erfassung", null, null);
+        given().contentType("application/json").body("{\"name\": \"X\", \"contact\": {\"name\": \"Y\"}}").when()
+                .put("/leads/" + ohneErfassung).then().statusCode(409);
+    }
+
+    @Test
+    void statusWorkflowQualifyLoseReopenConvert() {
+        int id = createFromCard();
+        given().contentType("application/json").body("{\"name\": \"Hof Maier GbR\", \"followUpOn\": \"2026-12-10\"}")
+                .when().put("/leads/" + id).then().statusCode(200);
+
+        given().contentType("application/json").body("{\"status\": \"QUALIFIED\"}").when()
+                .put("/leads/" + id + "/status").then().statusCode(200).body("status", is("QUALIFIED"))
+                .body("statusChangedAt", notNullValue()).body("followUpOn", is("2026-12-10"))
+                .body("contact.name", is("Josef Maier"));
+
+        given().contentType("application/json").body("{\"status\": \"LOST\", \"lostReason\": \"Kauft woanders\"}")
+                .when().put("/leads/" + id + "/status").then().statusCode(200).body("status", is("LOST"))
+                .body("lostReason", is("Kauft woanders")).body("followUpOn", nullValue());
+        // Verlorene Leads stehen weiter in der Liste
+        given().when().get("/leads").then().statusCode(200).body("status", contains("LOST"));
+
+        // Von LOST nicht direkt zum Kunden
+        status(id, "{\"status\": \"CUSTOMER\"}", 409);
+        given().contentType("application/json").body("{\"status\": \"LEAD\"}").when()
+                .put("/leads/" + id + "/status").then().statusCode(200).body("status", is("LEAD"))
+                .body("lostReason", nullValue());
+
+        given().contentType("application/json").body("{\"status\": \"CUSTOMER\"}").when()
+                .put("/leads/" + id + "/status").then().statusCode(200).body("status", is("CUSTOMER"));
+        // Jetzt Bestandskunde: in der Kundenliste, nicht mehr unter /leads, hier nicht mehr änderbar
+        given().when().get("/leads").then().statusCode(200).body("$", hasSize(0));
+        given().when().get("/customers").then().statusCode(200).body("name", hasItem(
+                "Hof Maier GbR"));
+        status(id, "{\"status\": \"LEAD\"}", 409);
+        given().contentType("application/json").body("{\"name\": \"X\"}").when().put("/leads/" + id).then()
+                .statusCode(409);
+    }
+
+    @Test
+    void invalidStatusRequestsAreRejected() {
+        int id = createFromCard();
+        status(id, "{}", 400);
+        status(id, "{\"status\": \"UNBEKANNT\"}", 400);
+        status(id, "{\"status\": \"QUALIFIED\", \"lostReason\": \"x\"}", 400);
+        // Derselbe Status ändert nichts
+        given().contentType("application/json").body("{\"status\": \"LEAD\"}").when()
+                .put("/leads/" + id + "/status").then().statusCode(200).body("statusChangedAt", nullValue());
+    }
+
+    @Test
+    void existingCustomersAndForeignLeadsCannotBeChanged() {
+        status((int) fixture.huber(), "{\"status\": \"LOST\"}", 409);
+        status((int) fixture.fremd(), "{\"status\": \"LOST\"}", 404);
+        status(999_999, "{\"status\": \"LOST\"}", 404);
+        given().contentType("application/json").body("{\"name\": \"X\"}").when().put("/leads/" + fixture.fremd())
+                .then().statusCode(404);
     }
 
     @Test
