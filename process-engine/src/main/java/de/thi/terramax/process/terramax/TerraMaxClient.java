@@ -35,6 +35,9 @@ public interface TerraMaxClient {
     /** {@code DELETE /tours/{id}/stops/{customerId}}: Kunden aus einer geplanten Tour streichen. */
     void haltEntfernen(long tourId, long kundeId);
 
+    /** {@code POST /tours/{id}/stops}: Kunden oder offenen Lead als letzten Halt an eine geplante Tour anhängen. */
+    void haltHinzufuegen(long tourId, long kundeId);
+
     /** {@code PATCH /tours/{id}} mit {@code customerOrder}: neue Reihenfolge der Halte. */
     void reihenfolgeAendern(long tourId, List<Long> kundenIds);
 
@@ -63,7 +66,7 @@ public interface TerraMaxClient {
 
     /** Ein Halt der Tour; {@code region} und {@code lastVisit} (JJJJ-MM-TT, null wenn nie besucht) für die Anzeige. */
     record Halt(long customerId, String name, int position, String status, String skipReason, Double latitude,
-            Double longitude, String region, String lastVisit) {
+            Double longitude, String region, String lastVisit, String customerStatus, String city) {
     }
 
     /** Antwort von {@code GET /tours/{id}/overview}. */
@@ -72,7 +75,7 @@ public interface TerraMaxClient {
     }
 
     /** Ein Halt in der Tourübersicht. */
-    record Besuch(int position, long kundeId, String name, String ort, String status, String grund,
+    record Besuch(int position, long kundeId, String name, String ort, String kundenStatus, String status, String grund,
             String besuchBegonnenAm, String besuchAbgeschlossenAm, List<Long> protokollIds) {
     }
 }

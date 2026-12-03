@@ -57,7 +57,8 @@ class RestTerraMaxClientTest {
               "customers": [
                 { "customerId": 7, "externalId": "MOCK-007", "name": "Hofgut Aigner", "position": 1,
                   "status": "OFFEN", "skipReason": null, "startedAt": null, "finishedAt": null,
-                  "latitude": 48.1333, "longitude": 13.95, "region": "Hausruckviertel", "lastVisit": "2026-03-12" }
+                  "latitude": 48.1333, "longitude": 13.95, "region": "Hausruckviertel", "lastVisit": "2026-03-12",
+                  "customerStatus": "LEAD", "city": "Vöcklabruck" }
               ]
             }
             """;
@@ -109,6 +110,20 @@ class RestTerraMaxClientTest {
         assertThat(tour.customers().get(0).latitude()).isEqualTo(48.1333);
         assertThat(tour.customers().get(0).region()).isEqualTo("Hausruckviertel");
         assertThat(tour.customers().get(0).lastVisit()).isEqualTo("2026-03-12");
+        assertThat(tour.customers().get(0).customerStatus()).isEqualTo("LEAD");
+        assertThat(tour.customers().get(0).city()).isEqualTo("Vöcklabruck");
+    }
+
+    @Test
+    void addStopSendsCustomerId() {
+        loginWithToken("user-token");
+        server.expect(requestTo("http://tm/tours/1/stops")).andExpect(method(HttpMethod.POST))
+                .andExpect(content().json("{\"customerId\": 42}"))
+                .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        client.haltHinzufuegen(1, 42);
+
+        server.verify();
     }
 
     @Test

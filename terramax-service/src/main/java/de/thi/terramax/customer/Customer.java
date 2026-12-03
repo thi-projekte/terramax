@@ -88,8 +88,9 @@ public class Customer extends PanacheEntityBase {
     public OffsetDateTime statusChangedAt;
 
     /**
-     * Bestandskunden eines Händlers, sortiert nach Name. Leads fehlen: Kundenliste, Karte und Tourplanung beziehen sie
-     * erst mit #126 ein.
+     * Bestandskunden eines Händlers, sortiert nach Name. Leads fehlen: Kundenliste, Karte und der Tourplaner beziehen
+     * sie nicht ein. Offene Leads lassen sich in "Besuchsplan prüfen" von Hand zur Tour hinzufügen (POST
+     * /tours/{id}/stops).
      */
     public static List<Customer> listByDealer(String dealerId) {
         return list("dealer.id = ?1 and status = ?2", Sort.by("name").and("id"), dealerId, CustomerStatus.CUSTOMER);

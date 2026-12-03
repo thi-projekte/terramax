@@ -37,6 +37,7 @@ public class FakeTerraMax implements TerraMaxClient {
 
     private final Map<Long, FakeTour> touren = new LinkedHashMap<>();
     private final Map<Long, String> letzteBesuche = new HashMap<>();
+    private final Map<Long, String> leads = new HashMap<>();
     private final List<String> aufrufe = new ArrayList<>();
     private final AtomicLong naechsteId = new AtomicLong(100);
     private TourPlan plan = planMitKunden(3);
@@ -58,6 +59,7 @@ public class FakeTerraMax implements TerraMaxClient {
     public void reset() {
         touren.clear();
         letzteBesuche.clear();
+        leads.clear();
         aufrufe.clear();
         plan = planMitKunden(3);
         fachlicherFehlerBei = null;
@@ -80,6 +82,11 @@ public class FakeTerraMax implements TerraMaxClient {
     /** Datum des letzten Besuchs, das {@code GET /tours/{id}} für diesen Kunden liefert. */
     public void letzterBesuch(long kundeId, String datum) {
         letzteBesuche.put(kundeId, datum);
+    }
+
+    /** Kunde ist ein Lead mit diesem Status ({@code LEAD}, {@code QUALIFIED} oder {@code LOST}). */
+    public void lead(long kundeId, String status) {
+        leads.put(kundeId, status);
     }
 
     public List<String> aufrufe() {
@@ -110,19 +117,19 @@ public class FakeTerraMax implements TerraMaxClient {
         pruefen("tourAnlegen");
         for (FakeTour tour : touren.values()) {
             if (processInstanceId.equals(tour.processInstanceId)) {
-                return tour.alsTour(letzteBesuche);
+                return tour.alsTour(letzteBesuche, leads);
             }
         }
         FakeTour tour = new FakeTour(naechsteId.getAndIncrement(), tourDatum, processInstanceId);
         kundenIds.forEach(id -> tour.halte.add(new FakeHalt(id)));
         touren.put(tour.id, tour);
-        return tour.alsTour(letzteBesuche);
+        return tour.alsTour(letzteBesuche, leads);
     }
 
     @Override
     public Tour tour(long tourId) {
         pruefen("tour");
-        return tour404(tourId).alsTour(letzteBesuche);
+        return tour404(tourId).alsTour(letzteBesuche, leads);
     }
 
     @Override
@@ -133,7 +140,8 @@ public class FakeTerraMax implements TerraMaxClient {
         int position = 1;
         for (FakeHalt halt : tour.halte) {
             besuche.add(new Besuch(position++, halt.kundeId, "Betrieb " + halt.kundeId, "Ort " + halt.kundeId,
-                    halt.status, halt.grund, halt.begonnenAm, halt.abgeschlossenAm, List.of()));
+                    leads.getOrDefault(halt.kundeId, "CUSTOMER"), halt.status, halt.grund, halt.begonnenAm,
+                    halt.abgeschlossenAm, List.of()));
         }
         return new Touruebersicht(tour.id, tour.datum, tour.status, tour.abbruchGrund, besuche, anzahl(tour,
                 "DOKUMENTIERT"), anzahl(tour, "UEBERSPRUNGEN"), anzahl(tour, "OFFEN"));
@@ -148,6 +156,19 @@ public class FakeTerraMax implements TerraMaxClient {
             throw konflikt("Halt kann nicht mehr gestrichen werden");
         }
         tour.halte.remove(halt);
+    }
+
+    @Override
+    public void haltHinzufuegen(long tourId, long kundeId) {
+        pruefen("haltHinzufuegen:" + kundeId);
+        FakeTour tour = tour404(tourId);
+        if (tour.kundenIds().contains(kundeId)) {
+            return;
+        }
+        if (!"planned".equals(tour.status) || "LOST".equals(leads.get(kundeId))) {
+            throw konflikt("Halt kann nicht hinzugefügt werden");
+        }
+        tour.halte.add(new FakeHalt(kundeId));
     }
 
     @Override
@@ -293,12 +314,13 @@ public class FakeTerraMax implements TerraMaxClient {
             return halte.stream().map(h -> h.status).toList();
         }
 
-        Tour alsTour(Map<Long, String> letzteBesuche) {
+        Tour alsTour(Map<Long, String> letzteBesuche, Map<Long, String> leads) {
             List<Halt> customers = new ArrayList<>();
             int position = 1;
             for (FakeHalt halt : halte) {
                 customers.add(new Halt(halt.kundeId, "Betrieb " + halt.kundeId, position++, halt.status, halt.grund,
-                        48.0 + halt.kundeId / 10.0, 14.0, "Ort " + halt.kundeId, letzteBesuche.get(halt.kundeId)));
+                        48.0 + halt.kundeId / 10.0, 14.0, "Ort " + halt.kundeId, letzteBesuche.get(halt.kundeId),
+                        leads.getOrDefault(halt.kundeId, "CUSTOMER"), "Stadt " + halt.kundeId));
             }
             return new Tour(id, datum, status, customers);
         }

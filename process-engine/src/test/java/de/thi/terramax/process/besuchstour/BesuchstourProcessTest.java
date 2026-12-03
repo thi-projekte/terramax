@@ -138,6 +138,37 @@ class BesuchstourProcessTest {
     }
 
     @Test
+    void leadAddedInReviewBecomesStop() {
+        terraMax.lead(42, "QUALIFIED");
+        ProcessInstance tour = startTour(2);
+
+        // Lead 42 zwischen Kunde 1 und 2 einfügen
+        taskService.complete(currentTask(tour).getId(), Map.of("planBestaetigt", true, "besuchsplan",
+                List.of(Map.of("kundeId", "1"), Map.of("kundeId", "42"), Map.of("kundeId", "2"))));
+
+        assertThat(terraMax.aufrufe()).contains("haltHinzufuegen:42", "reihenfolgeAendern");
+        assertThat(terraMax.einzigeTour().kundenIds()).containsExactly(1L, 42L, 2L);
+        assertThat(runtimeService.getVariable(tour.getId(), "anzahlHalte")).isEqualTo(3);
+
+        taskService.complete(currentTask(tour).getId(),
+                Map.of("besuchUeberspringen", true, "ueberspringenGrund", "Kein Bedarf"));
+        assertThat(kunde(currentTask(tour))).containsEntry("kundeId", "42").containsEntry("lead", "QUALIFIED")
+                .containsEntry("ort", "Ort 42");
+    }
+
+    @Test
+    void leadAppendedAtEndNeedsNoReorder() {
+        terraMax.lead(42, "LEAD");
+        ProcessInstance tour = startTour(2);
+
+        taskService.complete(currentTask(tour).getId(), Map.of("planBestaetigt", true, "besuchsplan",
+                List.of(Map.of("kundeId", "1"), Map.of("kundeId", "2"), Map.of("kundeId", "42"))));
+
+        assertThat(terraMax.einzigeTour().kundenIds()).containsExactly(1L, 2L, 42L);
+        assertThat(terraMax.aufrufe()).contains("haltHinzufuegen:42").doesNotContain("reihenfolgeAendern");
+    }
+
+    @Test
     void reviewWithFewerThanTwoCustomersShowsTaskAgain() {
         ProcessInstance tour = startTour(3);
 

@@ -223,7 +223,8 @@ Schema nichts.
 - `V5__lead_capture.sql`: `customer.status` (`CUSTOMER`/`LEAD`, Standard
   `CUSTOMER`), `customer.source` (`MESSE`, `BESUCH`, `MANUELL`), Adresse
   (`street`, `postal_code`, `city`), Tabellen `customer_contact` und `lead_note`.
-  Kundenliste, Karte und Tourplanung nehmen nur `CUSTOMER`; Leads einbeziehen ist #126.
+  Kundenliste, Karte und Tourplaner nehmen nur `CUSTOMER`; offene Leads lassen sich über
+  `POST /tours/{id}/stops` von Hand zu einer geplanten Tour hinzufügen.
 - `V6__crm_history.sql`: synthetisches CRM (#128), `crm_status` (Funnel-Stufe,
   Kaufinteresse, höchstens ein Eintrag je Kunde) und `crm_activity`
   (Kontakthistorie: `KONTAKT`, `ANGEBOT`, `DEMO`), jeweils mit `synthetic`.

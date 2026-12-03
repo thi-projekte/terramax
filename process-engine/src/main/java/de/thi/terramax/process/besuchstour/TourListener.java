@@ -44,9 +44,9 @@ public class TourListener {
     }
 
     /**
-     * {@code end} an "Besuchsplan prüfen": übernimmt die Änderungen des Sales Professional (gestrichene Kunden,
-     * Reihenfolge) nach TerraMax und setzt {@code kundenIds} und {@code anzahlHalte} neu. Verwirft er die Tour, ändert
-     * sich nichts (der Status folgt am Ende "Tour verworfen").
+     * {@code end} an "Besuchsplan prüfen": übernimmt die Änderungen des Sales Professional (hinzugefügte Leads,
+     * gestrichene Kunden, Reihenfolge) nach TerraMax und setzt {@code kundenIds} und {@code anzahlHalte} neu. Verwirft
+     * er die Tour, ändert sich nichts (der Status folgt am Ende "Tour verworfen").
      */
     @Bean
     ExecutionListener besuchsplanUebernehmen(TerraMaxClient terraMax) {
@@ -58,12 +58,17 @@ public class TourListener {
             List<Long> bisher = terraMax.tour(tourId).kundenIds();
             List<Long> gewuenscht = gewuenschteReihenfolge(execution, bisher);
 
+            for (Long kundeId : gewuenscht) {
+                if (!bisher.contains(kundeId)) {
+                    terraMax.haltHinzufuegen(tourId, kundeId);
+                }
+            }
             for (Long kundeId : bisher) {
                 if (!gewuenscht.contains(kundeId)) {
                     terraMax.haltEntfernen(tourId, kundeId);
                 }
             }
-            if (!gewuenscht.isEmpty() && !gewuenscht.equals(bleibende(bisher, gewuenscht))) {
+            if (!gewuenscht.isEmpty() && !gewuenscht.equals(nachAenderung(bisher, gewuenscht))) {
                 terraMax.reihenfolgeAendern(tourId, gewuenscht);
             }
             BesuchstourVariablen.halteSetzen(execution, terraMax.tour(tourId).kundenIds());
@@ -123,8 +128,8 @@ public class TourListener {
     }
 
     /**
-     * Reihenfolge aus dem vom Frontend zurückgeschickten {@code besuchsplan}. Nur Kunden, die in TerraMax auf der Tour
-     * stehen; fehlt der Plan, bleibt alles wie es ist.
+     * Reihenfolge aus dem vom Frontend zurückgeschickten {@code besuchsplan}, jede Kunden-ID einmal. IDs, die noch
+     * nicht auf der Tour stehen, sind im Plan hinzugefügte Leads; fehlt der Plan, bleibt alles wie es ist.
      */
     static List<Long> gewuenschteReihenfolge(DelegateExecution execution, List<Long> bisher) {
         if (!(execution.getVariable(BESUCHSPLAN) instanceof List<?> eintraege)) {
@@ -135,7 +140,7 @@ public class TourListener {
         for (Object eintrag : eintraege) {
             if (eintrag instanceof Map<?, ?> kunde) {
                 Long kundeId = BesuchstourVariablen.alsLong(kunde.get("kundeId"), "besuchsplan[].kundeId");
-                if (kundeId != null && bisher.contains(kundeId) && gesehen.add(kundeId)) {
+                if (kundeId != null && gesehen.add(kundeId)) {
                     reihenfolge.add(kundeId);
                 }
             }
@@ -143,7 +148,10 @@ public class TourListener {
         return reihenfolge;
     }
 
-    private static List<Long> bleibende(List<Long> bisher, List<Long> gewuenscht) {
-        return bisher.stream().filter(gewuenscht::contains).toList();
+    /** Reihenfolge in TerraMax nach Streichen und Anhängen, ohne PATCH: bleibende Halte, dann die neuen am Ende. */
+    private static List<Long> nachAenderung(List<Long> bisher, List<Long> gewuenscht) {
+        List<Long> ergebnis = new ArrayList<>(bisher.stream().filter(gewuenscht::contains).toList());
+        gewuenscht.stream().filter(id -> !bisher.contains(id)).forEach(ergebnis::add);
+        return ergebnis;
     }
 }
