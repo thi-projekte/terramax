@@ -3,6 +3,7 @@ package de.thi.terramax.recommendation;
 import de.thi.terramax.common.ErrorResponse;
 import de.thi.terramax.common.TerraMaxApplication;
 import de.thi.terramax.customer.Customer;
+import de.thi.terramax.customer.CustomerStatus;
 import de.thi.terramax.recommendation.TourRecommendationsDto.Recommendation;
 import de.thi.terramax.recommendation.TourRecommendationsDto.RecommendationConfidence;
 import de.thi.terramax.security.Roles;
@@ -79,7 +80,10 @@ public class TourRecommendationResource {
     public TourRecommendationsDto get(
             @Parameter(description = "ID der Tour", example = "1") @PathParam("tourId") long tourId) {
         Tour tour = access.visibleTour(tourId);
-        Set<Long> stops = tour.stops.stream().map(s -> s.customer.id).collect(Collectors.toSet());
+        // Manuell hinzugefügte Leads stehen in keinem Plan, sie sollen die Begründungen der übrigen Halte nicht
+        // ausblenden
+        Set<Long> stops = tour.stops.stream().filter(s -> s.customer.status == CustomerStatus.CUSTOMER)
+                .map(s -> s.customer.id).collect(Collectors.toSet());
         if (stops.isEmpty()) {
             return TourRecommendationsDto.empty(tour.id);
         }

@@ -10,8 +10,8 @@ import java.util.Set;
  * <li>{@link #QUALIFIED}: Lead mit echtem Bedarf, wird weiter verfolgt</li>
  * <li>{@link #LOST}: Lead ohne Aussicht; bekommt keine Hinweise mehr, lässt sich wieder öffnen</li>
  * </ul>
- * Leads (alle außer {@code CUSTOMER}) stehen nur unter {@code /leads}, Kundenliste, Karte und Tourplanung zeigen sie
- * vorerst nicht (#126).
+ * Leads (alle außer {@code CUSTOMER}) stehen nur unter {@code /leads}, Kundenliste, Karte und der Tourplaner zeigen sie
+ * nicht; offene Leads lassen sich aber von Hand zu einer geplanten Tour hinzufügen.
  */
 public enum CustomerStatus {
 

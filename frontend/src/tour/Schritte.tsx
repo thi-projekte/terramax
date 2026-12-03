@@ -5,6 +5,7 @@ import { toProtokoll } from '../speech/tourProtocol'
 import { transcribe } from '../speech/transcribe'
 import { MAX_RECORDING_SECONDS, useVoiceRecorder } from '../speech/useVoiceRecorder'
 import type { Kunde, Protokoll, Touruebersicht } from './engineApi'
+import { LeadHinzufuegen, LeadTag } from './LeadHinzufuegen'
 import { PlanAlternativen, PlanBegruendung } from './PlanEmpfehlungen'
 import { empfehlungFuer, usePlanEmpfehlungen } from './usePlanEmpfehlungen'
 
@@ -29,7 +30,7 @@ function KundeInfo({ kunde }: Readonly<{ kunde: Kunde }>) {
     <dl className="tour-kunde">
       <dt>Kunde</dt>
       <dd>
-        <strong>{kunde.name}</strong> ({kunde.kundeId})
+        <strong>{kunde.name}</strong> ({kunde.kundeId}) <LeadTag lead={kunde.lead} />
       </dd>
       <dt>Ort</dt>
       <dd>{kunde.ort}</dd>
@@ -105,10 +106,13 @@ export function BesuchsplanPruefen({
       {bewertet ? (
         <p>
           Vorschläge für die Tour, sortiert nach Luftlinie. Ein zweites KI-Modell hat jede Empfehlung unabhängig geprüft,
-          schwach bewertete sind aussortiert. Du kannst Kunden entfernen oder umsortieren.
+          schwach bewertete sind aussortiert. Du kannst Kunden entfernen, umsortieren oder Leads hinzufügen.
         </p>
       ) : (
-        <p>Kunden mit dem am längsten zurückliegenden Besuch, sortiert nach Luftlinie. Du kannst Kunden entfernen oder umsortieren.</p>
+        <p>
+          Kunden mit dem am längsten zurückliegenden Besuch, sortiert nach Luftlinie. Du kannst Kunden entfernen,
+          umsortieren oder Leads hinzufügen.
+        </p>
       )}
       {empfehlungen.status === 'fehler' && (
         <p className="empfehlung-ausgeblendet">Begründung und Konfidenz konnten nicht geladen werden: {empfehlungen.meldung}</p>
@@ -117,7 +121,10 @@ export function BesuchsplanPruefen({
         {plan.map((kunde, index) => (
           <li key={kunde.kundeId}>
             <span className="tour-plan-name">
-              <strong>{kunde.name}</strong> · {kunde.ort}
+              <span>
+                <strong>{kunde.name}</strong>
+                {kunde.ort && <> · {kunde.ort}</>} <LeadTag lead={kunde.lead} />
+              </span>
               <small>letzter Besuch: {datum(kunde.letzterBesuch)}</small>
             </span>
             <span className="tour-plan-buttons">
@@ -145,6 +152,11 @@ export function BesuchsplanPruefen({
           </li>
         ))}
       </ol>
+      <LeadHinzufuegen
+        imPlan={new Set(plan.map((k) => k.kundeId))}
+        busy={busy}
+        onHinzufuegen={(kunde) => setPlan([...plan, kunde])}
+      />
       {zuWenig && <p className="tour-hint">Eine Tour braucht mindestens zwei Kunden.</p>}
       {empfehlungen.status === 'da' && <PlanAlternativen daten={empfehlungen.daten} />}
       <div className="tour-actions">
@@ -442,7 +454,10 @@ export function TourAbschliessen({
         {uebersicht.besuche.map((besuch) => (
           <li key={besuch.kundeId}>
             <span className="tour-plan-name">
-              <strong>{besuch.name}</strong> · {besuch.ort}
+              <span>
+                <strong>{besuch.name}</strong>
+                {besuch.ort && <> · {besuch.ort}</>} <LeadTag lead={besuch.lead} />
+              </span>
               {besuch.grund && <small>Grund: {besuch.grund}</small>}
               {besuch.protokollIds.length > 0 && <small>Protokoll gespeichert</small>}
             </span>

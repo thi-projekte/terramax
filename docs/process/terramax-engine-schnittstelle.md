@@ -74,7 +74,7 @@ Kunden-Endpunkte.
 | --- | --- | --- | --- |
 | **Besuchsplan erzeugen** (`besuchsplanErzeugen`) | `GET /tours/plan` beim tour-service, Plan als `besuchsplan`, `besuchsergebnisse = []` | 1. `GET /tours/plan?date={tourDatum}` (Format unverändert).<br>2. `POST /tours` mit `{"tourDate", "customerIds": [visits[].customer.id], "processInstanceId": execution.getProcessInstanceId()}` | `tourId`. Optional `kundenIds` (nur IDs) für die Multi-Instance-Schleife, siehe unten |
 | Gateway **Mindestens zwei Kunden?** | Größe von `besuchsplan` | `GET /tours/{tourId}/status` → `anzahlHalte >= 2` | – |
-| **Besuchsplan prüfen** (User Task) | `besuchsplan` umsortieren oder kürzen | Reihenfolge: `PATCH /tours/{tourId}` `{"customerOrder": [...]}`. Kunde streichen: `DELETE /tours/{tourId}/stops/{kundeId}` (nur bei geplanter Tour und offenem Halt) | Flag `planBestaetigt` |
+| **Besuchsplan prüfen** (User Task) | `besuchsplan` umsortieren, kürzen oder um offene Leads ergänzen | Lead hinzufügen: `POST /tours/{tourId}/stops` `{"customerId": ...}` (nur bei geplanter Tour, nicht für verlorene Leads). Kunde streichen: `DELETE /tours/{tourId}/stops/{kundeId}` (nur bei geplanter Tour und offenem Halt). Reihenfolge: `PATCH /tours/{tourId}` `{"customerOrder": [...]}` | Flag `planBestaetigt` |
 | Gateway **Noch mindestens zwei Kunden?** | Größe von `besuchsplan` | `GET /tours/{tourId}/status` → `anzahlHalte >= 2` | – |
 | **Tour verworfen** (Ende) | – | `PATCH /tours/{tourId}` `{"status": "discarded"}` | – |
 | **Besuch vorbereiten** (User Task, je Kunde) | Element `kunde` aus `besuchsplan` | Daten lesen: `GET /tours/{tourId}` (Halt), `GET /customers/{kundeId}/protocols` (frühere Besuche) | `kundeId`, Flag `besuchUeberspringen` |

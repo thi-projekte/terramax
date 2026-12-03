@@ -43,8 +43,9 @@ erDiagram
   score, judge reason, confidence and placement (shown, "Mehr anzeigen", hidden).
 - Leads (#134) are customers with `status = 'LEAD'` (migration `V5__lead_capture.sql`).
   `customer` also gets `source` (`MESSE`, `BESUCH`, `MANUELL`) and an address
-  (`street`, `postal_code`, `city`). The customer list, the map and tour planning only
-  use `status = 'CUSTOMER'` for now; bringing leads in is part of #126.
+  (`street`, `postal_code`, `city`). The customer list, the map and the tour planner only
+  use `status = 'CUSTOMER'`; open leads (`LEAD`, `QUALIFIED`) can be added to a planned tour by hand
+  (`POST /tours/{id}/stops`), as a regular `tour_customer` row.
 - Lead workflow (`V9__lead_workflow.sql`): `status` also allows `QUALIFIED` and `LOST`.
   `customer` gets `follow_up_on`, `follow_up_note`, `lost_reason` and `status_changed_at`,
   which only matter while the customer is a lead. Converting a lead sets `status = 'CUSTOMER'`.

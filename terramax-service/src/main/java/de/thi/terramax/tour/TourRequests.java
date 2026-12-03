@@ -55,4 +55,8 @@ public final class TourRequests {
             @Schema(required = true, description = "Grund fürs Überspringen (ueberspringenGrund), höchstens 1000 Zeichen", example = "Betrieb nicht erreichbar") String reason,
             @Schema(description = "Zeitpunkt, ohne Angabe die aktuelle Zeit", example = "2026-11-24T10:30:00+01:00") OffsetDateTime at) {
     }
+
+    @Schema(name = "AddStopRequest", description = "Kunde oder offener Lead, der als letzter Halt angehängt wird")
+    public record AddStop(@Schema(required = true, example = "42") Long customerId) {
+    }
 }

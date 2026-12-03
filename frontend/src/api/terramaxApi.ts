@@ -102,6 +102,9 @@ export type TourStop = {
   longitude: number | null
   region: string | null
   lastVisit: string | null
+  /** CUSTOMER, bei von Hand eingeplanten Leads LEAD oder QUALIFIED */
+  customerStatus: CustomerStatus
+  city: string | null
 }
 
 /** TourDto */

@@ -27,7 +27,8 @@ public record TourOverviewDto(@Schema(example = "1") long tourId,
     @Schema(name = "TouruebersichtBesuch", description = "Ein Halt in der Tourübersicht")
     public record Besuch(@Schema(example = "1") int position, @Schema(example = "1") long kundeId,
             @Schema(example = "MOCK-001") String externalId, @Schema(example = "Testbetrieb 01 (fiktiv)") String name,
-            @Schema(description = "Region des Kunden", example = "Marchfeld") String ort,
+            @Schema(description = "Region des Kunden, sonst der Ort der Anschrift (Leads)", example = "Marchfeld") String ort,
+            @Schema(description = "CUSTOMER für Bestandskunden, LEAD oder QUALIFIED für Leads", example = "CUSTOMER") String kundenStatus,
             @Schema(enumeration = {
                     "OFFEN", "DOKUMENTIERT", "UEBERSPRUNGEN" }, example = "DOKUMENTIERT") String status,
             @Schema(description = "Grund fürs Überspringen, nur bei UEBERSPRUNGEN", example = "Betrieb nicht erreichbar") String grund,
@@ -42,7 +43,8 @@ public record TourOverviewDto(@Schema(example = "1") long tourId,
     public static TourOverviewDto from(Tour tour, Map<Long, List<Long>> protocolIds) {
         List<Besuch> besuche = tour.stops.stream()
                 .map(s -> new Besuch(s.position, s.customer.id, s.customer.externalId, s.customer.name,
-                        s.customer.region, s.status.name(), s.skipReason, s.startedAt, s.finishedAt,
+                        s.customer.region != null ? s.customer.region : s.customer.city,
+                        s.customer.status.name(), s.status.name(), s.skipReason, s.startedAt, s.finishedAt,
                         protocolIds.getOrDefault(s.customer.id, List.of())))
                 .toList();
         return new TourOverviewDto(tour.id, tour.processInstanceId, tour.tourDate, tour.status.getDbValue(),

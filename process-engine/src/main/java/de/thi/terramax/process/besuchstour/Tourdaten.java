@@ -58,6 +58,7 @@ public class Tourdaten {
             eintrag.put("kundeId", String.valueOf(besuch.kundeId()));
             eintrag.put("name", besuch.name());
             eintrag.put("ort", besuch.ort());
+            eintrag.put("lead", lead(besuch.kundenStatus()));
             eintrag.put("status", besuch.status());
             eintrag.put("grund", besuch.grund());
             eintrag.put("protokollIds", besuch.protokollIds() == null ? List.of() : besuch.protokollIds());
@@ -80,13 +81,19 @@ public class Tourdaten {
         kunde.put("position", halt.position());
         kunde.put("kundeId", String.valueOf(halt.customerId()));
         kunde.put("name", halt.name());
-        kunde.put("ort", halt.region());
+        kunde.put("ort", halt.region() != null ? halt.region() : halt.city());
         kunde.put("latitude", halt.latitude());
         kunde.put("longitude", halt.longitude());
         kunde.put("letzterBesuch", halt.lastVisit());
         kunde.put("entfernungKm", entfernungKm(vorheriger, halt));
         kunde.put("status", halt.status());
+        kunde.put("lead", lead(halt.customerStatus()));
         return kunde;
+    }
+
+    /** {@code LEAD} oder {@code QUALIFIED} bei Leads, sonst {@code null} (Bestandskunde oder Status unbekannt). */
+    static String lead(String kundenStatus) {
+        return kundenStatus == null || "CUSTOMER".equals(kundenStatus) ? null : kundenStatus;
     }
 
     /** Luftlinie zum vorherigen Halt in km (eine Nachkommastelle), {@code null} beim ersten Halt. */

@@ -66,7 +66,7 @@ Schritt einmal asynchron läuft.
 | Element im Modell | Bean / Klasse | Was passiert |
 |---|---|---|
 | Service Task „Besuchsplan erzeugen“ | `besuchsplanErzeugen` | `GET /tours/plan`, bei mind. zwei Kunden `POST /tours` (idempotent über die Prozessinstanz); setzt `tourId`, `kundenIds`, `anzahlHalte` |
-| User Task „Besuchsplan prüfen“ | Listener `besuchsplanLaden` (start), `besuchsplanUebernehmen` (end) | lädt den Plan (ein Aufruf `GET /tours/{id}`, inkl. Region und letztem Besuch); überträgt gestrichene Kunden und neue Reihenfolge nach TerraMax |
+| User Task „Besuchsplan prüfen“ | Listener `besuchsplanLaden` (start), `besuchsplanUebernehmen` (end) | lädt den Plan (ein Aufruf `GET /tours/{id}`, inkl. Region und letztem Besuch); überträgt hinzugefügte Leads, gestrichene Kunden und neue Reihenfolge nach TerraMax |
 | Ende „Tour verworfen“ | Listener `tourVerwerfen` (start) | Tour in TerraMax auf `discarded` |
 | User Tasks eines Besuchs | Listener `kundeLaden` (start) | lädt `kunde` und `besuchsplan` per `tourId`/`kundeId` |
 | Service Task „Grund für Überspringen speichern“ | `besuchUeberspringenSpeichern` | `POST …/stops/{kundeId}/skip`; Grund ist Pflicht |

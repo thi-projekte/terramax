@@ -34,7 +34,10 @@ public record TourDto(@Schema(example = "1") Long id,
             @Schema(description = "Halt erledigt (dokumentiert oder übersprungen)") OffsetDateTime finishedAt,
             @Schema(example = "48.235") Double latitude, @Schema(example = "16.65") Double longitude,
             @Schema(description = "Region des Kunden", example = "Marchfeld") String region,
-            @Schema(description = "Letzter Besuch (JJJJ-MM-TT): spätester dokumentierter Halt oder spätestes Protokoll, null wenn nie besucht", example = "2026-09-02") LocalDate lastVisit){
+            @Schema(description = "Letzter Besuch (JJJJ-MM-TT): spätester dokumentierter Halt oder spätestes Protokoll, null wenn nie besucht", example = "2026-09-02") LocalDate lastVisit,
+            @Schema(description = "CUSTOMER für Bestandskunden, LEAD oder QUALIFIED für Leads", enumeration = {
+                    "CUSTOMER", "LEAD", "QUALIFIED", "LOST" }, example = "CUSTOMER") String customerStatus,
+            @Schema(description = "Ort der Anschrift, v. a. bei Leads ohne Region", example = "Gänserndorf") String city){
 
         static Stop from(TourCustomer s) {
             return from(s, LastVisits.byCustomer(Tour.getEntityManager(), s.tour.dealer.id));
@@ -43,7 +46,7 @@ public record TourDto(@Schema(example = "1") Long id,
         static Stop from(TourCustomer s, Map<Long, LocalDate> lastVisits) {
             return new Stop(s.customer.id, s.customer.externalId, s.customer.name, s.position, s.status.name(),
                     s.skipReason, s.startedAt, s.finishedAt, s.customer.latitude, s.customer.longitude,
-                    s.customer.region, lastVisits.get(s.customer.id));
+                    s.customer.region, lastVisits.get(s.customer.id), s.customer.status.name(), s.customer.city);
         }
     }
 

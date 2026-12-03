@@ -241,3 +241,25 @@
 .tour-plan-alternativen .tour-plan-name {
   width: auto;
 }
+
+/* Leads in "Besuchsplan prüfen" hinzufügen */
+.tour-lead-picker {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.tour-lead-picker-head {
+  display: flex;
+  gap: 8px;
+}
+
+.tour-lead-picker-head input {
+  flex: 1;
+}
+
+.tour-lead-list {
+  max-height: 260px;
+  overflow-y: auto;
+}

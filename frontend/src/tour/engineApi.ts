@@ -5,6 +5,9 @@ const ENGINE_URL: string = import.meta.env.VITE_ENGINE_URL ?? 'http://localhost:
 
 export const PROCESS_KEY = 'Besuchstour'
 
+/** Status eines Leads auf der Tour; bei Bestandskunden null */
+export type KundeLead = 'LEAD' | 'QUALIFIED'
+
 export type Kunde = {
   position: number
   kundeId: string
@@ -15,6 +18,8 @@ export type Kunde = {
   letzterBesuch: string | null
   /** Luftlinie zum vorherigen Halt; null beim ersten Halt */
   entfernungKm: number | null
+  /** Lead statt Bestandskunde (von Hand in "Besuchsplan prüfen" hinzugefügt) */
+  lead?: KundeLead | null
 }
 
 export type Protokoll = {
@@ -31,6 +36,7 @@ export type Besuch = {
   name: string
   ort: string
   status: 'DOKUMENTIERT' | 'UEBERSPRUNGEN' | 'OFFEN'
+  lead?: KundeLead | null
   grund?: string
   /** Protokolle liegen in TerraMax (GET /protocols/{id}); die Engine liefert nur die IDs. */
   protokollIds: number[]

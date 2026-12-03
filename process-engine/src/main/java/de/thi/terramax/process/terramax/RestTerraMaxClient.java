@@ -88,6 +88,12 @@ public class RestTerraMaxClient implements TerraMaxClient {
     }
 
     @Override
+    public void haltHinzufuegen(long tourId, long kundeId) {
+        post("/tours/{id}/stops", Map.of("customerId", kundeId), "Kunde " + kundeId + " zu Tour " + tourId
+                + " hinzufügen", tourId);
+    }
+
+    @Override
     public void reihenfolgeAendern(long tourId, List<Long> kundenIds) {
         patch(tourId, Map.of("customerOrder", kundenIds), "Reihenfolge der Tour " + tourId + " ändern");
     }

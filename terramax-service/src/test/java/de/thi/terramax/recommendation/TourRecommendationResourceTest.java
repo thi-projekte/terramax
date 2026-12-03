@@ -92,6 +92,22 @@ class TourRecommendationResourceTest {
     @TestSecurity(user = "sales", roles = Roles.SALES_PROFESSIONAL)
     @OidcSecurity(claims = { @Claim(key = "sub", value = TestData.SALES_SUB),
             @Claim(key = "dealer_id", value = TestData.DEALER) })
+    void leadAddedByHandKeepsReasonsOfPlannedStops() {
+        given().queryParam("date", DATE).when().get("/tours/plan").then().statusCode(200);
+        int tourId = createTour(List.of(f.huber(), f.maier()));
+        long lead = testData.addLead("Hof Neu", 48.22, 14.12);
+        given().contentType("application/json").body(Map.of("customerId", lead)).when()
+                .post("/tours/{id}/stops", tourId).then().statusCode(200);
+
+        given().when().get("/tours/{id}/recommendations", tourId).then().statusCode(200)
+                .body("planId", notNullValue())
+                .body("visits.customerId", contains((int) f.huber(), (int) f.maier()));
+    }
+
+    @Test
+    @TestSecurity(user = "sales", roles = Roles.SALES_PROFESSIONAL)
+    @OidcSecurity(claims = { @Claim(key = "sub", value = TestData.SALES_SUB),
+            @Claim(key = "dealer_id", value = TestData.DEALER) })
     void judgedPlanShowsConfidenceAlternativesAndHidesWeakOnes() {
         long c3 = testData.addCustomer("CRM-30", "Hof Drei", 48.25, 14.15);
         long c4 = testData.addCustomer("CRM-40", "Hof Vier", 48.26, 14.16);
