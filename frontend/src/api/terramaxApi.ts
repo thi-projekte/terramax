@@ -81,6 +81,8 @@ export type Lead = {
     eventName: string | null
     source: CustomerSource | null
     createdBy: string | null
+    /** Name des Erstellers (dealer_employee), null, wenn er nicht als Mitarbeiter bekannt ist */
+    createdByName: string | null
     createdAt: string | null
   } | null
 }

@@ -8,6 +8,8 @@ type Props = {
   onMode: (mode: Mode) => void
   onView: (view: ViewId) => void
   onSignOut: () => void
+  /** Zähler hinter einem Eintrag, z. B. ungelesene Mitteilungen */
+  badges?: Partial<Record<ViewId, number>>
 }
 
 function Logo() {
@@ -20,7 +22,7 @@ function Logo() {
   )
 }
 
-export default function Sidebar({ modes, mode, view, displayName, onMode, onView, onSignOut }: Props) {
+export default function Sidebar({ modes, mode, view, displayName, onMode, onView, onSignOut, badges }: Props) {
   const entries = NAV.filter((n) => n.mode === mode)
   const shared = NAV.filter((n) => n.mode === null)
 
@@ -36,6 +38,11 @@ export default function Sidebar({ modes, mode, view, displayName, onMode, onView
         {icon}
       </span>
       {label}
+      {!!badges?.[id] && (
+        <span className="badge" aria-label={`${badges[id]} neu`}>
+          {badges[id]}
+        </span>
+      )}
     </button>
   )
 

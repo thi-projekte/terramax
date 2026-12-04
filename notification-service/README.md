@@ -60,6 +60,21 @@ If you want to learn more about building native executables, please consult <htt
 - SmallRye Health ([guide](https://quarkus.io/guides/smallrye-health)): Monitor service health
 
 
+## Empfänger
+
+Jedes Event geht an den Nutzer in `userid` (Keycloak-`sub`). Trägt der Umschlag zusätzlich
+`audience: "dealer"` und `dealerid`, geht es auch an alle Dealer Principals dieses Händlers.
+Das ist bisher nur bei `lead.captured` der Fall: Der Dealer Principal sieht so die neuen Leads seiner Sales
+Professionals in der SPA unter „Mitteilungen“.
+
+- `GET /notifications` liefert einem Token mit der Rolle `dealer_principal` und dem Claim `dealer_id` die eigenen
+  Benachrichtigungen plus die an seinen Händler. Ausgenommen sind die, die er selbst ausgelöst hat (`actor`).
+- `actor` in jeder Benachrichtigung ist die `userid` des Events, also der Keycloak-`sub` des Auslösers.
+- Gespeichert wird nur im Arbeitsspeicher. Nach einem Neustart liest der Consumer die Topics von vorn
+  (`auto.offset.reset=earliest`, keine Commits), die Mitteilungen bleiben also so lange wie die Kafka-Retention.
+- Lokal läuft der Service im Dev-Modus auf Port 8087 (8082 hat der speech-service). Die SPA ruft ihn direkt auf,
+  deshalb ist CORS für ihre Origin freigegeben (`docker-compose.yml`).
+
 ## Push: Entscheidung für SSE
 
 Für den Push an die SPA verwendet der Service Server-Sent Events (SSE),

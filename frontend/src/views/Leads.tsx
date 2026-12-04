@@ -93,7 +93,7 @@ function LeadTable() {
         (l) =>
           passt(status, l) &&
           (!quelle || l.source === quelle) &&
-          matches(query, l.name, l.city, l.postalCode, l.contact?.name, l.note?.eventName, l.note?.comment),
+          matches(query, l.name, l.city, l.postalCode, l.contact?.name, l.note?.eventName, l.note?.comment, l.note?.createdByName),
       ),
     [data, query, status, quelle],
   )
@@ -116,7 +116,7 @@ function LeadTable() {
       <div className="toolbar">
         <input
           type="search"
-          placeholder="Suche: Betrieb, Person, Ort, Messe …"
+          placeholder="Suche: Betrieb, Person, Ort, Messe, Erfasser …"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           style={{ minWidth: 260 }}
@@ -178,7 +178,10 @@ function LeadTable() {
                       {l.source ? QUELLE_LABEL[l.source] : '–'}
                       {l.note?.eventName && <div className="xs muted">{l.note.eventName}</div>}
                     </td>
-                    <td>{datum(l.note?.createdAt)}</td>
+                    <td>
+                      {datum(l.note?.createdAt)}
+                      {l.note?.createdByName && <div className="xs muted">von {l.note.createdByName}</div>}
+                    </td>
                     <td>
                       {offenerLead(l) && l.followUpOn ? (
                         <span className={`tag ${leadFollowUpUeberfaellig(l) ? 'crit' : leadFollowUpFaellig(l) ? 'warn' : ''}`}>

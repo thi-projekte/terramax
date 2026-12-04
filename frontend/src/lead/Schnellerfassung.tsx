@@ -10,7 +10,7 @@ import './lead.css'
 /*
  * Schnellerfassung (#134): Visitenkarte scannen (Live-Kamera, löst automatisch aus) → KI liest die Daten (speech-service, POST /business-cards) →
  * prüfen, kurzen Kommentar tippen oder diktieren → speichern (POST /leads, landet als Lead im terramax-service).
- * Gedacht für Messen: wenige Felder, nach dem Speichern sofort bereit für die nächste Karte.
+ * Gedacht für Messen: wenige Felder, nach dem Speichern ist das Formular leer für die nächste Karte (Scanner nur per Knopf).
  */
 
 const LEERER_KONTAKT: LeadContact = {
@@ -162,9 +162,8 @@ export default function Schnellerfassung() {
       })
       merkeEvent(eventName.trim())
       setGespeichert(lead)
+      // Nur speichern: Der Scanner öffnet sich ausschließlich über „Visitenkarte scannen“
       zuruecksetzen()
-      // Auf der Messe kommt gleich die nächste Karte: Scanner direkt wieder öffnen
-      setScannerOffen(true)
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Lead konnte nicht gespeichert werden')
     } finally {

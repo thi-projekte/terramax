@@ -25,6 +25,10 @@ import java.util.concurrent.CompletableFuture;
  * docs/kafka/README.md). Key und {@code subject} sind die {@code visitId}, {@code userid} ist der Keycloak-{@code sub}
  * des Aufrufers. Transkripte und Protokolle stehen nie im Event.
  * <p>
+ * {@code lead.captured} richtet sich zusätzlich an den Händler: Dann stehen die Extensions {@code audience = "dealer"}
+ * und {@code dealerid} (Claim {@code dealer_id} des Aufrufers) im Umschlag, und der notifications-Service stellt das
+ * Event auch den Dealer Principals dieses Händlers zu.
+ * <p>
  * Ein Ausfall von Kafka bricht keine Anfrage ab, er wird nur geloggt: Die Sprachnotiz ist für den Nutzer wichtiger als
  * die Benachrichtigung.
  */
@@ -33,6 +37,8 @@ public class SpeechEvents {
 
     static final String CHANNEL = "speech-events";
     static final String TYPE_PREFIX = "de.thi.terramax.speech.";
+    /** Wert der Extension {@code audience}: Das Event geht auch an die Dealer Principals des Händlers. */
+    static final String AUDIENCE_DEALER = "dealer";
     private static final Logger LOG = Logger.getLogger(SpeechEvents.class);
 
     @Inject
@@ -92,7 +98,7 @@ public class SpeechEvents {
         Map<String, Object> data = captureData(captureId);
         data.put("customerId", customerId);
         data.put("newCustomer", newCustomer);
-        publish("lead.captured", captureId, data);
+        publish("lead.captured", captureId, data, true);
     }
 
     private static Map<String, Object> captureData(String captureId) {
@@ -115,7 +121,19 @@ public class SpeechEvents {
         return identity.getPrincipal().getName();
     }
 
+    /** Claim {@code dealer_id} des Aufrufers, null ohne JWT oder Claim. */
+    private String dealerId() {
+        if (identity.getPrincipal() instanceof JsonWebToken jwt && jwt.getClaim("dealer_id") != null) {
+            return jwt.getClaim("dealer_id").toString();
+        }
+        return null;
+    }
+
     private void publish(String type, String visitId, Map<String, Object> data) {
+        publish(type, visitId, data, false);
+    }
+
+    private void publish(String type, String visitId, Map<String, Object> data, boolean forDealer) {
         Map<String, Object> event = new LinkedHashMap<>();
         event.put("specversion", "1.0");
         event.put("id", UUID.randomUUID().toString());
@@ -124,6 +142,11 @@ public class SpeechEvents {
         event.put("time", Instant.now().toString());
         event.put("subject", visitId);
         event.put("userid", userId());
+        String dealerId = forDealer ? dealerId() : null;
+        if (dealerId != null) {
+            event.put("audience", AUDIENCE_DEALER);
+            event.put("dealerid", dealerId);
+        }
         event.put("datacontenttype", "application/json");
         event.put("data", data);
 

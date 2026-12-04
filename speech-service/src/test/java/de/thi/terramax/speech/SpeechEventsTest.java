@@ -69,6 +69,7 @@ class SpeechEventsTest {
         assertEquals("de", event.get("data").get("language").asText());
         assertEquals(12.5, event.get("data").get("durationSeconds").asDouble());
         assertEquals(null, event.get("data").get("transcript"), "Transkript gehört nicht ins Event");
+        assertFalse(event.has("audience"), "nur lead.captured geht an den Händler");
     }
 
     @Test

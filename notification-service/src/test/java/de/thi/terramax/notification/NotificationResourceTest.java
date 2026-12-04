@@ -12,6 +12,7 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 
 @QuarkusTest
 class NotificationResourceTest {
@@ -23,13 +24,44 @@ class NotificationResourceTest {
     @TestSecurity(user = "alice")
     @OidcSecurity(claims = @Claim(key = "sub", value = "user-alice"))
     void loggedInUserGetsOnlyOwnNotifications() {
-        store.add("user-alice", new Notification("n-1", "test.type", Instant.now(), "tour-1", Map.of()));
-        store.add("user-bob", new Notification("n-2", "test.type", Instant.now(), "tour-2", Map.of()));
+        store.add("user-alice", new Notification("n-1", "test.type", Instant.now(), "tour-1", null, Map.of()));
+        store.add("user-bob", new Notification("n-2", "test.type", Instant.now(), "tour-2", null, Map.of()));
 
         given().when().get("/notifications")
                 .then().statusCode(200)
                 .body("size()", is(1))
                 .body("[0].id", is("n-1"));
+    }
+
+    private static Notification lead(String id, String actor) {
+        return new Notification(id, "de.thi.terramax.speech.lead.captured", Instant.now(), "lead:" + id, actor,
+                Map.of("customerId", 7));
+    }
+
+    @Test
+    @TestSecurity(user = "dana", roles = { "dealer_principal", "sales_professional" })
+    @OidcSecurity(claims = { @Claim(key = "sub", value = "user-dana"), @Claim(key = "dealer_id", value = "D-1") })
+    void dealerPrincipalSeesLeadsOfOwnDealerButNotOwnLeads() {
+        store.add(NotificationStore.dealerKey("D-1"), lead("lead-sam", "user-sam"));
+        store.add(NotificationStore.dealerKey("D-1"), lead("lead-dana", "user-dana"));
+        store.add("user-dana", lead("lead-dana", "user-dana"));
+        store.add(NotificationStore.dealerKey("D-2"), lead("lead-other", "user-other"));
+
+        given().when().get("/notifications")
+                .then().statusCode(200)
+                .body("id", containsInAnyOrder("lead-sam", "lead-dana"))
+                .body("find { it.id == 'lead-sam' }.actor", is("user-sam"));
+    }
+
+    @Test
+    @TestSecurity(user = "kim", roles = "sales_professional")
+    @OidcSecurity(claims = { @Claim(key = "sub", value = "user-kim"), @Claim(key = "dealer_id", value = "D-3") })
+    void salesProfessionalDoesNotSeeLeadsOfColleagues() {
+        store.add(NotificationStore.dealerKey("D-3"), lead("lead-colleague", "user-colleague"));
+
+        given().when().get("/notifications")
+                .then().statusCode(200)
+                .body("size()", is(0));
     }
 
     @Test
