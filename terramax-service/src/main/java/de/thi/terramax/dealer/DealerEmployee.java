@@ -10,6 +10,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -40,5 +43,16 @@ public class DealerEmployee extends PanacheEntityBase {
     /** Mitarbeiter zum Claim {@code sub}. */
     public static Optional<DealerEmployee> findByKeycloakUserId(String keycloakUserId) {
         return find("keycloakUserId", keycloakUserId).firstResultOptional();
+    }
+
+    /** Namen zu mehreren Claims {@code sub}; unbekannte fehlen in der Map. */
+    public static Map<String, String> namesByKeycloakUserIds(Collection<String> keycloakUserIds) {
+        Map<String, String> names = new HashMap<>();
+        if (keycloakUserIds.isEmpty()) {
+            return names;
+        }
+        DealerEmployee.<DealerEmployee> list("keycloakUserId in ?1", keycloakUserIds)
+                .forEach(e -> names.put(e.keycloakUserId, e.name));
+        return names;
     }
 }

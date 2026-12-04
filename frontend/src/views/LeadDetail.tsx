@@ -203,6 +203,8 @@ export default function LeadDetail({ lead, onChanged }: Props) {
           </dd>
           <dt>Erfasst</dt>
           <dd>{datum(lead.note?.createdAt)}</dd>
+          <dt>Erfasst von</dt>
+          <dd>{lead.note?.createdByName ?? '–'}</dd>
           <dt>Kommentar</dt>
           <dd>{lead.note?.comment ?? '–'}</dd>
         </dl>

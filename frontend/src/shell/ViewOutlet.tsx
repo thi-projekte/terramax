@@ -12,6 +12,7 @@ import Erreichbarkeit from '../views/Erreichbarkeit'
 import Standort from '../views/Standort'
 import Steuerung from '../views/Steuerung'
 import Quellen from '../views/Quellen'
+import Mitteilungen from '../views/Mitteilungen'
 import Bewertungsmodell from '../views/Bewertungsmodell'
 
 const VIEWS: Record<ViewId, ComponentType> = {
@@ -27,6 +28,7 @@ const VIEWS: Record<ViewId, ComponentType> = {
   standort: Standort,
   steuerung: Steuerung,
   quellen: Quellen,
+  mitteilungen: Mitteilungen,
   modell: Bewertungsmodell,
 }
 
