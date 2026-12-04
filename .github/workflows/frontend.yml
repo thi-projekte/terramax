@@ -54,6 +54,7 @@ jobs:
           VITE_ENGINE_URL: ${{ vars.VITE_ENGINE_URL || 'https://terramax-engine.winfprojekt.de/engine-rest' }}
           VITE_SPEECH_API_URL: ${{ vars.VITE_SPEECH_API_URL || 'https://terramax-speech.winfprojekt.de' }}
           VITE_GEO_SERVICE_URL: ${{ vars.VITE_GEO_SERVICE_URL || 'https://terramax-geo.winfprojekt.de' }}
+          VITE_NOTIFICATION_URL: ${{ vars.VITE_NOTIFICATION_URL || 'https://terramax-notifications.winfprojekt.de' }}
         run: npm run build
 
       - name: Set up Docker Buildx
@@ -99,3 +100,4 @@ jobs:
             VITE_ENGINE_URL=${{ vars.VITE_ENGINE_URL || 'https://terramax-engine.winfprojekt.de/engine-rest' }}
             VITE_SPEECH_API_URL=${{ vars.VITE_SPEECH_API_URL || 'https://terramax-speech.winfprojekt.de' }}
             VITE_GEO_SERVICE_URL=${{ vars.VITE_GEO_SERVICE_URL || 'https://terramax-geo.winfprojekt.de' }}
+            VITE_NOTIFICATION_URL=${{ vars.VITE_NOTIFICATION_URL || 'https://terramax-notifications.winfprojekt.de' }}

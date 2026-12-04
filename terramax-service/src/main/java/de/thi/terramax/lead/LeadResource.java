@@ -6,6 +6,7 @@ import de.thi.terramax.common.TerraMaxApplication;
 import de.thi.terramax.customer.Customer;
 import de.thi.terramax.customer.CustomerStatus;
 import de.thi.terramax.dealer.Dealer;
+import de.thi.terramax.dealer.DealerEmployee;
 import de.thi.terramax.security.CurrentUser;
 import de.thi.terramax.security.Roles;
 import jakarta.annotation.security.RolesAllowed;
@@ -65,7 +66,12 @@ public class LeadResource {
         for (LeadNote note : LeadNote.listForCustomers(leads.stream().map(c -> c.id).toList())) {
             latest.putIfAbsent(note.customer.id, note);
         }
-        return leads.stream().map(c -> LeadDto.of(c, false, latest.get(c.id))).toList();
+        Map<String, String> names = DealerEmployee
+                .namesByKeycloakUserIds(latest.values().stream().map(n -> n.createdBy).distinct().toList());
+        return leads.stream().map(c -> {
+            LeadNote note = latest.get(c.id);
+            return LeadDto.of(c, false, note, note == null ? null : names.get(note.createdBy));
+        }).toList();
     }
 
     /**
@@ -140,7 +146,8 @@ public class LeadResource {
         note.persist();
 
         LOG.infof("Lead für Kunde %d erfasst (neuer Kunde: %s)", customer.id, newCustomer);
-        return Response.status(Response.Status.CREATED).entity(LeadDto.of(customer, newCustomer, note)).build();
+        return Response.status(Response.Status.CREATED)
+                .entity(LeadDto.of(customer, newCustomer, note, creatorName(note))).build();
     }
 
     @PUT
@@ -195,7 +202,7 @@ public class LeadResource {
         }
 
         LOG.infof("Lead %d bearbeitet", customer.id);
-        return LeadDto.of(customer, false, note);
+        return LeadDto.of(customer, false, note, creatorName(note));
     }
 
     @PUT
@@ -238,7 +245,8 @@ public class LeadResource {
         }
 
         LOG.infof("Lead %d hat jetzt Status %s", customer.id, next);
-        return LeadDto.of(customer, false, latestNote(customer));
+        LeadNote note = latestNote(customer);
+        return LeadDto.of(customer, false, note, creatorName(note));
     }
 
     /** Lead des eigenen Händlers; 404 für fremde und unbekannte, 409 für Bestandskunden. */
@@ -249,6 +257,14 @@ public class LeadResource {
             throw ApiErrors.conflict("Der Kunde ist kein Lead (mehr). Kunden werden in der Kundenliste bearbeitet.");
         }
         return customer;
+    }
+
+    /** Name des Erstellers der Erfassung, null ohne Erfassung oder Mitarbeiter. */
+    private static String creatorName(LeadNote note) {
+        if (note == null) {
+            return null;
+        }
+        return DealerEmployee.findByKeycloakUserId(note.createdBy).map(e -> e.name).orElse(null);
     }
 
     private static LeadNote latestNote(Customer customer) {

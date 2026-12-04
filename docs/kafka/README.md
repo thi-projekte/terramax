@@ -45,6 +45,8 @@ Jede Nachricht ist ein [CloudEvent 1.0](https://github.com/cloudevents/spec/blob
 | `time` | ja | Zeitpunkt des Ereignisses, ISO 8601 in UTC |
 | `subject` | ja | ID des betroffenen Objekts, entspricht dem Kafka-Key |
 | `userid` | ja | Keycloak-`sub` des Sales Professional, an den sich das Event richtet. Danach stellt `notifications` zu. |
+| `audience` | nein | `"dealer"`: Das Event geht zusätzlich an alle Dealer Principals des Händlers `dealerid`. Bisher nur bei `lead.captured`. |
+| `dealerid` | nein | Claim `dealer_id` des Auslösers; nur zusammen mit `audience` |
 | `datacontenttype` | ja | immer `"application/json"` |
 | `data` | ja | Nutzdaten je Typ, siehe unten |
 
@@ -118,6 +120,8 @@ Producer ist der `speech-service`. Key und `subject` sind die `visitId`. Die SPA
 | `business-card.failed` | `POST /business-cards` fehlgeschlagen | `captureId`, `status` |
 | `lead.captured` | Bestätigter Lead an TerraMax übergeben (`POST /leads`) | `captureId`, `customerId`, `newCustomer` |
 
+`lead.captured` trägt `audience: "dealer"` und `dealerid`, sobald das Token des Sales Professional den Claim `dealer_id` hat. `notifications` legt das Event dann auch beim Händler ab; dessen Dealer Principals sehen es in der SPA unter „Mitteilungen“, außer sie haben den Lead selbst erfasst. Name und Betrieb holt die SPA per REST aus dem terramax-service (`GET /leads`, `note.createdByName`), sie stehen nicht im Event.
+
 Bei der Schnellerfassung (#134) gibt es keinen Besuch: Key und `subject` sind dann die `captureId`, die die SPA als `lead:<uuid>` bildet. Sie geht auch als `visitId` an `/transcriptions`, wenn der Kommentar diktiert wird. Kontaktdaten stehen nie im Event.
 
 `status` ist der HTTP-Status, mit dem der Service geantwortet hat (z. B. `503` beim Anfragelimit von OpenAI oder `502` ohne gültigen OpenAI-Key). Die Fehlermeldung selbst steht nicht im Event.
@@ -150,5 +154,5 @@ Die Daten von `kafka` liegen im Volume `terramax-kafka-data` und überleben eine
 
 ## Offen
 
-- Die Producer im `speech-service` (#66) und in der `process-engine` (#63, siehe `process-engine/README.md`, Abschnitt „Prozess-Events“; jedes Prozess-Event enthält zusätzlich die `tourId` aus TerraMax) sind umgesetzt. Der `notifications`-Service selbst fehlt noch; dieses Dokument ist der Vertrag dafür.
+- Die Producer im `speech-service` (#66) und in der `process-engine` (#63, siehe `process-engine/README.md`, Abschnitt „Prozess-Events“; jedes Prozess-Event enthält zusätzlich die `tourId` aus TerraMax) sind umgesetzt. Der `notifications`-Service ist ebenfalls umgesetzt. Die SPA zeigt bisher nur `lead.captured` an, als „Mitteilungen“ des Dealer Principal; die übrigen Events nutzt sie noch nicht.
 - Fehlgeschlagene Verarbeitung im Consumer (Dead-Letter-Topic) wird festgelegt, sobald `notifications` steht.

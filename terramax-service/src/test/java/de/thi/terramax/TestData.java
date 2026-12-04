@@ -167,12 +167,19 @@ public class TestData {
     /** Erfassung eines Leads (Schnellerfassung) zum angegebenen Zeitpunkt, ohne API. */
     @Transactional
     public void addLeadNote(long customerId, OffsetDateTime createdAt, String eventName, String comment) {
+        addLeadNote(customerId, createdAt, eventName, comment, SALES_SUB);
+    }
+
+    /** Erfassung eines Leads durch den angegebenen Ersteller ({@code sub}). */
+    @Transactional
+    public void addLeadNote(long customerId, OffsetDateTime createdAt, String eventName, String comment,
+            String createdBy) {
         LeadNote note = new LeadNote();
         note.customer = Customer.findById(customerId);
         note.eventName = eventName;
         note.comment = comment;
         note.source = CustomerSource.MESSE;
-        note.createdBy = SALES_SUB;
+        note.createdBy = createdBy;
         note.createdAt = createdAt;
         note.persist();
     }
