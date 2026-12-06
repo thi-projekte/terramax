@@ -6,6 +6,7 @@ import { loadDeliveryDay, saveDeliveryDay } from '../settings'
 import NotificationBell from '../NotificationBell'
 import SettingsMenu from '../SettingsMenu'
 import Schnellerfassung from '../lead/Schnellerfassung'
+import { useMitteilungen } from '../mitteilungen/mitteilungen'
 import { Modal } from '../ui/components'
 import { MODE_LABEL, START_VIEW, hashFor, navEntry, viewFromHash, type Mode, type ViewId } from './navigation'
 import { ShellContext, type Shell } from './shellContext'
@@ -55,6 +56,9 @@ export default function AppShell() {
   const [kartenFokus, setKartenFokus] = useState<KartenFokus | null>(null)
   // „Lead öffnen“ aus der Glocke; wie kartenFokus beim Wechsel in eine andere Ansicht vergessen
   const [leadFokus, setLeadFokus] = useState<{ customerId: number; key: number } | null>(null)
+
+  // Neue Leads aus dem Vertrieb für den Dealer Principal (notification-service)
+  const mitteilungen = useMitteilungen(modes.includes('dealer'))
 
   // Hash immer auf die aktuelle Ansicht setzen
   useEffect(() => {
@@ -115,8 +119,8 @@ export default function AppShell() {
   }, [modes, mode])
 
   const shell: Shell = useMemo(
-    () => ({ goto, openCapture: () => setCaptureOpen(true), kartenFokus, leadFokus }),
-    [goto, kartenFokus, leadFokus],
+    () => ({ goto, openCapture: () => setCaptureOpen(true), kartenFokus, leadFokus, oeffneLead, mitteilungen }),
+    [goto, kartenFokus, leadFokus, oeffneLead, mitteilungen],
   )
 
   const entry = navEntry(view)
@@ -135,6 +139,7 @@ export default function AppShell() {
           }}
           onView={goto}
           onSignOut={() => keycloak.logout()}
+          badges={{ mitteilungen: mitteilungen.ungelesen }}
         />
         <div className="main">
           <header className="topbar">

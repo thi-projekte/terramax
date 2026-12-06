@@ -8,7 +8,9 @@ import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.jboss.logging.Logger;
 
 /**
- * Liest die Events aus den beiden Kafka-Topics und legt sie als Benachrichtigung beim Empfänger (userid) ab.
+ * Liest die Events aus den beiden Kafka-Topics und legt sie als Benachrichtigung beim Empfänger (userid) ab. Events mit
+ * {@code audience = "dealer"} gehen zusätzlich an den Händler {@code dealerid}; dort lesen sie dessen Dealer Principals
+ * ({@link NotificationResource}).
  */
 @ApplicationScoped
 public class EventConsumer {
@@ -42,12 +44,19 @@ public class EventConsumer {
                 return;
             }
             Notification notification = new Notification(event.id(), event.type(), event.time(), event.subject(),
-                    event.data());
-            if (store.add(event.userid(), notification)) {
-                stream.publish(event.userid(), notification);
+                    event.userid(), event.data());
+            deliver(event.userid(), notification);
+            if (event.forDealer()) {
+                deliver(NotificationStore.dealerKey(event.dealerid()), notification);
             }
         } catch (JsonProcessingException e) {
             LOG.warn("Ungültiges Event übersprungen");
+        }
+    }
+
+    private void deliver(String recipient, Notification notification) {
+        if (store.add(recipient, notification)) {
+            stream.publish(recipient, notification);
         }
     }
 }

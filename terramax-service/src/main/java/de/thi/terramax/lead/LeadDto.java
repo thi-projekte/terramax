@@ -32,19 +32,23 @@ public record LeadDto(@Schema(description = "ID des Kunden", example = "7") Long
 
     @Schema(name = "LeadNoteDto", description = "Kommentar zur Erfassung")
     public record NoteDto(Long id, String comment, String transcript, String eventName, CustomerSource source,
-            @Schema(description = "Claim sub des Erstellers") String createdBy, OffsetDateTime createdAt) {
+            @Schema(description = "Claim sub des Erstellers") String createdBy,
+            @Schema(description = "Name des Erstellers, null, wenn er nicht als Mitarbeiter bekannt ist", example = "Sam Sales") String createdByName,
+            OffsetDateTime createdAt) {
 
-        static NoteDto from(LeadNote n) {
+        static NoteDto from(LeadNote n, String createdByName) {
             return n == null ? null
-                    : new NoteDto(n.id, n.comment, n.transcript, n.eventName, n.source, n.createdBy, n.createdAt);
+                    : new NoteDto(n.id, n.comment, n.transcript, n.eventName, n.source, n.createdBy, createdByName,
+                            n.createdAt);
         }
     }
 
-    static LeadDto of(Customer customer, boolean newCustomer, LeadNote note) {
+    /** {@code createdByName}: Name zum {@code createdBy} der Erfassung, null, wenn unbekannt. */
+    static LeadDto of(Customer customer, boolean newCustomer, LeadNote note, String createdByName) {
         CustomerContact contact = note == null ? null : note.contact;
         return new LeadDto(customer.id, newCustomer, customer.status, customer.name, customer.source,
                 customer.street, customer.postalCode, customer.city, customer.latitude, customer.longitude,
                 customer.followUpOn, customer.followUpNote, customer.lostReason, customer.statusChangedAt,
-                ContactDto.from(contact), NoteDto.from(note));
+                ContactDto.from(contact), NoteDto.from(note, createdByName));
     }
 }

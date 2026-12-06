@@ -16,6 +16,7 @@ import io.quarkus.test.security.TestSecurity;
 import io.quarkus.test.security.oidc.Claim;
 import io.quarkus.test.security.oidc.OidcSecurity;
 import jakarta.inject.Inject;
+import java.time.OffsetDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +52,7 @@ class LeadResourceTest {
                 .body("latitude", is(48.16f)).body("contact.name", is("Josef Maier"))
                 .body("contact.email", is("maier@example.at")).body("note.comment", is("Interesse an 8R 410"))
                 .body("note.eventName", is("Agraria Wels 2026")).body("note.createdBy", is(TestData.SALES_SUB))
-                .body("note.createdAt", notNullValue());
+                .body("note.createdByName", is("Sam Sales")).body("note.createdAt", notNullValue());
 
         given().when().get("/leads").then().statusCode(200).body("$", hasSize(1))
                 .body("[0].name", is("Hof Maier GbR")).body("[0].newCustomer", is(false))
@@ -117,6 +118,31 @@ class LeadResourceTest {
         testData.addLead("Eigener Lead", null, null);
         given().when().get("/leads").then().statusCode(200).body("name", contains("Eigener Lead"))
                 .body("[0].note", nullValue());
+    }
+
+    @Test
+    void listShowsNameOfCreator() {
+        long colleagueLead = testData.addLead("Lead vom Kollegen", null, null);
+        testData.addLeadNote(colleagueLead, OffsetDateTime.now(), null, "Messe", TestData.COLLEAGUE_SUB);
+        long unknownLead = testData.addLead("Lead ohne Mitarbeiter", null, null);
+        testData.addLeadNote(unknownLead, OffsetDateTime.now(), null, "Import", "sub-unbekannt");
+
+        given().when().get("/leads").then().statusCode(200)
+                .body("find { it.name == 'Lead vom Kollegen' }.note.createdByName", is("Kim Kollege"))
+                .body("find { it.name == 'Lead ohne Mitarbeiter' }.note.createdBy", is("sub-unbekannt"))
+                .body("find { it.name == 'Lead ohne Mitarbeiter' }.note.createdByName", nullValue());
+    }
+
+    @Test
+    @TestSecurity(user = "dealer", roles = { Roles.DEALER_PRINCIPAL, Roles.SALES_PROFESSIONAL })
+    @OidcSecurity(claims = { @Claim(key = "sub", value = TestData.PRINCIPAL_SUB),
+            @Claim(key = "dealer_id", value = TestData.DEALER) })
+    void dealerPrincipalSeesWhichSalesProfessionalCapturedTheLead() {
+        long lead = testData.addLead("Lead von Sam", null, null);
+        testData.addLeadNote(lead, OffsetDateTime.now(), null, "Messe");
+
+        given().when().get("/leads").then().statusCode(200).body("name", contains("Lead von Sam"))
+                .body("[0].note.createdByName", is("Sam Sales"));
     }
 
     private int createFromCard() {

@@ -3,6 +3,8 @@ package de.thi.terramax.speech;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import io.quarkus.test.security.oidc.Claim;
+import io.quarkus.test.security.oidc.OidcSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
@@ -94,6 +96,29 @@ class LeadResourceTest {
         assertEquals(FakeTerraMaxLeads.CUSTOMER_ID, data.get("customerId").asLong());
         assertTrue(data.get("newCustomer").asBoolean());
         assertFalse(events.events().getFirst().toString().contains("Maier"), "keine Kontaktdaten im Event");
+    }
+
+    @Test
+    @TestSecurity(user = "sales", roles = Roles.SALES_PROFESSIONAL)
+    @OidcSecurity(claims = { @Claim(key = "sub", value = "sub-of-sales"), @Claim(key = "dealer_id", value = "D-100") })
+    void capturedEventIsAddressedToTheDealer() {
+        submit(LEAD).statusCode(201);
+
+        JsonNode event = events.events().getFirst();
+        assertEquals("sub-of-sales", event.get("userid").asText());
+        assertEquals("dealer", event.get("audience").asText());
+        assertEquals("D-100", event.get("dealerid").asText());
+    }
+
+    @Test
+    @TestSecurity(user = "sales", roles = Roles.SALES_PROFESSIONAL)
+    @OidcSecurity(claims = { @Claim(key = "sub", value = "sub-of-sales") })
+    void withoutDealerClaimTheEventHasNoAudience() {
+        submit(LEAD).statusCode(201);
+
+        JsonNode event = events.events().getFirst();
+        assertFalse(event.has("audience"));
+        assertFalse(event.has("dealerid"));
     }
 
     // --- Ungültige Anfragen ---

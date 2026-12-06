@@ -2,12 +2,13 @@ import AustriaMap from '../AustriaMap'
 import { getCustomers, getLeads } from '../api/terramaxApi'
 import { useApi } from '../api/useApi'
 import { useShell } from '../shell/shellContext'
-import { Card, ComingSoon, KpiCard, Section } from '../ui/components'
+import { Card, ComingSoon, KpiCard, Loading, Section } from '../ui/components'
 import RegionTable from './RegionTable'
+import MitteilungsListe from '../mitteilungen/MitteilungsListe'
 
 // Dealer-Startseite (Prototyp: viewLagebild)
 export default function Lagebild() {
-  const { goto } = useShell()
+  const { goto, mitteilungen, oeffneLead } = useShell()
   const leads = useApi(getLeads)
   const customers = useApi(getCustomers)
   const offen = leads.data?.filter((l) => l.status === 'LEAD').length
@@ -46,8 +47,19 @@ export default function Lagebild() {
         </Card>
       </div>
 
-      <Section title="Signale aus dem Vertrieb" defaultOpen>
-        <ComingSoon title="Ereignisse aus dem notification-service folgen" />
+      <Section
+        title="Signale aus dem Vertrieb"
+        sub="Neue Leads der Sales Professionals"
+        meta={mitteilungen.ungelesen > 0 ? <span className="badge">{mitteilungen.ungelesen} neu</span> : undefined}
+        defaultOpen
+      >
+        <Loading error={mitteilungen.error} loading={mitteilungen.loading && !mitteilungen.eintraege} />
+        {mitteilungen.eintraege && (
+          <MitteilungsListe eintraege={mitteilungen.eintraege.slice(0, 3)} onOeffneLead={oeffneLead} />
+        )}
+        <button type="button" className="btn sm" onClick={() => goto('mitteilungen')}>
+          Alle Mitteilungen
+        </button>
       </Section>
       <Section title="Vertriebsentwicklung (12 Monate)" sub="Neue Interessenten und bestätigte Verkäufe je Monat">
         <ComingSoon title="Zeitreihen folgen" />
