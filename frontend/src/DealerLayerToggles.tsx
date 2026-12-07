@@ -41,7 +41,7 @@ const GROUPS: Group[] = [
     }
 ]
 
-type Props = { mapRef: { current: MapboxMap | null }; leadsOhneAdresse?: number }
+type Props = Readonly<{ mapRef: { current: MapboxMap | null }; leadsOhneAdresse?: number }>
 
 export default function DealerLayerToggles({ mapRef, leadsOhneAdresse = 0 }: Props) {
     const [visible, setVisible] = useState<Record<string, boolean>>({
