@@ -110,7 +110,7 @@ services:
   # Nginx Proxy Manager: terramax.winfprojekt.de -> terramax-frontend-1:80
 
   frontend:
-    # Feste Release-Version (Git-Tag v0.1.0); neue Version siehe frontend/README.md
+    # Feste Release-Version (Git-Tag frontend-x.y.z); neue Version siehe frontend/README.md
     image: ghcr.io/thi-projekte/terramax-frontend:0.2.4
     restart: unless-stopped
     networks:
