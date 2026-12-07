@@ -32,7 +32,7 @@ Package `de.thi.terramax.location`.
 | `de.thi.terramax.customer` | Kunden, auch als GeoJSON |
 | `de.thi.terramax.tour` | Touren, Halte mit Status (`StopTransitions`), `TourAccess` (Sichtbarkeit), Tourplanung `GET /tours/plan` (`TourPlanner`, `RoutePlanner`) |
 | `de.thi.terramax.protocol` | Besuchsprotokolle (Anlegen über die Tour, CRUD unter `/protocols/{id}`) |
-| `de.thi.terramax.lead` | Schnellerfassung von Leads (#134): Ansprechpartner (`CustomerContact`), Kommentar (`LeadNote`), `POST/GET /leads` |
+| `de.thi.terramax.lead` | Schnellerfassung von Leads (#134): Ansprechpartner (`CustomerContact`), Kommentar (`LeadNote`), `POST/GET /leads`, Export als CSV `GET /leads/export` (`LeadCsv`) |
 | `de.thi.terramax.ai` | `VisitPrioritizer`: Standard „am längsten nicht besucht“; OpenAI-Anbindung (LangChain4j) **auf Eis**. `RecommendationJudge`: unabhängige Bewertung von Empfehlungen (LLM as a Judge, #131) |
 | `de.thi.terramax.recommendation` | Empfehlungen mit Konfidenz (#131): `VisitRecommender` (erstellen, bewerten, filtern), `RecommendationPolicy` (Note → Stufe), `GET /tours/{id}/recommendations` |
 | `de.thi.terramax.alert` | Wochen-Hinweise für die Glocke (#24, #131): `WeeklyAlertRules`, `WeeklyAlertService`, `GET /alerts/weekly` |
@@ -101,6 +101,7 @@ im Format `{"error": "…"}`.
 | `GET /alerts/weekly?deliveredOn=` | beide | Hinweise der Woche für die Glocke (#24) mit Konfidenz (#131), je Händler und Zustelltag einmal erzeugt, siehe [Wochen-Hinweise](#wochen-hinweise-für-die-glocke-get-alertsweekly) |
 | `GET /tours/{id}/protocols` | beide, Engine | Besuchsprotokolle der Tour |
 | `GET /leads` | beide | Leads des eigenen Händlers (Status `LEAD`, `QUALIFIED`, `LOST`), zuletzt erfasste zuerst, mit Ansprechpartner und Kommentar der neuesten Erfassung, Follow-up und Verlustgrund |
+| `GET /leads/export` | beide | Leads wie bei `GET /leads` als CSV-Datei `leads.csv` zur Übergabe an CRM oder Excel (Stakeholder-Feedback 24.11.2026): Semikolon, UTF-8 mit BOM, Felder nach RFC 4180 escaped, Formel-Anfänge (`=`, `+`, `-`, `@`) mit `'` entschärft |
 | `PUT /leads/{id}` | beide | Lead bearbeiten: Name, Adresse, Koordinaten, Follow-up (`followUpOn`, `followUpNote`) und optional den Ansprechpartner der neuesten Erfassung. Ersetzt alle Felder, leere werden gelöscht. `409` für Bestandskunden |
 | `PUT /leads/{id}/status` | beide | Status ändern: `LEAD`/`QUALIFIED` → jeder andere Status, `LOST` (mit optionalem `lostReason`) → `LEAD`/`QUALIFIED`. `CUSTOMER` macht den Lead zum Bestandskunden (Kundenliste, Karte, Tourplanung). Bei `LOST` und `CUSTOMER` wird das Follow-up gelöscht; nicht erlaubte Wechsel `409` |
 | `POST /leads` | beide | Lead erfassen (Aufrufer: speech-service nach `POST /business-cards`). Ohne `existingCustomerId` neuer Kunde mit `status = LEAD` (Name = Firma, sonst Person); mit ihr Ansprechpartner und Kommentar an den bestehenden Kunden (`404`, wenn fremd oder unbekannt) |
