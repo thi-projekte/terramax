@@ -82,6 +82,7 @@ vor dem ersten stabilen Release `0.x.y`). Der Git-Tag bestimmt Service und Versi
 | notification-service | `notification-1.2.3` | `terramax-notification-service` |
 | process-engine | `process-engine-1.2.3` | `terramax-process-engine` |
 | tour-service | `tour-1.2.3` | `terramax-tour-service` |
+| geo-service | `geo-1.2.3` | `terramax-geo-service` |
 | hello-service | `hello-1.2.3` | `terramax-hello-service` |
 
 ```sh
