@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
 
 import de.thi.terramax.TestData;
 import de.thi.terramax.security.Roles;
@@ -260,11 +261,35 @@ class LeadResourceTest {
     }
 
     @Test
+    void exportsLeadsAsCsvForExcelAndCrm() {
+        given().contentType("application/json").body(CARD).when().post("/leads").then().statusCode(201);
+
+        given().when().get("/leads/export").then().statusCode(200)
+                .contentType(startsWith("text/csv"))
+                .header("Content-Disposition", containsString("leads.csv"))
+                .body(startsWith("\uFEFFKunden-ID;Name;Status;"))
+                .body(containsString(";Hof Maier GbR;LEAD;MESSE;Hauptstraße 1;4600;Wels;Josef Maier;Betriebsleiter;"
+                        + "'+43 664 1234567;maier@example.at;Agraria Wels 2026;Interesse an 8R 410;"));
+    }
+
+    @Test
+    void exportEscapesSemicolonsAndBlocksFormulas() {
+        given().contentType("application/json").body("""
+                {"contact": {"company": "Hof Test"}, "comment": "=1+1; zweite Spalte"}""").when()
+                .post("/leads").then().statusCode(201);
+
+        given().when().get("/leads/export").then().statusCode(200)
+                .body(containsString(";\"'=1+1; zweite Spalte\";"));
+    }
+
+    @Test
     @TestSecurity(user = "sales", roles = Roles.SALES_PROFESSIONAL)
     @OidcSecurity(claims = @Claim(key = "sub", value = TestData.SALES_SUB))
     void withoutDealerIdIsForbidden() {
         given().contentType("application/json").body(CARD).when().post("/leads").then().statusCode(403);
         given().when().get("/leads").then().statusCode(403);
+
+        given().when().get("/leads/export").then().statusCode(403);
     }
 
     @Test

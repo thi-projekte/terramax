@@ -52,6 +52,7 @@ import org.jboss.logging.Logger;
 public class LeadResource {
 
     private static final Logger LOG = Logger.getLogger(LeadResource.class);
+    static final String LEADS_CSV = "text/csv; charset=UTF-8";
 
     @Inject
     CurrentUser user;
@@ -72,6 +73,23 @@ public class LeadResource {
             LeadNote note = latest.get(c.id);
             return LeadDto.of(c, false, note, note == null ? null : names.get(note.createdBy));
         }).toList();
+    }
+
+    /**
+     * Übergabe der erfassten Leads an das System des Händlers (CRM, Excel o. Ä.), Stakeholder-Feedback 24.11.2026.
+     * Inhalt wie bei {@link #list()}, nur als CSV-Datei.
+     */
+
+    @GET
+    @Path("/export")
+    @Produces(LEADS_CSV)
+    @Operation(summary = "Leads exportieren", description = "Liefert die Leads des eigenen Händlers als CSV-Datei "
+            + "(Semikolon, UTF-8 mit BOM), die Excel öffnen und ein CRM importieren kann.")
+    @APIResponse(responseCode = "200", description = "CSV-Datei mit den Leads", content = @Content(mediaType = LEADS_CSV))
+    public Response export() {
+        return Response.ok(LeadCsv.write(list()))
+                .header("Content-Disposition", "attachment; filename=\"leads.csv\"")
+                .build();
     }
 
     /**
