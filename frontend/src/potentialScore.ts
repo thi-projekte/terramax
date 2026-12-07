@@ -8,14 +8,6 @@ export const POTENTIAL_CONFIG = {
   maxCoverage: 1
 }
 
-export const POTENTIAL_CLASSES = [
-  { minHa: 0, points: 0.2 },
-  { minHa: 50, points: 0.4 },
-  { minHa: 150, points: 0.6 },
-  { minHa: 300, points: 0.8 },
-  { minHa: 600, points: 1.0 }
-]
-
 export type Outlet = { id: string; name: string; lat: number; lng: number }
 
 export type CellScore = {
@@ -55,15 +47,7 @@ export function reachFactor(distanceKm: number | null): number {
   return 0
 }
 
-export function potentialPoints(hectares: number): number {
-  let points = 0
-  for (const cls of POTENTIAL_CLASSES) {
-    if (hectares >= cls.minHa) points = cls.points
-  }
-  return points
-}
-
-export function scoreCell(h3Index: string, hectares: number, outlets: Outlet[]): CellScore {
+export function scoreCell(h3Index: string, hectares: number, outlets: Outlet[], regionalPoints: number): CellScore {
   const [lat, lng] = cellToLatLng(h3Index)
 
   let nearest: { outlet: Outlet; distanceKm: number } | null = null
@@ -76,7 +60,7 @@ export function scoreCell(h3Index: string, hectares: number, outlets: Outlet[]):
 
   const distanceKm = nearest ? nearest.distanceKm : null
   const factor = reachFactor(distanceKm)
-  const points = potentialPoints(hectares)
+  const points = regionalPoints
 
   return {
     h3Index,

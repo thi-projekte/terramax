@@ -1,284 +1,153 @@
-# Hello Service
+# TerraMax Geo-Service
 
-Minimaler Quarkus-Microservice für TerraMax zur Übung von
-Projektstruktur, Build und lokaler Entwicklung.
+Quarkus-Microservice zur regionalen Marktanalyse
+landwirtschaftlicher Vertriebsgebiete in Österreich.
 
-Der Service prüft Bearer-Tokens aus Keycloak und begrüßt den
-angemeldeten Benutzer. Fachlogik und Datenbank kommen später hinzu.
+## Funktionen
 
-## Voraussetzungen
+- H3-basierte regionale Geodaten
+- Agrar- und Kulturflächenanalyse
+- Betriebsstruktur und Maschinenstruktur
+- Klima-, Gelände- und Bewässerungsdaten
+- Allgemeines und kulturbezogenes Marktpotenzial
+- Synthetische John-Deere-Produktaffinitäten
+- Baureihenspezifisches regionales Produktpotenzial
+- Regionale Geschäftshypothesen und Vertriebsanalyse
+
+## Technologie
+
+- Java 25
+- Quarkus
+- PostgreSQL / PostGIS
+- Flyway
+- Keycloak / OpenID Connect
+- H3-Raster, Auflösung 6
+- NVIDIA Data Designer und Python
+
+## Lokaler Entwicklungsbetrieb
+
+Voraussetzungen:
 
 - JDK 25
-- Laufende Docker-Umgebung, beispielsweise Docker Desktop
-- Internetverbindung für die Downloads beim ersten Start
+- Docker
+- Konfigurierte Geo-Datenbank
+- Gültige OIDC-Konfiguration
 
-Maven wird über den mitgelieferten Maven Wrapper ausgeführt.
-Eine separate Maven-Installation ist nicht erforderlich.
+Im Verzeichnis geo-service starten:
 
-## Lokal starten
+    ./mvnw quarkus:dev
 
-Im Repository in den Service-Ordner wechseln:
+Der Geo-Service wird in der aktuellen lokalen
+Projektkonfiguration über Port 8083 angesprochen.
 
-```bash
-cd hello-service
-```
+Health-Check:
 
-Entwicklungsmodus starten:
+    curl http://localhost:8083/q/health
 
-```bash
-./mvnw quarkus:dev
-```
+Datenbank- und OIDC-Zugangsdaten werden entsprechend
+der Projektkonfiguration bereitgestellt.
 
-Quarkus Dev Services startet automatisch einen lokalen Keycloak-Container
-und importiert den TerraMax-Realm.
+Keine Passwörter oder Zugriffstokens in Git übernehmen.
 
-Der Service ist unter http://localhost:8080 erreichbar.
+## Geo-API
 
-Das Terminal bleibt während der Entwicklung geöffnet.
-Beenden mit Ctrl + C.
-
-## Konfiguration
-
-Die Datei `src/main/resources/application.properties` enthält:
-
-```properties
-quarkus.keycloak.devservices.realm-path=terramax-realm.json
-quarkus.oidc.client-id=terramax-hello-world
-```
-
-Die Realm-Datei liegt unter:
-
-```text
-src/main/resources/terramax-realm.json
-```
-
-Eine feste Keycloak-URL ist nicht hinterlegt.
-In Entwicklung und Test stellt Dev Services die Verbindung bereit.
-
-## Endpunkte
-
-| Endpunkt | Authentifizierung | Ergebnis |
-|---|---|---|
-| GET /hello | Gültiges Bearer-Token erforderlich | 200 mit persönlicher JSON-Begrüßung |
-| GET /q/health | Ohne Token erreichbar | 200 mit Status UP |
-| GET /me | Gültiges Bearer-Token | 200 mit Benutzername und TerraMax-Rollen |
-| GET /sales | Rolle `sales_professional` | 200, sonst 403 (ohne Token 401) |
-| GET /dealer | Rolle `dealer_principal` | 200, sonst 403 (ohne Token 401) |
-
-Beispiel für den Benutzer testuser:
-
-```json
-{"message":"Hello testuser"}
-```
-
-Ohne Token oder mit ungültigem beziehungsweise abgelaufenem Token
-antwortet `/hello` mit Status 401.
-
-## Rollen (#23)
-
-TerraMax kennt im MVP zwei Fachrollen. Sie werden in Keycloak als **Realm-Rollen**
-gepflegt und stehen im Access Token unter `realm_access.roles`. Quarkus liest sie
-dort automatisch aus; geprüft wird mit `@RolesAllowed` (siehe `Roles.java`).
-
-| Rolle | Bedeutung |
+| Endpunkt | Beschreibung |
 |---|---|
-| `sales_professional` | Sales Professional (Außendienst) |
-| `dealer_principal` | Dealer Principal (Händler-Geschäftsführung) |
+| GET /api/geo/h3 | Bestehende H3-Geodaten |
+| GET /api/geo/h3/enriched | Erweiterte regionale Kennzahlen |
+| GET /api/geo/h3/{h3Index}/details | Regionales Marktprofil |
+| GET /api/geo/h3/crops | Verfügbare Kulturarten |
+| GET /api/geo/h3/crop-areas?crop=... | Kulturflächen |
+| GET /api/geo/products | Produktkatalog |
+| GET /api/geo/products/potential?series=5ML | Produktpotenzial |
+| GET /api/geo/h3/{h3Index}/products | Regionale Produktzuordnungen |
+| GET /api/geo/h3/{h3Index}/products?crop=orchard | Kulturbezogene Produktzuordnungen |
 
-- **401 Unauthorized:** kein oder ungültiges Token – der Benutzer ist nicht angemeldet.
-- **403 Forbidden:** gültig angemeldet, aber ohne die nötige Rolle.
+Die erweiterten Geo- und Produktendpunkte sind
+für folgende Fachrollen freigegeben:
 
-Das Frontend blendet Funktionen passend zur Rolle aus. Das ist nur Komfort –
-der eigentliche Schutz ist die Prüfung im Backend.
+- sales_professional
+- dealer_principal
 
-Lokale Testnutzer im Realm (nur für Dev Services, nicht auf dem Server verwenden):
+Ohne gültiges Bearer-Token erfolgt HTTP 401.
+Bei fehlender erforderlicher Rolle erfolgt HTTP 403.
 
-| Benutzer | Passwort | Rolle |
-|---|---|---|
-| `sales` | `sales` | `sales_professional` |
-| `dealer` | `dealer` | `dealer_principal` |
-| `testuser` | (wie bisher) | keine Fachrolle |
+## Datenbankmigrationen
 
-Auf dem Server-Keycloak müssen die beiden Realm-Rollen ebenfalls angelegt und
-den Benutzern zugewiesen werden. Später (Okta) muss der Identity Provider die
-Rollen unter demselben Namen im Token liefern.
+Flyway verwaltet die Datenbankstruktur.
 
-### Zusammen mit dem Frontend lokal starten
+Aktueller Entwicklungsstand: V18.
 
-Im Dev-Modus läuft Keycloak fest auf Port **8180**, und das Frontend auf
-`http://localhost:5173` darf das Backend aufrufen (CORS, nur `%dev`).
+Die Erweiterungsdaten werden separat über ein
+validiertes Datenpaket bereitgestellt.
 
-```bash
-# Terminal 1
-cd hello-service
-./mvnw quarkus:dev
-
-# Terminal 2
-cd frontend
-cp .env.local.example .env.local   # einmalig: Frontend gegen lokalen Keycloak
-npm install
-npm run dev
-```
-
-Dann `http://localhost:5173` öffnen und als `sales`, `dealer` oder `testuser`
-anmelden. Unter „Backend-Prüfung (Demo)“ lassen sich `/me`, `/sales` und
-`/dealer` direkt aufrufen.
-
-## Manuell testen
-
-### Ohne Token
-
-```bash
-curl -i http://localhost:8080/hello
-```
-
-Erwartet:
-
-```text
-HTTP/1.1 401 Unauthorized
-```
-
-Eine leere Antwort ist dabei normal.
-
-### Health-Check
-
-```bash
-curl -i http://localhost:8080/q/health
-```
-
-Erwartet: Status 200 und JSON mit `"status":"UP"`.
-
-### Mit lokalem Testbenutzer
-
-1. http://localhost:8080/q/dev-ui/extensions öffnen.
-2. Bei OpenID Connect den Keycloak-Anbieter öffnen.
-3. Realm `terramax` auswählen.
-4. Als Client `terramax-dev-ui` eintragen.
-5. Über „Log into Single Page Application“ anmelden.
-6. Benutzername `testuser` und die im Team mitgeteilten lokalen
-   Zugangsdaten verwenden.
-7. Als Dienstpfad `/hello` eintragen.
-8. Den Aufruf über „With Access Token“ ausführen.
-
-Erwartet: Status 200.
-
-Der Antwortinhalt des Endpunkts lautet:
-
-```json
-{"message":"Hello testuser"}
-```
-
-Das Passwort des lokalen Testbenutzers kann vom Passwort auf der
-gemeinsamen Keycloak-Serverinstanz abweichen.
-
-Zugriffstokens laufen nach kurzer Zeit ab. Bei einem abgelaufenen
-Token erneut anmelden.
-
-### Antwort mit curl prüfen
-
-Den aktuellen Zugriffstoken aus der Dev UI als Bearer-Token mitsenden:
-
-```bash
-curl -i \
-  -H "Authorization: Bearer <ACCESS_TOKEN>" \
-  http://localhost:8080/hello
-```
-
-`<ACCESS_TOKEN>` durch den vollständigen aktuellen Zugriffstoken ersetzen.
-Den Zugriffstoken verwenden, nicht den ID-Token.
-
-Erwartet: Status 200 und die persönliche JSON-Begrüßung.
-
-Tokens und Passwörter nicht in Dateien oder Commits übernehmen.
-
-## Clients im lokalen Realm
-
-| Client | Aufgabe |
-|---|---|
-| terramax-hello-world | Client-Konfiguration des Microservices |
-| terramax-dev-ui | Anmeldung über die lokale Quarkus Dev UI |
-| publicClient | Anmeldung des TerraMax-Frontends |
-
-`terramax-dev-ui` ist ein öffentlicher Client für die lokale Entwicklung.
-Er erlaubt die Weiterleitung zur Dev UI auf localhost:8080.
-
-Der Service verwendet in `application.properties` weiterhin
-`terramax-hello-world`.
-
-Die PKCE-Vorgabe des Frontend-Clients `publicClient` bleibt unverändert.
-Der lokale Dev-UI-Client wird nicht für das produktive Frontend verwendet
-und soll nicht in die produktive Keycloak-Konfiguration übernommen werden.
+Siehe [Datenimport](seed/README.md).
 
 ## Automatisierte Tests
 
-Docker muss während des Testlaufs verfügbar sein.
+Docker muss während der Tests verfügbar sein.
 
-Im Ordner `hello-service` ausführen:
+    ./mvnw -B verify -Dquarkus.test.profile=test -Dquarkus.datasource.devservices.enabled=true
 
-```bash
-./mvnw test
-```
+Lokale Entwicklungs-Datenbanküberschreibungen müssen
+vor isolierten Tests entfernt beziehungsweise deaktiviert werden.
 
-Die vier Tests prüfen:
+Tests dürfen nicht gegen die produktive oder
+gemeinsam genutzte Projektdatenbank ausgeführt werden.
 
-- Mit simuliertem Benutzer alice: Status 200 und „Hello alice“
-- Ohne Token: Status 401
-- Mit ungültigem Token: Status 401
-- Health-Check ohne Token: Status 200 und Status UP
+## Architektur und Bewertungsmodelle
 
-Der Benutzer alice wird ausschließlich über `@TestSecurity` simuliert.
-Er muss dafür nicht im TerraMax-Realm vorhanden sein.
+Die vollständige technische Dokumentation befindet sich unter:
 
-Dieser Test prüft die Begrüßung für eine angemeldete Identität.
-Die echte Anmeldung und Token-Prüfung wird zusätzlich manuell mit
-Keycloak und dem Benutzer testuser geprüft.
+[TerraMax - Regionale Marktanalyse und Geodatenanreicherung](../docs/architecture/terramax-geo-enrichment.md)
 
-Die Tests verwenden standardmäßig Port 8081.
-Der Entwicklungsservice auf Port 8080 kann parallel weiterlaufen.
+## Modellgrenzen
 
-## Änderungen am lokalen Realm
+Synthetische Betriebs- und Produktdaten sind
+keine tatsächlichen Kundendaten.
 
-Die Realm-Datei ist die Grundlage für einen frischen lokalen
-Keycloak-Container.
+Die Bewertungsmodelle liefern relative Indikatoren
+für die regionale Marktanalyse und keine Absatzprognosen.
 
-Änderungen in der Keycloak-Admin-Oberfläche werden nicht automatisch
-in die JSON-Datei zurückgeschrieben.
-
-Für dauerhafte Änderungen muss die Realm-Datei im Repository angepasst
-und anschließend mit einem frischen lokalen Container geprüft werden.
-
-Beim Neuerstellen des Containers werden manuelle Änderungen aus dem
-bisherigen Container nicht übernommen. Dazu gehören auch lokal
-zurückgesetzte Benutzerpasswörter.
-
-## Server-Konfiguration
-
-Auf dem Server wird die Keycloak-Realm-URL über folgende
-Umgebungsvariable bereitgestellt:
-
-```text
-QUARKUS_OIDC_AUTH_SERVER_URL
-```
-
-Weitere OIDC-Einstellungen können passend zur Server-Konfiguration
-ebenfalls über Umgebungsvariablen gesetzt werden, beispielsweise:
-
-```text
-QUARKUS_OIDC_CLIENT_ID
-```
-
-Die Realm-Datei wird durch die hier verwendeten Dev Services nur
-in Entwicklung und Test importiert. Die gemeinsame Serverinstanz
-wird separat verwaltet.
-
-Server-Zugangsdaten und Tokens gehören nicht ins Repository.
+Die Produktbaureihen sind projektinterne Kandidaten.
+Ihre aktuelle regionale Verfügbarkeit und technische
+Eignung müssen separat geprüft werden.
 
 ## Zusammenarbeit
 
-Änderungen werden auf einem eigenen Branch entwickelt und per
-Pull Request mit Review nach main übernommen.
+Entwicklung auf Feature-Branches.
+Übernahme nach main über Pull Request und Review.
 
-Jedes Teammitglied soll den lokalen Start und einen Aufruf mit
-gültigem Token auf dem eigenen Rechner ausprobieren.
+Bezug: Ticket #17 und Ticket #129.
 
-Bezug: GitHub-Issue #10 „Hello World Microservice“.
+
+## Release und Versionierung
+
+Der Geo-Service verwendet das Git-Tag-Schema geo-x.y.z
+entsprechend der Versionierung der anderen TerraMax-Services.
+
+Beispiel: geo-0.1.0
+
+Ein entsprechender Git-Tag startet den GitHub-Actions-Workflow
+und erzeugt versionierte Docker-Images in der GHCR.
+
+Image:
+
+    ghcr.io/thi-projekte/terramax-geo-service
+
+Beispielhafte Image-Tags:
+
+- 0.1.0: konkrete Release-Version
+- 0.1: aktuelle Patch-Version innerhalb der Minor-Version
+- latest: aktuelles veröffentlichtes Release
+- main: aktueller Stand des Hauptbranches
+- sha-<commit>: commitbezogene Version
+
+Ein Release-Tag wird erst nach erfolgreichem Review
+und abgestimmter Übernahme nach main erstellt.
+
+Die Bereitstellung des Docker-Images enthält nicht
+automatisch das separate Geo-Datenpaket.
+
+Datenbankmigration und Datenimport müssen entsprechend
+der Importanleitung durchgeführt werden.

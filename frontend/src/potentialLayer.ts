@@ -2,40 +2,20 @@ import type { Feature, FeatureCollection, Polygon } from 'geojson'
 import { cellToLatLng, latLngToCell } from 'h3-js'
 import { fetchLocations } from './locationLayer'
 import { loadCustomers } from './crmExport'
-import { fetchGeoCells } from './geoLayer'
+import { loadRegionalAgriculture } from './regionalPotential'
 import { coverageScore, pickHighlights, scoreCell, type Coverage, type Highlight, type Outlet, type CellScore } from './potentialScore'
 
 const FARMLAND_RESOLUTION = 6
 
 export type PotentialResult = {
   farmland: Map<string, number>
+  scoresByCell: Map<string, CellScore>
   customerCells: Set<string>
   territoryCells: Set<string>
   coverageByCell: Map<string, Coverage>
   rankByCell: Map<string, number>
   highlights: Highlight[]
   outlets: Outlet[]
-}
-
-async function loadFarmland(): Promise<Map<string, number>> {
-  const data = await fetchGeoCells()
-  const farmland = new Map<string, number>()
-
-  for (const feature of data.features) {
-    const { h3Index, areaHa, cropType } = feature.properties
-
-    if (
-      h3Index &&
-      cropType === 'wheat_soy_combined' &&
-      typeof areaHa === 'number' &&
-      Number.isFinite(areaHa) &&
-      areaHa > 0
-    ) {
-      farmland.set(h3Index, areaHa)
-    }
-  }
-
-  return farmland
 }
 
 async function loadTerritoryRings(): Promise<number[][][]> {
@@ -58,12 +38,14 @@ function pointInRing(lat: number, lng: number, ring: number[][]): boolean {
 }
 
 export async function computePotential(isochroneCells: Set<string> | null = null): Promise<PotentialResult> {
-  const [farmland, customers, rings, locations] = await Promise.all([
-    loadFarmland(),
+  const [regional, customers, rings, locations] = await Promise.all([
+    loadRegionalAgriculture(),
     loadCustomers(),
     loadTerritoryRings(),
     fetchLocations()
   ])
+
+  const { farmland, scores } = regional
 
   const outlets: Outlet[] = locations.features
     .filter((f) => f.properties?.category === 'john_deere')
@@ -84,13 +66,20 @@ export async function computePotential(isochroneCells: Set<string> | null = null
     if (isochroneCells && isochroneCells.has(h3Index)) isochroneSet.add(h3Index)
   }
 
-  const scored: CellScore[] = [...farmland].map(([h3Index, hectares]) => scoreCell(h3Index, hectares, outlets))
+  const scored: CellScore[] = [...scores].map(
+    ([h3Index, points]) =>
+      scoreCell(h3Index, farmland.get(h3Index)!, outlets, points)
+  )
+
+  const scoresByCell = new Map(
+    scored.map(cell => [cell.h3Index, cell])
+  )
 
   const coverageByCell = new Map<string, Coverage>()
   for (const h3Index of farmland.keys()) {
     const coverage = coverageScore(h3Index, customerCells, territoryCells, isochroneCells ? isochroneSet : null)
     if (!isochroneCells) {
-      const nearest = scored.find((s) => s.h3Index === h3Index)
+      const nearest = scoresByCell.get(h3Index)
       const near = nearest && nearest.distanceKm !== null && nearest.distanceKm <= 60 ? 1 : 0
       coverage.isochrone = near
       coverage.total = coverage.customer + coverage.territory + near
@@ -103,5 +92,5 @@ export async function computePotential(isochroneCells: Set<string> | null = null
 
   const highlights = pickHighlights(scored, coverageByCell).filter((h) => h.weightedPotential > 0)
 
-  return { farmland, customerCells, territoryCells, coverageByCell, rankByCell, highlights, outlets }
+  return { farmland, scoresByCell, customerCells, territoryCells, coverageByCell, rankByCell, highlights, outlets }
 }

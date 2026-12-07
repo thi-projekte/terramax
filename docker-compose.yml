@@ -275,6 +275,8 @@ services:
   # --- Geo-Service (Ticket #65) ---
 
   geo-service:
+    # Release-Schema: Git-Tag geo-x.y.z -> Image-Tag x.y.z.
+    # Bis zum ersten abgestimmten Release weiterhin main verwenden.
     image: ghcr.io/thi-projekte/terramax-geo-service:main
     restart: unless-stopped
     environment:

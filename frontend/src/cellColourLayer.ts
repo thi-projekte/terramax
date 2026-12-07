@@ -1,25 +1,32 @@
+import { contextualPotential } from './contextualPotential'
+import { getCropAnalysis } from './cropAnalysisState'
+import type { GeoJSONSource } from 'mapbox-gl'
+import { appendCropPotential } from './cropPotentialPopup'
+import { addRegionalDetailsButton } from './regionalPopup'
 import mapboxgl from 'mapbox-gl'
 import type { Map as MapboxMap } from 'mapbox-gl'
 import type { Feature, Polygon } from 'geojson'
 import { cellToLatLng } from 'h3-js'
 import { computePotential } from './potentialLayer'
 import { classifyCell, CELL_COLOURS, type CellColour } from './cellColors'
-import { haversineKm, reachFactor, potentialPoints, type Highlight } from './potentialScore'
+import { haversineKm, type Highlight } from './potentialScore'
 
 const STATUS_TEXT: Record<CellColour, string> = {
   yellow: 'Empfehlung',
   green: 'Kunde vorhanden',
-  white: 'Weizen- und Sojafläche ohne Kunde',
-  red: 'Keine bekannten Weizen- und Sojaflächen'
+  white: 'Agrarfläche ohne Kunde',
+  red: 'Keine bekannten Agrarflächen'
 }
 
 export async function addCellColourLayer(
   map: MapboxMap,
   grid: Feature<Polygon>[],
-  isochroneCells: Set<string> | null
+  isochroneCells: Set<string> | null,
+  onRecommendationsChange?: (items: Highlight[]) => void
 ): Promise<Highlight[]> {
   try {
-    const { farmland, customerCells, territoryCells, coverageByCell, rankByCell, highlights, outlets } = await computePotential(isochroneCells)
+    const base = await computePotential(isochroneCells)
+    const { farmland, scoresByCell, customerCells, territoryCells, coverageByCell, rankByCell, highlights, outlets } = base
     const recommended = new Set(highlights.map((h) => h.h3Index))
 
     const features: Feature<Polygon, Record<string, unknown>>[] = []
@@ -43,7 +50,7 @@ export async function addCellColourLayer(
         const d = haversineKm(lat, lng, o.lat, o.lng)
         if (distanceKm === null || d < distanceKm) distanceKm = d
       }
-      const factor = reachFactor(distanceKm)
+      const score = scoresByCell.get(h3Index)
       const coverage = coverageByCell.get(h3Index)
       const rank = rankByCell.get(h3Index)
 
@@ -55,7 +62,8 @@ export async function addCellColourLayer(
           status: STATUS_TEXT[colour],
           h3Index,
           hectares: hasFarmland ? Math.round(hectares) : -1,
-          weighted: hasFarmland ? Math.round(potentialPoints(hectares) * factor * 100) / 100 : -1,
+          weighted: score ? Math.round(score.weightedPotential * 10) / 10 : -1,
+           regionalPoints: score?.potentialPoints ?? -1,
           distanceKm: distanceKm === null ? -1 : Math.round(distanceKm),
           customer: hasCustomer ? 1 : 0,
           territory: territoryCells.has(h3Index) ? 1 : 0,
@@ -75,7 +83,7 @@ export async function addCellColourLayer(
       id: 'cell-colours-fill',
       type: 'fill',
       source: 'cell-colours',
-      paint: { 'fill-color': ['get', 'colour'], 'fill-opacity': ['get', 'opacity'] }
+      paint: { 'fill-color': ['get', 'colour'], 'fill-opacity': 0 }
     })
 
 
@@ -84,40 +92,218 @@ export async function addCellColourLayer(
       if (!props) return
 
       const box = document.createElement('div')
-      box.style.cssText = 'color:#222;padding:6px;text-align:left;font-size:13px;line-height:1.4;word-break:break-word'
+      box.style.cssText =
+        'color:#172033;padding:10px;text-align:left;' +
+        'font-family:inherit;width:270px;max-width:100%;' +
+        'box-sizing:border-box;line-height:1.4'
 
-      const title = document.createElement('strong')
-      title.textContent = 'Zelle: ' + String(props.status)
-      box.append(title)
-
-      const noFarmland = Number(props.hectares) < 0
-      const rank = Number(props.rank)
-
-      const rows = [
-        ['Weizen- und Sojafläche', noFarmland ? 'unbekannt' : String(props.hectares) + ' ha'],
-        ['Gewichtetes Potenzial', noFarmland ? 'unbekannt' : String(props.weighted) + ' Punkte'],
-        ['Entfernung zum Outlet', Number(props.distanceKm) < 0 ? 'unbekannt' : String(props.distanceKm) + ' km (Zellmitte)'],
-        ['Abdeckung', String(props.coverage) + ' von 3 (Kunde ' + String(props.customer) + ', Vertriebsgebiet ' + String(props.territory) + ', Fahrzeitabdeckung ' + String(props.isochrone) + ')'],
-        ['Rang', rank < 0 ? 'nicht bewertet (kein positiver Flächenwert)' : 'Rang ' + String(rank) + ' nach Potenzial'],
-        ['Datenquelle', noFarmland ? 'kein Wert vorhanden' : 'INVEKOS Österreich 2024 (vorläufig)'],
-          ['Konfidenz', noFarmland ? 'unbekannt' : (Number(props.coverage) > 0 || (Number(props.rank) >= 1 && Number(props.rank) <= 10) ? '▮▯▯ niedrig' : '▮▮▯ mittel')],
-          ['Begruendung', noFarmland ? 'kein Flaechenwert vorhanden' : (Number(props.coverage) > 0 || (Number(props.rank) >= 1 && Number(props.rank) <= 10) ? 'schwächste Quelle sind die Testdaten (Kunden, Gebiete)' : 'Weizen- und Sojafläche, vorläufige Auswertung')],
-        ['H3-Zelle', String(props.h3Index)]
-      ]
-      for (const [label, value] of rows) {
-        const p = document.createElement('p')
-        p.textContent = label + ': ' + value
-        box.append(p)
+      function numeric(value: unknown): number | null {
+        if (value === null || value === undefined || value === '') return null
+        const n = Number(value)
+        return Number.isFinite(n) && n >= 0 ? n : null
       }
 
+      function fmt(value: number | null, digits = 1): string {
+        return value === null ? '–' :
+          value.toLocaleString('de-DE', {
+            maximumFractionDigits: digits
+          })
+      }
+
+      const score = numeric(props.regionalPoints)
+      const weighted = numeric(props.weighted)
+      const hectares = numeric(props.hectares)
+      const distance = numeric(props.distanceKm)
+      const coverage = numeric(props.coverage)
+      const rank = numeric(props.rank)
+
+      const title = document.createElement('h3')
+      title.textContent = 'Regionales Marktpotenzial'
+      title.style.cssText =
+        'font-size:15px;font-weight:700;margin:0 0 16px'
+
+      box.append(title)
+
+      const hero = document.createElement('div')
+      hero.style.cssText =
+        'display:flex;align-items:center;gap:14px;margin-bottom:16px'
+
+      const color =
+        score === null ? '#9ca3af' :
+        score >= 80 ? '#7028a0' :
+        score >= 60 ? '#b83280' :
+        score >= 40 ? '#e76f51' :
+        score >= 20 ? '#f6ad55' :
+        '#d4ad50'
+
+      const category =
+        score === null ? 'Nicht bewertet' :
+        score >= 80 ? 'Sehr hohes Potenzial' :
+        score >= 60 ? 'Hohes Potenzial' :
+        score >= 40 ? 'Mittleres Potenzial' :
+        score >= 20 ? 'Geringes Potenzial' :
+        'Sehr geringes Potenzial'
+
+      const ring = document.createElement('div')
+      ring.style.cssText =
+        'width:100px;height:100px;border-radius:50%;' +
+        'flex-shrink:0;display:grid;place-items:center;' +
+        'background:conic-gradient(' + color + ' ' +
+        Math.min(100, score ?? 0) +
+        '%,#e5e7eb 0)'
+
+      const inner = document.createElement('div')
+      inner.style.cssText =
+        'width:82px;height:82px;border-radius:50%;' +
+        'background:white;display:flex;flex-direction:column;' +
+        'align-items:center;justify-content:center'
+
+      const scoreText = document.createElement('strong')
+      scoreText.textContent = fmt(score)
+      scoreText.style.cssText =
+        'font-size:26px;line-height:1.1;color:' + color
+
+      const scale = document.createElement('small')
+      scale.textContent = 'von 100'
+      scale.style.color = '#64748b'
+
+      inner.append(scoreText, scale)
+      ring.append(inner)
+
+      const status = document.createElement('div')
+      status.style.flex = '1'
+
+      const categoryTitle = document.createElement('strong')
+      categoryTitle.textContent = category
+      categoryTitle.style.cssText =
+        'font-size:15px;display:block;margin-bottom:5px'
+
+      const rankText = document.createElement('div')
+      rankText.textContent = rank !== null && rank > 0
+        ? 'Rang ' + fmt(rank, 0)
+        : 'Ohne Rang'
+
+      rankText.style.cssText =
+        'font-size:12px;color:#64748b'
+
+      const customer = document.createElement('div')
+      customer.textContent = Number(props.customer) === 1
+        ? 'Bekannter Kunde vorhanden'
+        : 'Kein bekannter Kunde'
+
+      customer.style.cssText =
+        'font-size:12px;margin-top:8px;color:#475569'
+
+      status.append(categoryTitle, rankText, customer)
+      hero.append(ring, status)
+      box.append(hero)
+
+      const grid = document.createElement('div')
+      grid.style.cssText =
+        'display:grid;grid-template-columns:1fr 1fr;' +
+        'gap:9px;border-top:1px solid #e5e7eb;' +
+        'padding-top:12px'
+
+      function metric(label: string, value: string) {
+        const card = document.createElement('div')
+        card.style.cssText =
+          'background:#f8fafc;border:1px solid #e2e8f0;' +
+          'border-radius:8px;padding:10px'
+
+        const caption = document.createElement('div')
+        caption.textContent = label
+        caption.style.cssText =
+          'font-size:11px;color:#64748b;margin-bottom:4px'
+
+        const amount = document.createElement('strong')
+        amount.textContent = value
+        amount.style.cssText =
+          'font-size:17px;font-weight:700;color:#172033'
+
+        card.append(caption, amount)
+        grid.append(card)
+      }
+
+      metric('Agrarfläche',
+        hectares === null ? '–' : fmt(hectares, 0) + ' ha')
+
+      metric('Nächster JD-Händler',
+        distance === null ? '–' : fmt(distance, 0) + ' km')
+
+      metric('Marktabdeckung',
+        coverage === null ? '–' : fmt(coverage, 0) + ' von 3')
+
+      metric('Vertriebspotenzial', fmt(weighted))
+
+      box.append(grid)
+
+      const confidence = document.createElement('p')
+      confidence.textContent = score === null
+        ? 'Konfidenz: unbekannt'
+        : 'Konfidenz: niedrig · Modell- und Testdaten'
+
+      confidence.style.cssText =
+        'font-size:11px;color:#64748b;margin:12px 0 2px'
+
+      box.append(confidence)
+
+      appendCropPotential(
+        box,
+        map,
+        String(props.h3Index),
+        {
+          score,
+          coverage: score === null ? null : coverage,
+          customer: Number(props.customer) === 1,
+          distanceKm: distance
+        }
+      )
+       addRegionalDetailsButton(box, String(props.h3Index))
+
       setTimeout(() => {
-        new mapboxgl.Popup({ closeButton: true, maxWidth: '300px' })
+        new mapboxgl.Popup({ closeButton: true, maxWidth: '330px' })
           .setLngLat(event.lngLat)
           .setDOMContent(box)
           .addTo(map)
       }, 0)
     })
-    return highlights
+    function refreshRecommendations() {
+      const active = contextualPotential(
+        base, getCropAnalysis(map)
+      )
+
+      const selected = new Set(
+        active.highlights.map(h => h.h3Index)
+      )
+
+      const updated = features.map(feature => ({
+        ...feature,
+        properties: {
+          ...feature.properties,
+          opacity: selected.has(
+            String(feature.properties.h3Index)
+          ) ? 0.55 : 0
+        }
+      }))
+
+      map.getSource<GeoJSONSource>(
+        'cell-colours'
+      )?.setData({
+        type: 'FeatureCollection',
+        features: updated
+      })
+
+      onRecommendationsChange?.(active.highlights)
+
+      return active.highlights
+    }
+
+    map.on(
+      'cropanalysischange',
+      refreshRecommendations
+    )
+
+    return refreshRecommendations()
   } catch (error) {
     console.error('Fehler bei den Zellfarben:', error)
     return []

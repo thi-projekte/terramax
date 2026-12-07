@@ -17,7 +17,7 @@ export default function Marktkarte() {
         <Card
           className="map-card"
           title="Marktkarte Österreich"
-          sub="Weizen- und Sojaflächen je H3-Zelle, Händlerstandorte und Gebiete"
+          sub="Regionales Marktpotenzial, Agrarstruktur, Händlerstandorte und Gebiete"
           actions={
             <button type="button" className="btn primary sm" onClick={openCapture}>
               + Interessent erfassen

@@ -23,9 +23,9 @@ const GROUPS: Group[] = [
     },
     {
         key: 'whiteSpots',
-        label: 'Weiße Flecken und Empfehlungen',
+        label: 'Potenzielle Marktlücken (ab 60 Punkten)',
         color: '#ffffff',
-        layers: ['white-spots-fill', 'white-spots-lines', 'cell-colours-fill', 'cell-colours-lines']
+        layers: ['white-spots-fill', 'white-spots-lines', 'cell-colours-fill']
     }
 ]
 
@@ -35,7 +35,7 @@ export default function DealerLayerToggles({ mapRef }: Props) {
     const [visible, setVisible] = useState<Record<string, boolean>>({
         territories: true,
         customers: true,
-        whiteSpots: true
+        whiteSpots: false
     })
 
     const toggle = (group: Group, checked: boolean) => {
@@ -52,7 +52,7 @@ export default function DealerLayerToggles({ mapRef }: Props) {
     return (
         <>
             <div style={{ marginTop: '12px' }}>
-                <strong>Dealer Principal: Mein Gebiet</strong>
+                <strong>Marktabdeckung</strong>
             </div>
             {GROUPS.map((group) => (
                 <label

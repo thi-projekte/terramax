@@ -28,9 +28,9 @@ export const CATEGORY_STYLE: Record<
   LocationCategory,
   { color: string; label: string; suffix?: string }
 > = {
-  competitor: { color: '#dc2626', label: 'Wettbewerber' },
-  mixed_competitor: { color: '#f97316', label: 'Mehrmarken/unbekannt' },
-  john_deere: { color: '#367C2B', label: 'John Deere', suffix: 'Beispieldaten' }
+  competitor: { color: '#2563eb', label: 'Wettbewerber' },
+  mixed_competitor: { color: '#06b6d4', label: 'Mehrmarken/unbekannt' },
+  john_deere: { color: '#22c55e', label: 'John Deere', suffix: 'Beispieldaten' }
 }
 
 /** properties eines Standort-Features laut API-Vertrag (Felder können fehlen oder null sein). */
@@ -318,10 +318,10 @@ export function addLocationLayers(
       filter: ['has', 'point_count'],
       paint: {
         'circle-color': color,
-        'circle-opacity': 0.85,
+        'circle-opacity': 1,
         'circle-radius': ['step', ['get', 'point_count'], 14, 10, 18, 30, 24],
         'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': 2
+        'circle-stroke-width': 2.5
       }
     })
 
@@ -348,7 +348,7 @@ export function addLocationLayers(
         'circle-color': color,
         'circle-radius': 7,
         'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': 2
+        'circle-stroke-width': 2.5
       }
     })
 

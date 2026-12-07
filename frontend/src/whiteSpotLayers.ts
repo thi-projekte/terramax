@@ -1,79 +1,100 @@
-import type { Map as MapboxMap } from 'mapbox-gl'
-import { cellToBoundary, latLngToCell } from 'h3-js'
+import type {
+  Map as MapboxMap,
+  GeoJSONSource
+} from 'mapbox-gl'
+import { cellToBoundary } from 'h3-js'
 import type { Feature, Polygon } from 'geojson'
-import { loadCustomers } from './crmExport'
-import { fetchGeoCells } from './geoLayer'
-
-const FARMLAND_RESOLUTION = 6
-
-async function loadFarmland(): Promise<Map<string, number>> {
-    const data = await fetchGeoCells()
-    const farmland = new Map<string, number>()
-
-    for (const feature of data.features) {
-        const { h3Index, areaHa, cropType } = feature.properties
-
-        if (
-            h3Index &&
-            cropType === 'wheat_soy_combined' &&
-            typeof areaHa === 'number' &&
-            Number.isFinite(areaHa) &&
-            areaHa > 0
-        ) {
-            farmland.set(h3Index, areaHa)
-        }
-    }
-
-    return farmland
-}
+import { computePotential } from './potentialLayer'
+import { contextualPotential } from './contextualPotential'
+import { getCropAnalysis } from './cropAnalysisState'
 
 export async function addWhiteSpotLayers(map: MapboxMap) {
-    try {
-        const farmland = await loadFarmland()
-        const customers = await loadCustomers()
+  try {
+    const base = await computePotential()
 
-        // Zellen (Aufloesung 6), in denen mindestens ein Kunde sitzt
-        const customerCells = new Set<string>()
-        for (const c of customers) {
-            customerCells.add(latLngToCell(c.lat, c.lng, FARMLAND_RESOLUTION))
-        }
+    function buildFeatures(): Feature<Polygon>[] {
+      const {
+        farmland,
+        scoresByCell,
+        customerCells,
+        coverageByCell
+      } = contextualPotential(base, getCropAnalysis(map))
 
-        const features: Feature<Polygon>[] = []
-        for (const [h3Index, hectares] of farmland) {
-            if (customerCells.has(h3Index)) continue
-            const boundary = cellToBoundary(h3Index, true)
-            features.push({
-                type: 'Feature',
-                properties: { h3Index, hectares },
-                geometry: { type: 'Polygon', coordinates: [[...boundary, boundary[0]]] }
-            })
-        }
+      const features: Feature<Polygon>[] = []
 
-        map.addSource('white-spots', {
-            type: 'geojson',
-            data: { type: 'FeatureCollection', features }
+      for (const [h3Index, hectares] of farmland) {
+        if (customerCells.has(h3Index)) continue
+
+        const score = scoresByCell.get(h3Index)
+        const coverage = coverageByCell.get(h3Index)
+
+        if (!score || score.potentialPoints < 60) continue
+        if (!coverage || coverage.total > 1) continue
+
+        const boundary = cellToBoundary(h3Index, true)
+
+        features.push({
+          type: 'Feature',
+          properties: { h3Index, hectares },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[...boundary, boundary[0]]]
+          }
         })
+      }
 
-        map.addLayer({
-            id: 'white-spots-fill',
-            type: 'fill',
-            source: 'white-spots',
-            paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.45 }
-        })
-
-        map.addLayer({
-            id: 'white-spots-lines',
-            type: 'line',
-            source: 'white-spots',
-            paint: { 'line-color': '#ffffff', 'line-width': 2 }
-        })
-
-        console.log(
-            'Zellen mit Weizen- und Sojaflaeche: ' + farmland.size +
-            ', Zellen mit Kunden: ' + customerCells.size +
-            ', weisse Flecken: ' + features.length
-        )
-    } catch (error) {
-        console.error('Fehler bei den weissen Flecken:', error)
+      return features
     }
+
+    map.addSource('white-spots', {
+      type: 'geojson',
+      data: {
+        type: 'FeatureCollection',
+        features: buildFeatures()
+      }
+    })
+
+    map.addLayer({
+      id: 'white-spots-fill',
+      type: 'fill',
+      source: 'white-spots',
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-color': '#ffffff',
+        'fill-opacity': 0.88
+      }
+    })
+
+    map.addLayer({
+      id: 'white-spots-lines',
+      type: 'line',
+      source: 'white-spots',
+      layout: { visibility: 'none' },
+      paint: {
+        'line-color': '#9ca3af',
+        'line-width': 1.8,
+        'line-opacity': 0.85,
+        'line-dasharray': [2, 1]
+      }
+    })
+
+    if (map.getLayer('cell-colours-fill')) {
+      map.moveLayer('cell-colours-fill')
+    }
+
+    map.on('cropanalysischange', () => {
+      const source =
+        map.getSource<GeoJSONSource>('white-spots')
+
+      source?.setData({
+        type: 'FeatureCollection',
+        features: buildFeatures()
+      })
+    })
+
+  } catch (error) {
+    console.error(
+      'Fehler bei den weissen Flecken:', error
+    )
+  }
 }

@@ -1,0 +1,15 @@
+series,manufacturer,segment,application,source_type
+5E,John Deere,utility,small_farms,manufacturer
+5EN,John Deere,specialty,orchard_vineyard,manufacturer
+5G,John Deere,specialty,orchard_vineyard,manufacturer
+5ML,John Deere,specialty,orchard_specialty_crops,manufacturer
+5M,John Deere,utility,grassland_livestock_mixed,manufacturer
+6M,John Deere,utility,arable_mixed,manufacturer
+6R,John Deere,premium,professional_arable,manufacturer
+7R,John Deere,high_power,intensive_arable,manufacturer
+8R,John Deere,high_power,heavy_field_operations,manufacturer
+8RT,John Deere,tracked,heavy_field_operations,manufacturer
+8RX,John Deere,tracked,large_scale_arable,manufacturer
+9R,John Deere,high_power,large_scale_arable,manufacturer
+9RT,John Deere,tracked,heavy_draft_operations,manufacturer
+9RX,John Deere,tracked,large_scale_arable,manufacturer
