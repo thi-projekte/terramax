@@ -133,7 +133,7 @@ Frontend-Origin in `CORS_ORIGINS` erlauben.
 ## Deployment
 
 Das Image `ghcr.io/thi-projekte/terramax-frontend` wird bei jedem Push auf `main` (Tags `main`,
-`sha-<commit>`) und bei jedem Git-Tag `v*` gebaut (`.github/workflows/frontend.yml`). Da Vite `VITE_*` beim Build ins JS schreibt, werden die
+`sha-<commit>`) und bei jedem Git-Tag `frontend-*` gebaut (`.github/workflows/frontend.yml`). Da Vite `VITE_*` beim Build ins JS schreibt, werden die
 URLs als Build-Args übergeben. Sie kommen aus den GitHub-Repository-Variablen
 (Settings → Secrets and variables → Actions → Variables):
 
@@ -158,7 +158,7 @@ Image-Version:
 
 ```sh
 git checkout main && git pull
-git tag v0.2.0 && git push origin v0.2.0   # erzeugt die Image-Tags 0.2.0, 0.2, latest, sha-<commit>
+git tag frontend-0.2.0 && git push origin frontend-0.2.0   # erzeugt die Image-Tags 0.2.0, 0.2, latest, sha-<commit>
 ```
 
 Danach in der Root-`docker-compose.yml` beim Service `frontend` die neue Version eintragen
