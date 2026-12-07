@@ -1,7 +1,23 @@
+import type {
+  RegionalBusinessContext
+} from './regionalBusinessAssessment'
+import {
+  appendBusinessHypothesis
+} from './businessHypothesisPopup'
+import {
+  enablePopupScrolling,
+  fitPopupIntoMap
+} from './popupScrolling'
+import {
+  appendCropProducts
+} from './cropProductPopup'
+import {
+  appendProductPotential
+} from './productPotentialPopup'
 import type { Map as MapboxMap } from 'mapbox-gl'
 import { getCropAnalysis } from './cropAnalysisState'
 
-export function appendCropPotential(
+function appendCropPotentialOnly(
   container: HTMLElement,
   map: MapboxMap,
   h3Index: string,
@@ -106,4 +122,23 @@ export function appendCropPotential(
 
   section.append(source)
   container.append(section)
+}
+
+
+export function appendCropPotential(
+  container: HTMLElement,
+  map: MapboxMap,
+  h3Index: string,
+  context: RegionalBusinessContext = {}
+) {
+  appendCropPotentialOnly(container, map, h3Index)
+  appendProductPotential(container, map, h3Index)
+  appendCropProducts(container, map, h3Index)
+
+  appendBusinessHypothesis(
+    container, map, h3Index, context
+  )
+
+  enablePopupScrolling(container)
+  fitPopupIntoMap(container, map)
 }

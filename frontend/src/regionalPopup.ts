@@ -1,3 +1,9 @@
+import {
+  enablePopupScrolling
+} from './popupScrolling'
+import {
+  addRegionalProductRecommendations
+} from './regionalProductRecommendations'
 import { fetchEnrichedGeoDetails } from './enrichedGeoLayer'
 
 function format(value: unknown, unit = ''): string {
@@ -64,6 +70,23 @@ export function addRegionalDetailsButton(
     'overscroll-behavior:contain;padding-right:6px;' +
     'font-size:14px;text-align:left'
 
+  dialog.style.flexDirection = 'column'
+
+  header.style.flexShrink = '0'
+  cellLabel.style.flexShrink = '0'
+
+  content.style.height = 'auto'
+  content.style.flex = '1 1 0'
+  content.style.minHeight = '0'
+  content.style.overflowY = 'auto'
+  content.style.overflowX = 'hidden'
+  content.style.overscrollBehavior = 'contain'
+  content.style.touchAction = 'pan-y'
+  content.style.position = 'relative'
+  content.style.pointerEvents = 'auto'
+
+  enablePopupScrolling(content)
+
   dialog.append(header, cellLabel, content)
 
   dialog.addEventListener('close', () => {
@@ -77,6 +100,8 @@ export function addRegionalDetailsButton(
   button.onclick = async () => {
     if (!dialog.isConnected) document.body.append(dialog)
     if (!dialog.open) dialog.showModal()
+
+    dialog.style.display = 'flex'
 
     if (loaded) return
 
@@ -191,6 +216,13 @@ export function addRegionalDetailsButton(
       } else {
         row('Maschinenprofile', 'Nicht modelliert')
       }
+
+      addRegionalProductRecommendations(
+        content,
+        h3Index,
+        r.crop_categories ?? {},
+        container.dataset.activeCropCategory ?? ''
+      )
 
       loaded = true
       button.textContent = 'Regionales Marktprofil anzeigen'

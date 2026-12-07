@@ -1,3 +1,4 @@
+import ProductAssessmentModel from './ProductAssessmentModel'
 import { CROP_WEIGHTS } from '../cropPotential'
 import RoleSections from '../RoleSections'
 import { Card, Section } from '../ui/components'
@@ -282,6 +283,8 @@ export default function Bewertungsmodell() {
         </Card>
       </Section>
 
+      <ProductAssessmentModel />
+
       <Section title="Methodik und Berechnungsgrundlagen">
         <Card>
 
@@ -451,7 +454,7 @@ export default function Bewertungsmodell() {
 
             <p>
               <b>Einschränkung:</b> Es liegen keine
-              kulturspezifischen Betriebs- oder Maschinenbestände vor.
+              tatsächlich erhobenen kulturspezifischen Betriebs- oder Maschinenbestände vor.
               Das Modell bewertet die Flächenstruktur,
               nicht die tatsächliche Kaufwahrscheinlichkeit.
               Werte verschiedener Kulturen sind aufgrund
@@ -513,7 +516,7 @@ export default function Bewertungsmodell() {
 
             <p>
               <b>Vertriebspotenzial =
-              aktiver Potenzialindex × Entfernungsfaktor</b>
+              allgemeiner oder kulturbezogener Potenzialindex × Entfernungsfaktor</b>
             </p>
 
             <p className="small muted">
@@ -543,7 +546,7 @@ export default function Bewertungsmodell() {
 
             <p>
               Potenzielle Marktlücken sind Regionen
-              mit mindestens 60 Punkten im aktiven Potenzialmodell,
+              mit mindestens 60 Punkten im allgemeinen oder kulturbezogenen Potenzialmodell,
               ohne bekannten Kunden und mit maximal
               einem Abdeckungspunkt.
             </p>
@@ -583,7 +586,139 @@ export default function Bewertungsmodell() {
             </p>
           </Detail>
 
-          <Detail title="9. Einschränkungen und Datenqualität">
+          <Detail title="9. Synthetische Betriebsspezialisierung">
+            <p>
+              NVIDIA Data Designer erzeugt Zufallsstichproben.
+              Python ordnet jedem synthetischen Betrieb anhand
+              der regionalen Kulturflächenanteile eine
+              Kulturkategorie zu.
+            </p>
+            <p>
+              Flächenanteile entsprechen nicht automatisch
+              tatsächlichen Betriebsanteilen.
+              Die Zuordnungen sind synthetische Modellannahmen.
+            </p>
+          </Detail>
+
+          <Detail title="10. Produktaffinität">
+            <p>
+              Die Produktaffinität wird anhand von Kultur,
+              Betriebsgröße und modellierten Leistungsklassen
+              berechnet.
+            </p>
+            <p style={{ fontFamily: 'monospace' }}>
+              A = 100 × (0,50 × C + 0,30 × G + 0,20 × L)
+            </p>
+            <ul>
+              <li>C: Kulturgewicht geteilt durch 5.</li>
+              <li>
+                G: Größenfit anhand modellierter Mindest-
+                und bevorzugter Betriebsgrößen.
+              </li>
+              <li>
+                L: Anteil passender modellierter
+                Traktorenleistungsklassen.
+              </li>
+            </ul>
+            <p>
+              Unterhalb der Mindestbetriebsgröße wird
+              eine Baureihe ausgeschlossen. Oberhalb der
+              bevorzugten Maximalgröße sinkt der Größenfit
+              proportional zur Betriebsfläche.
+            </p>
+            <p>
+              Bei Betrieben ohne Traktoren werden
+              die verbleibenden Gewichte durch 0,8 geteilt.
+            </p>
+            <p>
+              Die primäre Baureihe wird zufällig mit
+              einer zur dritten Potenz der Affinität
+              proportionalen Wahrscheinlichkeit ausgewählt.
+              Der beste verbleibende Kandidat bildet
+              gegebenenfalls die alternative Baureihe.
+            </p>
+            <p>
+              Ohne zulässigen Kandidaten erfolgt
+              keine Produktzuordnung.
+            </p>
+          </Detail>
+
+          <Detail title="11. Regionaler Produktpotenzialindex">
+            <p style={{ fontFamily: 'monospace' }}>
+              P = 100 × (0,70 × N(B) + 0,30 × A/100)
+            </p>
+            <ul>
+              <li>B: Anzahl primär zugeordneter Betriebe.</li>
+              <li>A: Durchschnittliche Produktaffinität.</li>
+              <li>N(B) = B / (B + 0,4 × P95).</li>
+            </ul>
+            <p>
+              Das 95. Perzentil wird für jede Baureihe
+              separat anhand positiver Betriebsanzahlen
+              berechnet.
+            </p>
+            <p>
+              Alternative Zuordnungen werden nicht
+              zusätzlich gezählt.
+              Ohne Zuordnung beträgt das Potenzial
+              bei vorhandenen Modelldaten null.
+              Fehlende Modelldaten bleiben unbekannt.
+            </p>
+            <p>
+              Werte verschiedener Baureihen sind
+              nicht direkt vergleichbar.
+              Bei seltenen Baureihen muss insbesondere
+              die absolute Betriebsanzahl beachtet werden.
+            </p>
+            <p>
+              Das Produktmodell verändert nicht die
+              allgemeinen Top-10-Empfehlungen und White Spots.
+            </p>
+          </Detail>
+
+          <Detail title="12. Geschäftshypothesen und Vertriebsanalyse">
+            <p>
+              Für alle 33 Kennzahlen und 20 Kulturkategorien
+              werden Geschäftshypothesen,
+              Vertriebsmaßnahmen und Einschränkungen
+              hinterlegt.
+            </p>
+            <p>
+              Einzelne Kulturarten und Produktbaureihen
+              werden dynamisch berücksichtigt.
+              Die regionale Geschäftsanalyse bewertet
+              zusätzlich die Kennzahlen der ausgewählten
+              H3-Zelle.
+            </p>
+            <ul>
+              <li>
+                Allgemeines Marktpotenzial:
+                regionale Priorität, Marktabdeckung,
+                Kundeninformation und Händlerreichweite.
+              </li>
+              <li>
+                Kulturpotenzial:
+                Anbaufläche, Flächenanteil und Kulturindex.
+              </li>
+              <li>
+                Produktpotenzial:
+                Betriebsanzahl und durchschnittliche Affinität.
+              </li>
+              <li>
+                Weitere Kennzahlen:
+                Einordnung anhand der Kartenlegende.
+              </li>
+            </ul>
+            <p>
+              Die regionalen Produktregeln verwenden
+              Schwellen von 5 und 15 Betrieben sowie
+              80 Affinitätspunkten.
+              Diese Schwellen sind heuristische Annahmen,
+              keine empirisch bestätigten Vertriebsgrenzen.
+            </p>
+          </Detail>
+
+          <Detail title="13. Einschränkungen und Datenqualität">
             <ul>
               <li>
                 Die Gewichtungen sind heuristische

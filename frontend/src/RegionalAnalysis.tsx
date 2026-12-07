@@ -1,3 +1,17 @@
+import {
+  setBusinessAnalysis
+} from './businessAnalysisState'
+import BusinessHypothesisPanel from './BusinessHypothesisPanel'
+import {
+  setActiveCropCategory
+} from './activeCropCategory'
+import {
+  fetchJohnDeereProducts,
+  fetchProductPotential,
+  type JohnDeereProduct,
+  type ProductPotentialCell
+} from './productGeoLayer'
+import { setProductAnalysis } from './productAnalysisState'
 import { calculateCropPotential } from './cropPotential'
 import { setCropAnalysis } from './cropAnalysisState'
 import { useState } from 'react'
@@ -51,6 +65,18 @@ function config(
 }
 
 const METRICS = {
+  productPotential: config(
+    'Produktpotenzial (0–100 Punkte)',
+    [20, 40, 60, 80], 'Punkte',
+    'NVIDIA Data Designer / Python – synthetisch'
+  ),
+
+  productFarmCount: config(
+    'Synthetisch zugeordnete Betriebe',
+    [2, 5, 15, 30], 'Betriebe',
+    'NVIDIA Data Designer / Python – synthetisch'
+  ),
+
   marketPotential: config(
     'Marktpotenzial (0–100 Punkte)',
     [20, 40, 60, 80], 'Punkte',
@@ -211,6 +237,11 @@ const METRICS = {
 type Metric = keyof typeof METRICS
 
 const GROUPS: Record<string, Metric[]> = {
+  'Produktpotenzial – John Deere': [
+    'productPotential',
+    'productFarmCount'
+  ],
+
   'Marktpotenzial': [
     'marketPotential'
   ],
@@ -293,6 +324,12 @@ export default function RegionalAnalysis({ mapRef }: Props) {
   const [selectedCrop, setSelectedCrop] =
     useState('')
 
+  const [products, setProducts] =
+    useState<JohnDeereProduct[]>([])
+
+  const [selectedSeries, setSelectedSeries] =
+    useState('')
+
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -368,6 +405,39 @@ export default function RegionalAnalysis({ mapRef }: Props) {
         )
       }
 
+      const isProductMetric =
+        next === 'productPotential' ||
+        next === 'productFarmCount'
+
+      let series = selectedSeries
+
+      const productCells =
+        new Map<string, ProductPotentialCell>()
+
+      if (isProductMetric) {
+        const catalog = products.length
+          ? products
+          : await fetchJohnDeereProducts()
+
+        if (!catalog.length) {
+          throw new Error('Kein Produktkatalog verfügbar.')
+        }
+
+        setProducts(catalog)
+
+        series = requestedCrop || selectedSeries || '5ML'
+
+        if (!catalog.some(p => p.series === series)) {
+          series = catalog[0].series
+        }
+
+        const potential = await fetchProductPotential(series)
+
+        for (const cell of potential) {
+          productCells.set(cell.h3Index, cell)
+        }
+      }
+
       const scores = next === 'marketPotential'
         ? calculateRegionalPotential(data)
         : new Map<string, number>()
@@ -380,10 +450,22 @@ export default function RegionalAnalysis({ mapRef }: Props) {
 
       let validCount = 0
 
+      const regionalValues =
+        new Map<string, number>()
+
+
+
       for (const cell of data) {
         let raw: number | null | undefined
 
-        if (next === 'marketPotential') {
+        if (isProductMetric) {
+          const product = productCells.get(cell.h3Index)
+
+          raw = next === 'productPotential'
+            ? product?.productPotentialScore
+            : product?.syntheticFarmCount
+
+        } else if (next === 'marketPotential') {
           raw = scores.get(cell.h3Index)
 
         } else if (next === 'cropCategory') {
@@ -409,10 +491,14 @@ export default function RegionalAnalysis({ mapRef }: Props) {
           ? raw * 100
           : raw
 
+        regionalValues.set(cell.h3Index, value)
+
+
+
         const isCrop =
           next === 'cropCategory' || next === 'cropType'
 
-        if (isCrop && value === 0) {
+        if ((isCrop || isProductMetric) && value === 0) {
           expression.push(cell.h3Index, ZERO)
           continue
         }
@@ -467,6 +553,35 @@ export default function RegionalAnalysis({ mapRef }: Props) {
         setCropAnalysis(map, null)
       }
 
+      if (isProductMetric) {
+        setProductAnalysis(map, {
+          series,
+          cells: productCells
+        })
+        setSelectedSeries(series)
+      } else {
+        setProductAnalysis(map, null)
+      }
+
+      setActiveCropCategory(
+        map,
+        next === 'cropCategory' ? crop : null
+      )
+
+      setBusinessAnalysis(map, {
+        metric: next,
+        metricLabel: METRICS[next].label,
+        crop,
+        cropName: next === 'cropCategory'
+          ? categoryMap[crop] ?? crop
+          : crop,
+        series: isProductMetric ? series : '',
+        values: regionalValues,
+        limits: METRICS[next].limits,
+        unit: METRICS[next].unit,
+
+      })
+
       map.fire('cropanalysischange')
 
       setSelectedCrop(crop)
@@ -483,6 +598,14 @@ export default function RegionalAnalysis({ mapRef }: Props) {
   }
 
   const cfg = METRICS[metric]
+
+  const isProduct =
+    metric === 'productPotential' ||
+    metric === 'productFarmCount'
+
+  const selectedProduct = products.find(
+    p => p.series === selectedSeries
+  )
 
   const isCrop =
     metric === 'cropCategory' || metric === 'cropType'
@@ -531,7 +654,10 @@ export default function RegionalAnalysis({ mapRef }: Props) {
           disabled={loading}
           style={selectStyle}
           onChange={e =>
-            void changeMetric(e.target.value as Metric)
+            void changeMetric(
+              e.target.value as Metric,
+              isProduct ? selectedSeries : ''
+            )
           }
         >
           {GROUPS[group].map(key => (
@@ -584,6 +710,58 @@ export default function RegionalAnalysis({ mapRef }: Props) {
         </label>
       )}
 
+      {isProduct && (
+        <label style={{ fontWeight: 600 }}>
+          John-Deere-Baureihe
+
+          <select
+            value={selectedSeries}
+            disabled={loading}
+            style={selectStyle}
+            onChange={e =>
+              void changeMetric(metric, e.target.value)
+            }
+          >
+            {products.map(product => (
+              <option
+                key={product.series}
+                value={product.series}
+              >
+                John Deere {product.series}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {isProduct && selectedProduct && (
+        <div style={{
+          padding: 10,
+          marginTop: 6,
+          border: '1px solid #bbf7d0',
+          borderRadius: 7,
+          background: '#f0fdf4',
+          color: '#166534'
+        }}>
+          <strong>
+            John Deere {selectedProduct.series}
+          </strong>
+
+          <p style={{ margin: '6px 0', fontSize: 12 }}>
+            {selectedProduct.syntheticFarmCount
+              .toLocaleString('de-DE')}
+            {' '}synthetisch zugeordnete Betriebe
+            österreichweit
+          </p>
+
+          <p style={{ margin: '4px 0', fontSize: 11 }}>
+            {selectedProduct.regionalCellCount
+              .toLocaleString('de-DE')}
+            {' '}H3-Zellen mit Zuordnungen
+          </p>
+        </div>
+      )}
+
       {loading && (
         <p>Regionaldaten werden geladen ...</p>
       )}
@@ -618,7 +796,7 @@ export default function RegionalAnalysis({ mapRef }: Props) {
             }} />
 
             {i === 0
-              ? `${isCrop ? 'Über 0 bis unter' : 'Unter'} ${cfg.limits[0]} ${cfg.unit}`
+              ? `${isCrop || isProduct ? 'Über 0 bis unter' : 'Unter'} ${cfg.limits[0]} ${cfg.unit}`
               : i === 4
                 ? `Ab ${cfg.limits[3]} ${cfg.unit}`
                 : `${cfg.limits[i - 1]} bis unter ${cfg.limits[i]} ${cfg.unit}`}
@@ -631,6 +809,13 @@ export default function RegionalAnalysis({ mapRef }: Props) {
           </p>
         )}
 
+        {isProduct && (
+          <p style={{ fontSize: 11 }}>
+            Hellgrau: Keine synthetische Zuordnung
+            zur ausgewählten Baureihe
+          </p>
+        )}
+
         <p style={{ fontSize: 11 }}>
           Grau: Keine Daten
         </p>
@@ -638,7 +823,10 @@ export default function RegionalAnalysis({ mapRef }: Props) {
         {selectedValueCount !== null && (
           <p style={{ fontSize: 11 }}>
             {selectedValueCount.toLocaleString('de-DE')}
-            {' '}H3-Zellen mit {isCrop ? 'Anbau' : 'Werten'}
+            {' '}H3-Zellen mit {
+              isProduct ? 'Produktzuordnungen'
+                : isCrop ? 'Anbau' : 'Werten'
+            }
           </p>
         )}
 
@@ -650,6 +838,37 @@ export default function RegionalAnalysis({ mapRef }: Props) {
           Datenquelle: {cfg.source}
         </p>
       </div>
+
+      {isProduct && (
+        <div style={{
+          marginTop: 8,
+          fontSize: 11,
+          lineHeight: 1.5,
+          color: '#64748b'
+        }}>
+          Modellierte Produktaffinitäten, keine realen
+          Kunden oder Kaufabsichten. Der Produktindex
+          ist nur innerhalb derselben Baureihe
+          vergleichbar. Bei wenigen Zuordnungen ist
+          die absolute Betriebsanzahl besonders wichtig.
+
+          <p>
+            White Spots und Top-10-Empfehlungen
+            beziehen sich hier weiterhin auf das
+            allgemeine Marktpotenzial.
+          </p>
+        </div>
+      )}
+      <BusinessHypothesisPanel
+        metric={metric}
+        crop={selectedCrop}
+        cropName={
+          metric === 'cropCategory'
+            ? categories[selectedCrop] ?? selectedCrop
+            : selectedCrop
+        }
+        series={selectedSeries}
+      />
     </details>
   )
 }

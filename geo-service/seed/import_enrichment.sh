@@ -38,7 +38,11 @@ LOCK TABLE
     agricultural_statistical_references,
     agricultural_model_parameters,
     synthetic_farm_profiles,
-    h3_machine_estimates
+    h3_machine_estimates,
+    john_deere_products,
+    synthetic_product_affinities,
+    h3_crop_product_affinities,
+    h3_product_potential
 IN SHARE ROW EXCLUSIVE MODE;
 
 DO $$
@@ -70,10 +74,10 @@ BEGIN
         WHERE success = true
         AND version IN (
             '1','2','3','4','5','6','7','8','9',
-            '10','11','12','13','14','15','16','17'
+            '10','11','12','13','14','15','16','17','18'
         )
-    ) <> 17 THEN
-        RAISE EXCEPTION 'Flyway-Migrationen V1-V17 nicht vollstaendig';
+    ) <> 18 THEN
+        RAISE EXCEPTION 'Flyway-Migrationen V1-V18 nicht vollstaendig';
     END IF;
 
     FOREACH tab IN ARRAY ARRAY[
@@ -88,7 +92,11 @@ BEGIN
         'agricultural_statistical_references',
         'agricultural_model_parameters',
         'synthetic_farm_profiles',
-        'h3_machine_estimates'
+        'h3_machine_estimates',
+        'john_deere_products',
+        'synthetic_product_affinities',
+        'h3_crop_product_affinities',
+        'h3_product_potential'
     ]
     LOOP
         EXECUTE format(
@@ -132,6 +140,30 @@ BEGIN
     OR (SELECT SUM(tractor_count) FROM synthetic_farm_profiles) <> 251664
     OR (SELECT SUM(synthetic_tractor_count) FROM h3_machine_estimates) <> 251664
     OR (SELECT COUNT(*) FROM h3_master_dataset) <> 2375
+    OR (SELECT COUNT(*) FROM john_deere_products) <> 14
+    OR (SELECT COUNT(*) FROM synthetic_product_affinities) <> 101322
+    OR (SELECT COUNT(*) FROM h3_crop_product_affinities) <> 20940
+    OR (SELECT COUNT(*) FROM h3_product_potential) <> 8001
+    OR (
+        SELECT COUNT(*)
+        FROM synthetic_product_affinities
+        WHERE primary_series IS NOT NULL
+    ) <> 97272
+    OR (
+        SELECT SUM(synthetic_farm_count)
+        FROM h3_crop_product_affinities
+    ) IS DISTINCT FROM 97272::bigint
+    OR (
+        SELECT SUM(synthetic_farm_count)
+        FROM h3_product_potential
+    ) IS DISTINCT FROM 97272::bigint
+    OR EXISTS (
+        SELECT 1
+        FROM synthetic_product_affinities a
+        JOIN synthetic_farm_profiles f
+          ON a.synthetic_farm_id = f.synthetic_farm_id
+        WHERE a.h3_id <> f.h3_id
+    )
     THEN
         RAISE EXCEPTION 'Datenvalidierung fehlgeschlagen';
     END IF;

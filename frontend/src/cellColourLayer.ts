@@ -247,7 +247,17 @@ export async function addCellColourLayer(
 
       box.append(confidence)
 
-      appendCropPotential(box, map, String(props.h3Index))
+      appendCropPotential(
+        box,
+        map,
+        String(props.h3Index),
+        {
+          score,
+          coverage: score === null ? null : coverage,
+          customer: Number(props.customer) === 1,
+          distanceKm: distance
+        }
+      )
        addRegionalDetailsButton(box, String(props.h3Index))
 
       setTimeout(() => {

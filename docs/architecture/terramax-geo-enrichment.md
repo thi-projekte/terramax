@@ -506,3 +506,319 @@ der bestehenden Projektkonfiguration deaktiviert.
 
 Das Modell ist ein strategisches Analysewerkzeug
 und keine validierte Absatz- oder Umsatzprognose.
+
+
+## 20. John-Deere-Produktmodell
+
+Die Produkterweiterung ergänzt die regionale Marktanalyse
+um synthetische, baureihenspezifische Produktaffinitäten.
+
+Der projektinterne Produktkatalog umfasst 14 Baureihen:
+
+5E, 5EN, 5G, 5ML, 5M, 6M, 6R, 7R,
+8R, 8RT, 8RX, 9R, 9RT und 9RX.
+
+Die Zuordnungen erfolgen auf Baureihenebene.
+Konkrete technische Eignung und regionale Verfügbarkeit
+müssen separat anhand aktueller Herstellerinformationen
+geprüft werden.
+
+### 20.1 Synthetische Betriebsspezialisierung
+
+Ausgangspunkt sind die bereits vorhandenen
+101.322 synthetischen Betriebsprofile.
+
+NVIDIA Data Designer erzeugt Zufallsstichproben.
+Python verwendet diese zur Zuordnung einer Kulturkategorie
+anhand der regionalen Kulturflächenanteile.
+
+Die modellierte Spezialisierung ist keine tatsächliche
+Klassifizierung landwirtschaftlicher Betriebe.
+Flächenanteile entsprechen nicht automatisch Betriebsanteilen.
+
+### 20.2 Kultur-Produkt-Regeln
+
+Die Regeln befinden sich unter:
+
+- geo-service/product-recommendation/john_deere_catalog.csv
+- geo-service/product-recommendation/crop_product_rules.csv
+- geo-service/product-recommendation/product_segment_rules.csv
+
+Die Regeln berücksichtigen:
+
+- Synthetische Kulturkategorie
+- Modellierte Mindestbetriebsgröße
+- Bevorzugte Betriebsgröße
+- Modellierte Traktorenleistungsklassen
+
+Die Regeln sind heuristische Projektannahmen
+und keine verbindlichen Herstellervorgaben.
+
+### 20.3 Produktaffinität
+
+Die Produktaffinität eines zulässigen Kandidaten
+wird anhand folgender Gewichtung berechnet:
+
+    A = 100 * (0.50*C + 0.30*G + 0.20*L)
+
+- C: Kulturbezogene Affinität zwischen 0 und 1
+- G: Betriebsgrößenfit zwischen 0 und 1
+- L: Anteil passender modellierter Leistungsklassen
+
+Bei Betrieben ohne Traktoren wird die Leistungskomponente
+weggelassen und die verbleibende Gewichtung renormalisiert.
+
+Die primäre Baureihe wird mittels gewichteter
+Zufallsstichprobe ausgewählt. Die Auswahlwahrscheinlichkeit
+ist proportional zur dritten Potenz der Affinität.
+
+Der beste verbleibende Kandidat bildet gegebenenfalls
+die alternative Baureihe.
+
+Ohne zulässigen Kandidaten erfolgt keine Produktzuordnung.
+
+### 20.4 Ergebnis des Produktmodells
+
+| Kennzahl | Anzahl |
+|---|---:|
+| Synthetische Betriebsprofile | 101322 |
+| Modellierter Traktorenbestand | 251664 |
+| Betriebe mit Produktzuordnung | 97272 |
+| Betriebe ohne Produktzuordnung | 4050 |
+| Empfehlungsabdeckung | 96,0 % |
+| Produktbaureihen | 14 |
+| H3-Zellen mit Produktaffinitäten | 2298 |
+| Kultur-Produkt-Aggregate | 20940 |
+| Regionale Produktaggregate | 8001 |
+
+Modellversion: product_affinity_v1.
+
+Die Empfehlungsabdeckung beschreibt den Anteil
+synthetischer Profile mit zulässiger Produktzuordnung.
+Sie ist kein Nachweis der Modellgenauigkeit.
+
+### 20.5 Regionaler Produktpotenzialindex
+
+Die primären Produktzuordnungen werden auf H3-Ebene
+aggregiert.
+
+    N(B) = B / (B + 0.4*P95)
+
+    P = 100 * (0.70*N(B) + 0.30*A/100)
+
+- B: Anzahl primär zugeordneter synthetischer Betriebe
+- A: Durchschnittliche Produktaffinität zwischen 0 und 100
+- P95: 95. Perzentil der positiven regionalen Betriebsanzahlen
+  der ausgewählten Baureihe
+
+Die Normalisierung erfolgt separat je Baureihe.
+Werte unterschiedlicher Baureihen sind deshalb nicht
+direkt vergleichbar.
+
+Alternative Zuordnungen werden nicht zusätzlich gezählt.
+
+Regionen ohne Zuordnung erhalten bei vorhandenen
+Produktmodelldaten null Punkte. Regionen ohne
+Modelldaten bleiben unbekannt.
+
+Ein hoher Produktindex kann bei seltenen Baureihen
+bereits durch wenige Betriebe entstehen.
+Die absolute Betriebsanzahl wird deshalb zusätzlich angezeigt.
+
+Das Produktmodell verändert derzeit nicht die allgemeinen
+Top-10-Vertriebsempfehlungen oder White Spots.
+
+## 21. Geschäftshypothesen und Vertriebsanalyse
+
+Alle 33 auswählbaren Kennzahlen besitzen eine
+Geschäftshypothese, eine mögliche Vertriebsmaßnahme
+und eine Beschreibung der Einschränkungen.
+
+Für alle 20 Kulturkategorien existieren spezifische
+Geschäftshypothesen. Einzelne Kulturarten und
+Produktbaureihen werden dynamisch berücksichtigt.
+
+Die Umsetzung erfolgt in:
+
+- frontend/src/businessHypotheses.ts
+- frontend/src/BusinessHypothesisPanel.tsx
+- frontend/src/businessAnalysisState.ts
+- frontend/src/regionalBusinessAssessment.ts
+- frontend/src/businessHypothesisPopup.ts
+
+### 21.1 Allgemeine Geschäftshypothesen
+
+Die allgemeine Geschäftshypothese beschreibt den
+möglichen wirtschaftlichen Zusammenhang eines Datenlayers.
+
+Beispiele:
+
+- Obstbau: Zielgebiete für Spezialtraktoren untersuchen.
+- Hangneigung: Fahrzeugkonfiguration und Geländeeignung prüfen.
+- Betriebsanzahl: Außendienstaktivitäten regional priorisieren.
+- GPS-Nutzung: Digitale Agrarlösungen untersuchen.
+- Niederschlag: Bewirtschaftungsbedingungen berücksichtigen.
+
+### 21.2 Individuelle regionale Vertriebsanalyse
+
+Die regionale Geschäftsanalyse im Kartenpopup ergänzt
+die allgemeine Geschäftshypothese um die konkreten
+Kennzahlen der ausgewählten H3-Zelle.
+
+Je nach aktivem Datenlayer werden berücksichtigt:
+
+- Marktpotenzial und verfügbare Marktabdeckungsinformationen
+- Händlerentfernung und bekannte Kunden
+- Kulturpotenzial, Anbaufläche und Flächenanteil
+- Produktaffinität und synthetische Betriebsanzahl
+- Einordnung weiterer Kennzahlen anhand der Kartenlegende
+
+Bei der Produktanalyse werden unter anderem die
+heuristischen Schwellen von 5 und 15 Betrieben
+sowie 80 Affinitätspunkten verwendet.
+
+Fehlende Daten und fehlende Produktzuordnungen
+werden gesondert behandelt.
+
+Die Geschäftshypothesen sind keine empirisch
+bestätigten Kausalzusammenhänge. Sie dienen als
+Unterstützung für weitere Vertriebsanalysen.
+
+Bodentypen und tatsächliche Dürreindizes sind
+nicht Bestandteil des aktuellen Datenmodells.
+
+## 22. Datenbankerweiterung V18
+
+Flyway-Migration:
+
+    V18__create_product_potential.sql
+
+| Tabelle | Datensätze |
+|---|---:|
+| john_deere_products | 14 |
+| synthetic_product_affinities | 101322 |
+| h3_crop_product_affinities | 20940 |
+| h3_product_potential | 8001 |
+
+Die Tabellen referenzieren bestehende H3-Zellen,
+synthetische Betriebsprofile und den Produktkatalog.
+
+Die bestehenden Agrar-, Klima-, Gelände- und
+Maschinentabellen bleiben unverändert.
+
+## 23. Produkt-API
+
+Implementierung:
+
+    ProductGeoResource.java
+
+| Endpunkt | Funktion |
+|---|---|
+| GET /api/geo/products | Produktkatalog |
+| GET /api/geo/products/potential?series=5ML | Regionales Produktpotenzial |
+| GET /api/geo/h3/{h3Index}/products | Regionale Produktaffinitäten |
+| GET /api/geo/h3/{h3Index}/products?crop=orchard | Kulturbezogene Produktaffinitäten |
+
+Die Endpunkte verwenden vorbereitete SQL-Anweisungen
+und die bestehende Keycloak-Rollenprüfung.
+
+Zulässige Fachrollen:
+
+- sales_professional
+- dealer_principal
+
+## 24. Frontend-Erweiterung
+
+Die regionale Marktanalyse enthält einen zusätzlichen
+Themenbereich für John-Deere-Produktpotenziale.
+
+Funktionen:
+
+- Auswahl von 14 Baureihen
+- Darstellung des Produktpotenzialindex
+- Darstellung synthetisch zugeordneter Betriebsanzahlen
+- Produktempfehlungen im Kartenpopup
+- Regionale und kulturbezogene Produktaffinitäten
+- Sortierung nach Affinität oder Zielgruppengröße
+- Dynamische Geschäftshypothesen
+- Individuelle regionale Vertriebsmaßnahmen
+- Automatische Popup-Ausrichtung und Scrollsteuerung
+- Erweiterte Bewertungsmodell-Seite
+
+Die automatische Übernahme der Kultur in die
+Produktempfehlungen unterstützt Kulturkategorien.
+Einzelne Kulturarten werden nicht automatisch einer
+Produktkategorie zugeordnet.
+
+## 25. Aktuelles Datenpaket V18
+
+Dieser Abschnitt ersetzt hinsichtlich Datenbereitstellung
+und Import die früheren Angaben zur Version V17.
+
+Das Standarddatenpaket befindet sich unter:
+
+    geo-service/seed/terramax_enrichment.dump
+
+Es umfasst 16 zusätzliche Datentabellen
+und benötigt komprimiert rund 23 MB.
+
+Voraussetzungen:
+
+- PostgreSQL/PostGIS
+- Erfolgreiche Flyway-Migrationen V1 bis V18
+- Vollständige H3-Grunddaten
+- Leere Erweiterungstabellen
+
+Die ausführliche Importanleitung befindet sich unter:
+
+    geo-service/seed/README.md
+
+Die Dump-Datei wird nicht im Git-Repository gespeichert.
+
+## 26. Validierung der Produkterweiterung
+
+Bereits erfolgreich durchgeführt:
+
+- Prüfung der synthetischen Kultur-Produkt-Zuordnungen
+- Prüfung der Mindestbetriebsgrößen
+- Prüfung der regionalen Aggregationen
+- Flyway V18 auf lokaler Entwicklungsdatenbank
+- Transaktionaler Produktdatenimport
+- Frontend-Lint und Produktionsbuild
+- Visuelle Prüfung ausgewählter Produkt- und Kulturanalysen
+- Visuelle Prüfung unterschiedlicher Marktpotenzialentscheidungen
+- Vollständiger Wiederherstellungstest des V18-Datenpakets
+- Inhaltsvergleich von 17 Datenbanktabellen mittels Prüfsummen
+- Keine Abweichungen zwischen Haupt- und Testdatenbank
+- Erfolgreiche Abweisung eines erneuten Datenimports
+- SHA256-Prüfung des Standarddatenpakets
+
+Der Wiederherstellungstest verwendet eine separate
+Testdatenbank mit kopierter Datenbankstruktur.
+
+Noch ausstehend:
+
+- Automatisierte Tests der neuen Produkt-API
+- Vollständiger Neuaufbau über Flyway V1 bis V18
+- Abschließende UI- und Integrationstests
+- Prüfung der Datenintegrität nach abgewiesenem Doppelimport
+- Prüfung der Nutzungs- und Weitergaberechte der Quelldaten
+
+## 27. Grenzen des Produktmodells
+
+Die synthetischen Betriebsprofile und Produktzuordnungen
+stellen keine real identifizierten Kunden dar.
+
+Die Modellwerte sind keine Verkaufswahrscheinlichkeiten,
+Absatzprognosen oder verbindlichen technischen Empfehlungen.
+
+Die Produktauswahl wurde nicht anhand realer
+Verkaufsdaten validiert.
+
+NVIDIA Data Designer unterstützt die synthetische
+Stichprobengenerierung. Die eigentliche Zuordnungs-
+und Bewertungslogik wird regelbasiert in Python umgesetzt.
+
+Die generierten Daten sind als fester Modell-Snapshot
+im Datenpaket enthalten. Eine erneute Generierung kann
+aufgrund der Zufallsstichproben abweichende Ergebnisse liefern.
