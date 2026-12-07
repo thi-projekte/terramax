@@ -145,6 +145,7 @@ URLs als Build-Args übergeben. Sie kommen aus den GitHub-Repository-Variablen
 | `VITE_LOCATION_SERVICE_URL` | `https://terramax-service.winfprojekt.de` |
 | `VITE_TERRAMAX_URL` | Wert von `VITE_LOCATION_SERVICE_URL` |
 | `VITE_ENGINE_URL` | `https://terramax-engine.winfprojekt.de/engine-rest` |
+| `VITE_NOTIFICATION_URL` | `https://terramax-notifications.winfprojekt.de` (Mitteilungen des Dealer Principal) |
 
 Betrieb: Service `frontend` im gemeinsamen Stack `terramax` (`docker-compose.yml` im Repo-Root,
 ohne `ports:`, Netzwerk `nginx-proxy-manager`); der Nginx Proxy Manager leitet die Subdomain auf

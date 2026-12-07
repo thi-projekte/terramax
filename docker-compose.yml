@@ -130,6 +130,9 @@ services:
       QUARKUS_OIDC_CONNECTION_DELAY: 3M
       # Kafka aus diesem Stack (docs/kafka/README.md)
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      # Die SPA holt die Mitteilungen direkt ab (andere Domain), deshalb CORS freigeben
+      QUARKUS_HTTP_CORS_ENABLED: "true"
+      QUARKUS_HTTP_CORS_ORIGINS: https://terramax.winfprojekt.de
     depends_on:
       kafka:
         condition: service_healthy

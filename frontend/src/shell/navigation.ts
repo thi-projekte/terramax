@@ -16,6 +16,7 @@ export type ViewId =
   | 'standort'
   | 'steuerung'
   | 'quellen'
+  | 'mitteilungen'
   | 'modell'
 
 export type NavEntry = {
@@ -39,6 +40,7 @@ export const NAV: NavEntry[] = [
   { id: 'standort', icon: '■', label: 'Standortsimulation', mode: 'dealer' },
   { id: 'steuerung', icon: '👥', label: 'Vertriebssteuerung', mode: 'dealer' },
   { id: 'quellen', icon: '⬈', label: 'Lead-Quellen', mode: 'dealer' },
+  { id: 'mitteilungen', icon: '✉', label: 'Mitteilungen', mode: 'dealer' },
   { id: 'modell', icon: 'ƒ', label: 'Bewertungsmodell', mode: null },
 ]
 
