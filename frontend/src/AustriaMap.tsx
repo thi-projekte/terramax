@@ -18,6 +18,8 @@ import {
 import { addTerritoryLayers } from './territoryLayers'
 import { addCustomerLayers } from './customerLayers'
 import { addCustomerPopups } from './customerPopups'
+import { addLeadLayer } from './leadLayer'
+import { useShell } from './shell/shellContext'
 import DealerLayerToggles from './DealerLayerToggles'
 import { fetchLocations } from './locationLayer'
 import { addWhiteSpotLayers } from './whiteSpotLayers'
@@ -373,6 +375,13 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
   const fokusRef = useRef<KartenFokus | null>(fokus)
   const erledigtRef = useRef<number | null>(null)
   const flugRef = useRef<'warten' | 'fliegt' | 'fertig'>('warten')
+  // „Lead öffnen“ im Lead-Popup (#126): aktueller Callback per Ref, weil die Karte nur einmal geladen wird
+  const { oeffneLead } = useShell()
+  const oeffneLeadRef = useRef(oeffneLead)
+  useEffect(() => {
+    oeffneLeadRef.current = oeffneLead
+  }, [oeffneLead])
+  const [leadsOhneAdresse, setLeadsOhneAdresse] = useState(0)
   useEffect(() => {
   const map = mapRef.current
   if (!map) return
@@ -894,6 +903,14 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
       await addWhiteSpotLayers(map)
       await addCustomerLayers(map)
       addCustomerPopups(map)
+      // Leads (#126) parallel zu den Standorten laden (die Standorte warten nicht auf /leads);
+      // sie kommen über Kunden und Zellen, unter die Standorte (siehe leadLayer.ts)
+      void addLeadLayer(map, {
+        getOeffneLead: () => oeffneLeadRef.current,
+        isDisposed: () => disposed
+      }).then((leadLayer) => {
+        if (!disposed) setLeadsOhneAdresse(leadLayer.ohneKoordinaten)
+      })
       // Standorte nach dem H3-Raster laden, damit sie darüber liegen.
       // Ein Fehler hier betrifft nur die Standorte, nicht die übrige Karte
         await loadLocationLayers(map, () => disposed, setLocations)
@@ -1129,7 +1146,7 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
         )}
 
 
-        <DealerLayerToggles mapRef={mapRef} />
+        <DealerLayerToggles mapRef={mapRef} leadsOhneAdresse={leadsOhneAdresse} />
 
         <div
           style={{
