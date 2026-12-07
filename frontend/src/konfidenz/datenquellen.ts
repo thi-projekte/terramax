@@ -13,6 +13,21 @@ export type Datenquelle = Readonly<{
 
 /** Bekannte Datenquellen mit ihrer Stufe. Neue Quellen hier eintragen, damit sie überall gleich heißen. */
 export const DATENQUELLEN = {
+  invekosGesamt: {
+    name: 'INVEKOS Österreich 2024 – sämtliche Kulturarten',
+    stufe: 'mittel',
+    grund: 'Amtliche Agrardaten, räumlich auf H3-Zellen aggregiert',
+  },
+  regionalBetriebe: {
+    name: 'GeDaBa / BEV / INVEKOS',
+    stufe: 'mittel',
+    grund: 'Betriebsstatistiken anteilig auf H3-Zellen verteilt',
+  },
+  synthetischeMaschinen: {
+    name: 'Synthetisches Maschinenmodell / Statistik Austria 2023',
+    stufe: 'niedrig',
+    grund: 'Statistisch modelliert, keine real erhobenen Maschinenbestände',
+  },
   invekosWeizenSoja: {
     name: 'INVEKOS Österreich 2024 (Weizen und Sojabohnen)',
     stufe: 'mittel',

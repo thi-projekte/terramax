@@ -21,3 +21,27 @@ dist/
 .idea/
 *.iml
 
+
+# Local Python environments
+geo-service/.venv/
+geo-service/.venv-nemo/
+geo-service/.venv-nemo312/
+__pycache__/
+*.pyc
+
+
+# TerraMax: lokale Geodaten und Zwischenergebnisse
+/geo-service/data/
+/artifacts/
+
+# Lokale Datenbankexporte
+*.dump
+
+# Python und GIS Arbeitsdateien
+*.gpkg
+*.tif
+*.tiff
+*.nc
+*.parquet
+*.qgz
+*.qgs

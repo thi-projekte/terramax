@@ -1,3 +1,8 @@
+import { getCropAnalysis } from './cropAnalysisState'
+import { appendCropPotential } from './cropPotentialPopup'
+import { loadRegionalAgriculture } from './regionalPotential'
+import RegionalAnalysis from './RegionalAnalysis'
+import { addRegionalDetailsButton } from './regionalPopup'
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
@@ -30,33 +35,6 @@ type LocationState = { status: 'loading' } | LocationLoadResult
 import type { Feature, FeatureCollection, Polygon, MultiPolygon, Point } from 'geojson'
 import { getIsochrone } from './IsochroneLayer'
 
-const COLORS = {
-  unknown: '#9ca3af',
-  veryLow: '#e4f4da',
-  low: '#b6dfaa',
-  medium: '#79bf83',
-  high: '#3c9765',
-  veryHigh: '#166843'
-}
-
-const AREA_CLASSES = [
-  { max: 50, color: COLORS.veryLow, label: 'Unter 50 ha' },
-  { max: 150, color: COLORS.low, label: '50 bis unter 150 ha' },
-  { max: 300, color: COLORS.medium, label: '150 bis unter 300 ha' },
-  { max: 600, color: COLORS.high, label: '300 bis unter 600 ha' },
-  { max: Infinity, color: COLORS.veryHigh, label: 'Ab 600 ha' }
-]
-
-function getAreaColor(hektar: number | undefined) {
-  if (hektar === undefined) return COLORS.unknown
-
-  return (
-    AREA_CLASSES.find((item) => hektar < item.max)?.color ??
-    COLORS.veryHigh
-  )
-}
-
-
 // Ticket #19: Fahrzeitabdeckung – die Koordinaten liegen in [Längengrad, Breitengrad] vor.
 type SiteProperties = { id: string; name: string }
 type SiteCollection = FeatureCollection<Point, SiteProperties>
@@ -74,7 +52,7 @@ function coverageSources(status: CoverageStatus): Datenquelle[] {
   return [
     DATENQUELLEN.mapboxFahrzeit,
     DATENQUELLEN.johnDeereStandorte,
-    DATENQUELLEN.invekosWeizenSoja,
+    DATENQUELLEN.invekosGesamt,
     ...(status.outsideCustomers === null ? [] : [DATENQUELLEN.crmTestkunden])
   ]
 }
@@ -284,8 +262,12 @@ const sites: SiteCollection = {
         isochroneCells.add(String(feature.properties?.h3Index ?? ''))
       }
     }
-      const highlightsResult = await addCellColourLayer(context.map, context.features, isochroneCells)
-      context.setRecommendations(highlightsResult.map((h, index) => ({
+      await addCellColourLayer(
+        context.map,
+        context.features,
+        isochroneCells,
+        highlightsResult => context.setRecommendations(
+          highlightsResult.map((h, index) => ({
           rank: index + 1,
           h3Index: h.h3Index,
           hectares: h.hectares,
@@ -294,7 +276,9 @@ const sites: SiteCollection = {
           distanceKm: h.distanceKm,
           lat: cellToLatLng(h.h3Index)[0],
           lng: cellToLatLng(h.h3Index)[1]
-      })))
+          }))
+        )
+      )
 
     styleLayerSource(map, 'ticket19-sites', {
       type: 'FeatureCollection', features: validSites
@@ -409,12 +393,53 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
   const [locations, setLocations] = useState<LocationState>({
     status: 'loading'
   })
+
+  const [cropName, setCropName] = useState<string | undefined>(undefined)
   const [recommendations, setRecommendations] = useState<Recommendation[] | null>(null)
-    const selectRecommendation = (item: Recommendation) => {
+    useEffect(() => {
+    const started = performance.now()
+
+    const timer = window.setInterval(() => {
+      const map = mapRef.current
+      if (!map?.getLayer('cell-colours-fill')) return
+
+      const active =
+        map.getLayer('white-spots-fill') &&
+        map.getLayoutProperty(
+          'white-spots-fill', 'visibility'
+        ) !== 'none'
+
+      const reducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches
+
+      const opacity = reducedMotion ? 1 :
+        0.1 + 0.9 *
+        (Math.sin((performance.now() - started) / 300) + 1) / 2
+
+      map.setPaintProperty(
+        'cell-colours-fill',
+        'fill-color',
+        '#000000'
+      )
+
+      map.setPaintProperty(
+        'cell-colours-fill',
+        'fill-opacity',
+        active
+          ? ['case', ['>', ['get', 'opacity'], 0], opacity, 0]
+          : 0
+      )
+    }, 60)
+
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const selectRecommendation = (item: Recommendation) => {
         const map = mapRef.current
         if (!map) return
 
-        for (const id of ['white-spots-fill', 'white-spots-lines', 'cell-colours-fill']) {
+        for (const id of ['cell-colours-fill']) {
             if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible')
         }
 
@@ -422,27 +447,139 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
 
         map.once('moveend', () => {
             const box = document.createElement('div')
-            box.style.cssText = 'color:#222;padding:6px;text-align:left;font-size:13px;line-height:1.4'
+            box.style.cssText =
+              'width:270px;max-width:100%;padding:10px;' +
+              'box-sizing:border-box;color:#172033;' +
+              'font-family:inherit;text-align:left'
 
-            const title = document.createElement('strong')
-            title.textContent = 'Empfehlung ' + String(item.rank)
-            box.append(title)
+            const format = (n: number) =>
+              n.toLocaleString('de-DE', {
+                maximumFractionDigits: 1
+              })
 
-            const rows = [
-                'Weizen- und Sojafläche: ' + String(Math.round(item.hectares)) + ' ha',
-                'Punkte: ' + item.points.toFixed(1),
-                'Entfernung zum Outlet: ' + (item.distanceKm === null ? 'unbekannt' : String(Math.round(item.distanceKm)) + ' km (Zellmitte)'),
-                'Datenquelle: INVEKOS Österreich 2024 (vorläufig), Kunden und Gebiete: Testdaten',
-        'Konfidenz: ▮▯▯ niedrig',
-        'H3-Zelle: ' + item.h3Index
-            ]
-            for (const text of rows) {
-                const p = document.createElement('p')
-                p.textContent = text
-                box.append(p)
+            const badge = document.createElement('div')
+            badge.textContent = '★ Empfehlung #' + item.rank
+            badge.style.cssText =
+              'display:inline-block;background:#fef3c7;' +
+              'color:#854d0e;padding:6px 10px;' +
+              'border-radius:7px;font-size:12px;' +
+              'font-weight:700;margin-bottom:16px'
+
+            box.append(badge)
+
+            const hero = document.createElement('div')
+            hero.style.cssText =
+              'display:flex;align-items:center;gap:14px;' +
+              'margin-bottom:16px'
+
+            const points = Math.max(0, Math.min(100, item.points))
+
+            const color =
+              points >= 80 ? '#7028a0' :
+              points >= 60 ? '#b83280' :
+              points >= 40 ? '#e76f51' :
+              points >= 20 ? '#f6ad55' : '#d4ad50'
+
+            const ring = document.createElement('div')
+            ring.style.cssText =
+              'width:100px;height:100px;border-radius:50%;' +
+              'display:grid;place-items:center;flex-shrink:0;' +
+              'background:conic-gradient(' + color + ' ' +
+              points + '%,#e5e7eb 0)'
+
+            const inner = document.createElement('div')
+            inner.style.cssText =
+              'width:82px;height:82px;background:white;' +
+              'border-radius:50%;display:flex;' +
+              'flex-direction:column;align-items:center;' +
+              'justify-content:center'
+
+            const amount = document.createElement('strong')
+            amount.textContent = format(points)
+            amount.style.cssText =
+              'font-size:26px;line-height:1.2;color:' + color
+
+            const scale = document.createElement('small')
+            scale.textContent = 'von 100'
+            scale.style.color = '#64748b'
+
+            inner.append(amount, scale)
+            ring.append(inner)
+
+            const text = document.createElement('div')
+            const heading = document.createElement('strong')
+
+            heading.textContent =
+              points >= 80 ? 'Sehr hohes Vertriebspotenzial' :
+              points >= 60 ? 'Hohes Vertriebspotenzial' :
+              points >= 40 ? 'Mittleres Vertriebspotenzial' :
+              'Geringes Vertriebspotenzial'
+
+            heading.style.cssText =
+              'display:block;font-size:15px;line-height:1.4'
+
+            const sub = document.createElement('p')
+            sub.textContent = getCropAnalysis(map)
+              ? 'Kulturbezogene Empfehlung: ' +
+                getCropAnalysis(map)!.name
+              : 'Priorisierte Vertriebsregion'
+            sub.style.cssText =
+              'font-size:11px;color:#64748b;margin:6px 0'
+
+            text.append(heading, sub)
+            hero.append(ring, text)
+            box.append(hero)
+
+            const metrics = document.createElement('div')
+            metrics.style.cssText =
+              'display:grid;grid-template-columns:1fr 1fr;' +
+              'gap:9px;padding-top:12px;' +
+              'border-top:1px solid #e5e7eb'
+
+            function metric(label: string, value: string) {
+              const card = document.createElement('div')
+              card.style.cssText =
+                'background:#f8fafc;border:1px solid #e2e8f0;' +
+                'border-radius:8px;padding:10px'
+
+              const caption = document.createElement('div')
+              caption.textContent = label
+              caption.style.cssText =
+                'font-size:11px;color:#64748b;margin-bottom:4px'
+
+              const val = document.createElement('strong')
+              val.textContent = value
+              val.style.fontSize = '17px'
+
+              card.append(caption, val)
+              metrics.append(card)
             }
 
-            new mapboxgl.Popup({ closeButton: true, maxWidth: '300px' })
+            metric(
+              getCropAnalysis(map)
+                ? getCropAnalysis(map)!.name + ' – Fläche'
+                : 'Agrarfläche',
+              Math.round(item.hectares).toLocaleString('de-DE') + ' ha'
+            )
+
+            metric('Nächster JD-Händler',
+              item.distanceKm === null
+                ? 'Unbekannt'
+                : Math.round(item.distanceKm) + ' km')
+
+            box.append(metrics)
+
+            const confidence = document.createElement('p')
+            confidence.textContent =
+              'Konfidenz: niedrig · Modell- und Testdaten'
+            confidence.style.cssText =
+              'font-size:11px;color:#64748b;margin:12px 0 4px'
+
+            box.append(confidence)
+
+            appendCropPotential(box, map, item.h3Index)
+            addRegionalDetailsButton(box, item.h3Index)
+            new mapboxgl.Popup({ closeButton: true, maxWidth: '340px' })
                 .setLngLat([item.lng, item.lat])
                 .setDOMContent(box)
                 .addTo(map)
@@ -502,12 +639,19 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
     })
 
     mapRef.current = map
+
+    map.on('cropanalysischange', () => {
+      setCropName(getCropAnalysis(map)?.name)
+    })
     map.addControl(new mapboxgl.NavigationControl(), 'top-right')
 
         map.on('load', async () => {
       try {
         // H3-Raster und Agrardaten direkt vom Geo-Service laden
-        const grid = await fetchGeoCells()
+        const [grid, regional] = await Promise.all([
+          fetchGeoCells(),
+          loadRegionalAgriculture()
+        ])
 
         if (disposed) return
 
@@ -515,15 +659,9 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
 
         const features: Feature<Polygon>[] = grid.features.map(
           (feature) => {
-            const { h3Index, areaHa, cropType } = feature.properties
+            const { h3Index } = feature.properties
 
-            const hektar =
-              cropType === 'wheat_soy_combined' &&
-              typeof areaHa === 'number' &&
-              Number.isFinite(areaHa) &&
-              areaHa >= 0
-                ? areaHa
-                : undefined
+            const hektar = regional.farmland.get(h3Index)
 
             if (hektar !== undefined) {
               hectares.set(h3Index, hektar)
@@ -555,7 +693,12 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
                 acker_ha: hektar ?? null,
                 status:
                   hektar === undefined ? 'unbekannt' : 'vorläufig',
-                color: getAreaColor(hektar)
+                marketPotential: regional.scores.get(h3Index) ?? null,
+                color: regional.scores.has(h3Index)
+                  ? ['#fce5a4', '#f6ad55', '#e76f51', '#b83280', '#7028a0'][
+                      Math.min(4, Math.floor(regional.scores.get(h3Index)! / 20))
+                    ]
+                  : '#9ca3af'
               }
             }
           }
@@ -633,8 +776,8 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
           const area = document.createElement('p')
           area.textContent =
             hektar === null
-              ? 'Weizen- und Sojabohnenfläche: unbekannt'
-              : `Weizen- und Sojabohnenfläche: ${hektar.toLocaleString(
+              ? 'Agrarfläche: unbekannt'
+              : `Agrarfläche: ${hektar.toLocaleString(
                   'de-DE',
                   {
                     minimumFractionDigits: 2,
@@ -645,11 +788,20 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
           // #20: Datenquelle und Konfidenzstufe, ohne Flächenwert „unbekannt“
           const source = konfidenzElement([
             hektar === null
-              ? ohneWert(DATENQUELLEN.invekosWeizenSoja, 'Für diese Zelle liegt kein Flächenwert vor')
-              : DATENQUELLEN.invekosWeizenSoja
+              ? ohneWert(DATENQUELLEN.invekosGesamt, 'Für diese Zelle liegt kein Flächenwert vor')
+              : DATENQUELLEN.invekosGesamt
           ])
 
-          popup.append(title, id, area, source)
+          const potential = document.createElement('p')
+          const score = cell.properties?.marketPotential
+          potential.textContent =
+            typeof score === 'number'
+              ? `Marktpotenzial: ${score.toFixed(1)} / 100`
+              : 'Marktpotenzial: unbekannt'
+
+          popup.append(title, id, area, potential, source)
+          appendCropPotential(popup, map, h3Index)
+           addRegionalDetailsButton(popup, h3Index)
 
           new mapboxgl.Popup({
             closeButton: true,
@@ -694,7 +846,7 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
         const showH3Grid = () => {
           if (disposed) return
 
-          map.setPaintProperty('h3-fill', 'fill-opacity', 0.65)
+          map.setPaintProperty('h3-fill', 'fill-opacity', 0.85)
           map.setPaintProperty('h3-lines', 'line-opacity', 1)
         }
 
@@ -806,66 +958,7 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
           overflowY: 'auto'
         }}
       >
-                <details>
-  <summary style={{ cursor: 'pointer', fontWeight: 'bold' }}>
-    Weizen + Sojabohnen pro H3-Zelle
-  </summary>
-
-        {AREA_CLASSES.map((item) => (
-          <div
-            key={item.label}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              marginTop: '7px'
-            }}
-          >
-            <span
-              style={{
-                display: 'inline-block',
-                width: '16px',
-                height: '16px',
-                flexShrink: 0,
-                background: item.color,
-                border: '1px solid #aaa'
-              }}
-            />
-            {item.label}
-          </div>
-        ))}
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            marginTop: '7px'
-          }}
-        >
-          <span
-            style={{
-              display: 'inline-block',
-              width: '16px',
-              height: '16px',
-              flexShrink: 0,
-              background: COLORS.unknown,
-              border: '1px solid #aaa'
-            }}
-          />
-          Unbekannt
-        </div>
-
-        <div
-          style={{
-            marginTop: '10px',
-            fontSize: '10px',
-            color: '#666'
-          }}
-        >
-          INVEKOS 2024 – vorläufige Auswertung
-        </div>
-        </details>
+                <RegionalAnalysis mapRef={mapRef} />
 
         {/* Ticket #19 */}
         {showCoverage && (
@@ -894,7 +987,7 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
               </div>
 
               <div>
-                Weizen + Soja in diesen Zellen:{' '}
+                Agrarfläche in diesen Zellen:{' '}
                 <strong>
                   {coverageStatus.outsideCropHectares?.toLocaleString(
                     'de-DE',
@@ -915,8 +1008,7 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
 
               <p style={{ fontSize: '10px', color: '#555' }}>
                 H3-Zellen über Mittelpunkt klassifiziert (Näherung).
-                Hektar beziehen sich nur auf bekannte Weizen- und
-                Sojaflächen.
+                Hektar beziehen sich auf sämtliche erfassten Agrarflächen.
               </p>
                 <Konfidenz quellen={coverageSources(coverageStatus)} />
             </>
@@ -956,7 +1048,11 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
         </details>
         )}
 
-        <RecommendationList items={recommendations} onSelect={selectRecommendation} />
+        <RecommendationList
+          items={recommendations}
+          onSelect={selectRecommendation}
+          cropName={cropName}
+        />
         {/* Händlerstandorte */}
         <div
           style={{
@@ -1031,6 +1127,7 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
             )
           })
         )}
+
 
         <DealerLayerToggles mapRef={mapRef} />
 

@@ -282,3 +282,10 @@ Jedes Teammitglied soll den lokalen Start und einen Aufruf mit
 gültigem Token auf dem eigenen Rechner ausprobieren.
 
 Bezug: GitHub-Issue #10 „Hello World Microservice“.
+## Erweiterte regionale Marktanalyse
+
+Die technische Dokumentation der Geodatenanreicherung,
+der synthetischen Betriebsprofile, der Bewertungsmodelle
+und der Datenbereitstellung befindet sich unter:
+
+[TerraMax – Regionale Marktanalyse und Geodatenanreicherung](../docs/architecture/terramax-geo-enrichment.md)
