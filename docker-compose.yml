@@ -111,7 +111,7 @@ services:
 
   frontend:
     # Feste Release-Version (Git-Tag frontend-x.y.z); neue Version siehe frontend/README.md
-    image: ghcr.io/thi-projekte/terramax-frontend:0.2.4
+    image: ghcr.io/thi-projekte/terramax-frontend:0.3.0
     restart: unless-stopped
     networks:
       - nginx-proxy-manager   # erreichbar für den Nginx Proxy Manager
@@ -275,9 +275,8 @@ services:
   # --- Geo-Service (Ticket #65) ---
 
   geo-service:
-    # Release-Schema: Git-Tag geo-x.y.z -> Image-Tag x.y.z.
-    # Bis zum ersten abgestimmten Release weiterhin main verwenden.
-    image: ghcr.io/thi-projekte/terramax-geo-service:main
+    # Feste Release-Version (Git-Tag geo-x.y.z); siehe geo-service/README.md
+    image: ghcr.io/thi-projekte/terramax-geo-service:0.1.0
     restart: unless-stopped
     environment:
       QUARKUS_DATASOURCE_DB_KIND: postgresql
