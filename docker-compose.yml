@@ -63,7 +63,7 @@ services:
 
   terramax-db:
     # Feste Hauptversion, gleich wie die Dev Services in Tests und lokal
-    image: postgres:17
+    image: postgres:19
     restart: unless-stopped
     environment:
       POSTGRES_DB: terramax
@@ -174,7 +174,7 @@ services:
   # Eigene PostgreSQL-Datenbank der Engine (Runtime- und History-Tabellen), nur intern erreichbar, kein ports:.
   # Die Engine legt die Tabellen beim Start selbst an (camunda.bpm.database.schema-update).
   process-engine-db:
-    image: postgres:17
+    image: postgres:19
     restart: unless-stopped
     environment:
       POSTGRES_DB: process_engine
