@@ -68,10 +68,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Image-Tags nach https://winfprojekt.de/docs/technik/semver (Git-Tag v1.2.0 -> 1.2.0, 1.2, latest)
       - name: Docker metadata
         id: meta
-        # Git-Tag hello-1.2.3 -> Image-Tags 1.2.3, 1.2, latest (siehe README, Abschnitt Release)
+        # Git-Tag frontend-1.2.3 -> Image-Tags 1.2.3, 1.2, latest (siehe README, Abschnitt Release)
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE_NAME }}

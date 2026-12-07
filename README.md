@@ -76,7 +76,7 @@ vor dem ersten stabilen Release `0.x.y`). Der Git-Tag bestimmt Service und Versi
 
 | Service | Git-Tag | Image |
 | --- | --- | --- |
-| frontend | `v1.2.3` | `terramax-frontend` (siehe [frontend/README.md](frontend/README.md)) |
+| frontend | `frontend-1.2.3` | `terramax-frontend` (siehe [frontend/README.md](frontend/README.md)) |
 | terramax-service | `terramax-1.2.3` | `terramax-terramax-service` |
 | speech-service | `speech-1.2.3` | `terramax-speech-service` |
 | notification-service | `notification-1.2.3` | `terramax-notification-service` |
