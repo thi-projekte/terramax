@@ -1,7 +1,7 @@
 # TerraMax
 
 Monorepo für TerraMax. Die einzelnen Projekte liegen in eigenen Ordnern,
-z. B. `frontend/` und `hello-service/`, und haben jeweils ein eigenes README.
+z. B. `frontend/` und `tour-service/`, und haben jeweils ein eigenes README.
 
 ## Zusammenarbeit
 
@@ -11,7 +11,17 @@ arbeiten, steht in [docs/dev-workflow.md](docs/dev-workflow.md).
 ## Java-Microservices
 
 Die Java-Microservices basieren auf Quarkus und liegen jeweils in einem
-eigenen Ordner direkt unter dem Repository-Root (z. B. `hello-service/`).
+eigenen Ordner direkt unter dem Repository-Root (z. B. `tour-service/`).
+
+### Keycloak im Dev-Modus
+
+Im Dev-Modus starten die Services Keycloak über Quarkus Dev Services. Den
+gemeinsamen Realm (Nutzer, Rollen, Clients) laden sie aus
+`config/keycloak/terramax-realm.json`:
+
+```properties
+%dev.quarkus.keycloak.devservices.realm-path=../config/keycloak/terramax-realm.json
+```
 
 ### Code-Formatierung
 
@@ -44,7 +54,7 @@ Am besten vor jedem Commit `./mvnw formatter:format` ausführen.
 ### Neuen Service anbinden
 
 Neue Services binden das Plugin in ihrer `pom.xml` genauso ein wie
-`hello-service`:
+`tour-service`:
 
 ```xml
 <plugin>
@@ -83,7 +93,6 @@ vor dem ersten stabilen Release `0.x.y`). Der Git-Tag bestimmt Service und Versi
 | process-engine | `process-engine-1.2.3` | `terramax-process-engine` |
 | tour-service | `tour-1.2.3` | `terramax-tour-service` |
 | geo-service | `geo-1.2.3` | `terramax-geo-service` |
-| hello-service | `hello-1.2.3` | `terramax-hello-service` |
 
 ```sh
 git checkout main && git pull

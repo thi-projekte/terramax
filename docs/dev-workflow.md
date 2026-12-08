@@ -56,7 +56,7 @@ Branches von Dependabot (`dependabot/...`) werden automatisch angelegt und folge
 - Review innerhalb von **2 Werktagen**. Wer gebeten wird und keine Zeit hat, sagt kurz Bescheid
 - Alle automatischen Checks müssen grün sein:
   - **TerraMax Frontend CI**: `npm ci` und `npm run build` (inkl. TypeScript-Prüfung) bei Änderungen in `frontend/`
-  - **hello-service**: `./mvnw -B verify` (Build, Tests, Formatierung) bei Änderungen in `hello-service/`
+  - **Java-Services** (z. B. `tour-service`, `speech-service`): `./mvnw -B verify` (Build, Tests, Formatierung) bei Änderungen im jeweiligen Service-Ordner
   - **SonarQube Cloud**: Quality Gate muss bestanden sein
 - Ist ein Check rot: nicht mergen, Fehler beheben oder im PR beschreiben
 
@@ -69,7 +69,7 @@ Branches von Dependabot (`dependabot/...`) werden automatisch angelegt und folge
 ## 6. Dependabot
 
 Dependabot prüft **wöchentlich**, ob es neue Versionen gibt, und öffnet dafür automatisch PRs
-(Konfiguration in `.github/dependabot.yml`: GitHub Actions, Docker, npm im `frontend/`, Maven im `hello-service/`).
+(Konfiguration in `.github/dependabot.yml`: GitHub Actions, Docker, npm im `frontend/`, Maven in allen Java-Services).
 
 **Zuständigkeit:**
 
@@ -83,7 +83,7 @@ Dependabot prüft **wöchentlich**, ob es neue Versionen gibt, und öffnet dafü
 1. Checks ansehen. ✅ grün → weiter, ❌ rot → Fehler im PR kommentieren, nicht mergen
 2. Bei Login-Updates, großen Versionssprüngen (z. B. `24 → 26`) und Maven selbst kurz lokal testen:
    - Frontend: `cd frontend && npm ci && npm run lint && npm run dev`
-   - Java: `cd hello-service && ./mvnw verify`
+   - Java: `cd <service> && ./mvnw verify` (z. B. `tour-service`)
 3. „Squash and merge“, Branch löschen
 4. PRs nacheinander mergen. Bei Konflikt kurz warten oder im PR `@dependabot rebase` kommentieren
 
@@ -94,9 +94,9 @@ Für Dependabot-PRs reicht der grüne Check, ein zusätzliches Review ist nicht 
 | Workflow | Datei | Läuft bei | Macht |
 |---|---|---|---|
 | TerraMax Frontend CI | `.github/workflows/frontend.yml` | PR und Push auf `main` mit Änderungen in `frontend/` | Build, danach Docker-Image in die GitHub Container Registry |
-| hello-service | `.github/workflows/hello-service.yml` | PR und Push auf `main` mit Änderungen in `hello-service/` | Build, Tests, Formatierungsprüfung, danach Docker-Image in die GitHub Container Registry |
+| Java-Services | `.github/workflows/<service>.yml` (z. B. `tour-service.yml`) | PR und Push auf `main` mit Änderungen im Service-Ordner | Build, Tests, Formatierungsprüfung, danach Docker-Image in die GitHub Container Registry |
 
-**Neuer Service:** Workflow von `hello-service.yml` kopieren und Ordnernamen sowie Image-Namen anpassen.
+**Neuer Service:** Workflow von `tour-service.yml` kopieren und Ordnernamen sowie Image-Namen anpassen.
 
 ## 8. Secrets und Variablen
 
