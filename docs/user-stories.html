@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TerraMax – Der Kreislauf aus Sicht der Personen</title>
+<!--
+  Eine Folie: der Vertriebskreislauf als Swimlane-Diagramm, eine Lane je Person.
+  Feste Bühne 1920 × 1080, wird auf die Fenstergröße skaliert (wie eine Folie).
+  Eigenständig: HTML + CSS + Vanilla JS, keine Abhängigkeiten. "F" = Vollbild.
+-->
+<style>
+:root {
+  --bg: #eef1f0; --panel: #fff; --ink: #13201e; --ink-2: #3c4947; --muted: #6a7674; --line: #e3e8e6;
+  --lw: #9a5b13; --lw-bg: #fbf4ea;    /* Landwirt */
+  --sp: #0f5e5a; --sp-bg: #eaf3f2;    /* Sales Professional */
+  --dp: #3b3a8f; --dp-bg: #efeff9;    /* Dealer Principal */
+  --map: #1b64be; --map-bg: #e3eefc;
+  --mob: #c2410c; --mob-bg: #fdeadf;
+  --ai: #6d28d9; --ai-bg: #f1eafe;
+  --lead: #257de0; --q: #0a8a5a; --lost: #b42d2e;
+  --arrow: #9aa5a2;
+  --font: Inter, "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink-2); font-family: var(--font); }
+
+/* Bühne */
+.stage { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: 0 0;
+  padding: 64px 72px 48px; display: flex; flex-direction: column; }
+.kicker { font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+h1 { font-size: 46px; color: var(--ink); margin: 0 0 30px; letter-spacing: -.02em; font-weight: 700; }
+
+/* Swimlanes */
+.board { position: relative; flex: 1; background: var(--panel); border-radius: 18px; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(16,24,22,.05), 0 12px 32px rgba(16,24,22,.08);
+  display: grid; grid-template-columns: 64px repeat(11, minmax(0, 1fr)); grid-template-rows: 1fr 1fr 1.25fr; }
+.lane-bg { grid-column: 1 / -1; }
+.lane-bg.row1 { background: var(--lw-bg); }
+.lane-bg.row2 { background: var(--sp-bg); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.lane-bg.row3 { background: var(--dp-bg); }
+.lane-label { grid-column: 1; display: flex; align-items: center; justify-content: center; color: #fff; }
+.lane-label div { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 16px; letter-spacing: .02em; white-space: nowrap; }
+.lane-label.row1 { background: var(--lw); }
+.lane-label.row2 { background: var(--sp); }
+.lane-label.row3 { background: var(--dp); }
+.row1 { grid-row: 1; } .row2 { grid-row: 2; } .row3 { grid-row: 3; }
+
+/* Karten */
+.node { --c: var(--sp); align-self: center; justify-self: center; width: calc(100% - 16px); margin: 14px 0;
+  background: #fff; border-radius: 12px; padding: 12px 13px 13px; position: relative; z-index: 2;
+  border: 1px solid #dfe5e3; border-top: 4px solid var(--c);
+  box-shadow: 0 1px 2px rgba(16,24,22,.06), 0 4px 12px rgba(16,24,22,.06); }
+.node.lw { --c: var(--lw); }
+.node.dp { --c: var(--dp); }
+.node.row3 { margin-bottom: 44px; }
+.node .head { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 7px; min-height: 20px; }
+.node .num { font: 700 13px ui-monospace, Consolas, monospace; color: var(--c); margin-right: auto; }
+.node h3 { margin: 0 0 5px; color: var(--ink); font-size: 16.5px; line-height: 1.22; font-weight: 700; letter-spacing: -.005em; }
+.node p { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.badge svg { width: 12px; height: 12px; }
+.badge.map { background: var(--map-bg); color: var(--map); }
+.badge.mob { background: var(--mob-bg); color: var(--mob); }
+.badge.ai { background: var(--ai-bg); color: var(--ai); }
+.node.is-map { box-shadow: 0 0 0 3px var(--map-bg), 0 4px 12px rgba(16,24,22,.06); }
+.node.is-mob { box-shadow: 0 0 0 3px var(--mob-bg), 0 4px 12px rgba(16,24,22,.06); }
+.node.is-ai  { box-shadow: 0 0 0 3px var(--ai-bg), 0 4px 12px rgba(16,24,22,.06); }
+
+.ai-box { margin-top: 9px; padding: 7px 9px; border-radius: 8px; background: var(--ai-bg); color: #5b21b6; font-size: 12.5px; line-height: 1.38; }
+.ai-box b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+.list { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.list li { position: relative; padding: 4px 0 4px 13px; border-top: 1px dashed #e6eae9; }
+.list li:first-child { border-top: 0; }
+.list li::before { content: ""; position: absolute; left: 1px; top: 10.5px; width: 5px; height: 5px; border-radius: 50%; background: var(--c); }
+
+.states { margin-top: 9px; display: flex; gap: 5px; flex-wrap: wrap; }
+.state { padding: 1px 7px; border-radius: 6px; font: 700 11px ui-monospace, Consolas, monospace; border: 1.5px solid currentColor; background: #fff; }
+.state.lead { color: var(--lead); } .state.q { color: var(--q); } .state.c { color: var(--ink); } .state.l { color: var(--lost); }
+
+/* Pfeile */
+svg.arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+svg.arrows path.edge { fill: none; stroke: var(--arrow); stroke-width: 1.8; stroke-linejoin: round; }
+svg.arrows path.loop { stroke-dasharray: 6 5; }
+svg.arrows path.talk { stroke: var(--lw); stroke-width: 2; }
+svg.arrows text { font: 700 12.5px var(--font); fill: var(--muted); }
+
+/* Legende */
+.foot { margin-top: 22px; display: flex; gap: 22px; flex-wrap: wrap; font-size: 14px; color: var(--muted); align-items: center; }
+.foot > span { display: inline-flex; align-items: center; gap: 7px; }
+.foot .sep { width: 1px; height: 18px; background: #cdd4d2; }
+.foot .dash { width: 26px; border-top: 2px dashed var(--arrow); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zm0 2.2 6 2v11.6l-6-2V6.2z" fill="currentColor"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5H7zm5 14.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" fill="currentColor"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2zM19 15l1 2.6 2.6 1-2.6 1L19 22l-1-2.4-2.6-1 2.6-1z" fill="currentColor"/></symbol>
+</svg>
+
+<div class="stage" id="stage">
+  <div class="kicker">TerraMax · Überblick</div>
+  <h1>Von der Messe zum Kunden – aus Sicht der Personen</h1>
+
+  <div class="board" id="board">
+    <div class="lane-bg row1"></div>
+    <div class="lane-bg row2"></div>
+    <div class="lane-bg row3"></div>
+    <div class="lane-label row1"><div>Landwirt</div></div>
+    <div class="lane-label row2"><div>Sales Professional</div></div>
+    <div class="lane-label row3"><div>Dealer Principal</div></div>
+
+    <div class="node lw row1" style="grid-column:2" id="s1">
+      <div class="head"><span class="num">01</span></div>
+      <h3>Besucht die Messe</h3>
+      <p>Zeigt Interesse und gibt seine Visitenkarte</p>
+    </div>
+
+    <div class="node row2" style="grid-column:3" id="s2">
+      <div class="head"><span class="num">02</span></div>
+      <h3>Lead erfassen</h3>
+      <p>Foto der Visitenkarte, Lead landet auf der Karte</p>
+      <div class="states"><span class="state lead">LEAD</span></div>
+    </div>
+
+    <div class="node dp row3 is-map" style="grid-column:4" id="s3">
+      <div class="head"><span class="num">03</span><span class="badge map"><svg><use href="#i-map"/></svg>Karte</span></div>
+      <h3>Lead auf der Karte bewerten</h3>
+      <p>Lage, Potenzial der Region, Kunden in der Nähe</p>
+    </div>
+
+    <div class="node dp row3 is-ai" style="grid-column:5" id="s4">
+      <div class="head"><span class="num">04</span><span class="badge ai"><svg><use href="#i-spark"/></svg>KI</span></div>
+      <h3>Qualifizieren &amp; zuweisen</h3>
+      <p>Lohnt sich ein Besuch? Übergabe an Sales</p>
+      <div class="ai-box"><b>LLM-Empfehlung</b>Passende Maschine und Angebot für den Betrieb</div>
+      <div class="states"><span class="state q">QUALIFIED</span></div>
+    </div>
+
+    <div class="node row2 is-map" style="grid-column:6" id="s5">
+      <div class="head"><span class="num">05</span><span class="badge map"><svg><use href="#i-map"/></svg>Karte</span></div>
+      <h3>Tour auf der Karte planen</h3>
+      <p>Leads und Kunden in der Nähe, Route und Fahrzeiten</p>
+    </div>
+
+    <div class="node row2 is-mob" style="grid-column:7" id="s6">
+      <div class="head"><span class="num">06</span><span class="badge mob"><svg><use href="#i-phone"/></svg>Handy</span></div>
+      <h3>Hof besuchen</h3>
+      <p>Wechselt aufs Handy, Kurzinfo, Gespräch</p>
+    </div>
+
+    <div class="node lw row1" style="grid-column:7" id="s6b">
+      <div class="head"><span class="num">06</span></div>
+      <h3>Empfängt den Besuch</h3>
+      <p>Erzählt von Betrieb, Maschinen und Bedarf</p>
+    </div>
+
+    <div class="node row2" style="grid-column:8" id="s7">
+      <div class="head"><span class="num">07</span></div>
+      <h3>Protokoll per Sprachnotiz</h3>
+      <p>Spricht ein, prüft den Entwurf, setzt Follow-up</p>
+    </div>
+
+    <div class="node lw row1" style="grid-column:9" id="s8">
+      <div class="head"><span class="num">08</span></div>
+      <h3>Entscheidet</h3>
+      <p>Nimmt das Angebot an oder sagt ab</p>
+    </div>
+
+    <div class="node dp row3" style="grid-column:10" id="s9">
+      <div class="head"><span class="num">09</span></div>
+      <h3>Ergebnis festhalten</h3>
+      <p>Kunde oder verloren, mit Grund</p>
+      <div class="states"><span class="state c">CUSTOMER</span><span class="state l">LOST</span></div>
+    </div>
+
+    <div class="node dp row3 is-map" style="grid-column:11" id="s10">
+      <div class="head"><span class="num">10</span><span class="badge map"><svg><use href="#i-map"/></svg>Karte</span></div>
+      <h3>In-depth Analyse</h3>
+      <ul class="list">
+        <li>Abschlussquote je Messe und Region</li>
+        <li>Potenzial vs. Abdeckung, White Spots</li>
+        <li>Offene Follow-ups, Verlustgründe</li>
+        <li>Reicht das Standortnetz?</li>
+      </ul>
+    </div>
+
+    <div class="node dp row3" style="grid-column:12" id="s11">
+      <div class="head"><span class="num">11</span></div>
+      <h3>Nächste Aktionen</h3>
+      <ul class="list">
+        <li>Folgetour für offene Leads</li>
+        <li>Vorführung / Feldtag</li>
+        <li>Angebot nachfassen</li>
+        <li>Gebiet oder Standort anpassen</li>
+      </ul>
+    </div>
+
+    <svg class="arrows" id="arrows">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#9aa5a2"/>
+        </marker>
+        <marker id="arr-lw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#9a5b13"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="foot">
+    <span><span class="badge map"><svg><use href="#i-map"/></svg>Karte</span>auf der Mapbox-Karte</span>
+    <span><span class="badge mob"><svg><use href="#i-phone"/></svg>Handy</span>ab hier mobil</span>
+    <span><span class="badge ai"><svg><use href="#i-spark"/></svg>KI</span>LLM-Empfehlung</span>
+    <span class="sep"></span>
+    <span><span class="state lead">LEAD</span>erfasst</span>
+    <span><span class="state q">QUALIFIED</span>bewertet</span>
+    <span><span class="state c">CUSTOMER</span>gekauft</span>
+    <span><span class="state l">LOST</span>abgesagt</span>
+    <span style="margin-left:auto"><span class="dash"></span>Analyse führt zur Folgetour und zur nächsten Messe</span>
+  </div>
+</div>
+
+<script>
+const stage = document.getElementById('stage');
+const board = document.getElementById('board');
+const svg = document.getElementById('arrows');
+const NS = 'http://www.w3.org/2000/svg';
+
+// Ablauf: [von, nach, Art, Abstand zum unteren Rand, Beschriftung]
+const EDGES = [
+  ['s1', 's2'], ['s2', 's3'], ['s3', 's4'], ['s4', 's5'], ['s5', 's6'],
+  ['s6', 's6b', 'talk'], ['s6', 's7'], ['s7', 's8'], ['s8', 's9'],
+  ['s9', 's10'], ['s10', 's11'],
+  // Rückwege: Abstand zum unteren Rand, Beschriftung, seitlicher Versatz am Ziel
+  ['s11', 's5', 'loop', 26, 'Folgetour', 32],
+  ['s11', 's1', 'loop', 12, 'Nächste Messe', 0],
+];
+
+// Maße ohne Skalierung (offset* ist relativ zum Board)
+function box(id) {
+  const el = document.getElementById(id);
+  const l = el.offsetLeft, t = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;
+  return { l, t, r: l + w, b: t + h, cx: l + w / 2, cy: t + h / 2 };
+}
+
+function add(d, kind) {
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', d);
+  p.setAttribute('class', 'edge' + (kind ? ' ' + kind : ''));
+  const m = kind === 'talk' ? 'url(#arr-lw)' : 'url(#arr)';
+  p.setAttribute('marker-end', m);
+  if (kind === 'talk') p.setAttribute('marker-start', m);
+  svg.appendChild(p);
+}
+
+function label(x, y, text) {
+  const t = document.createElementNS(NS, 'text');
+  t.setAttribute('x', x + 7);
+  t.setAttribute('y', y);
+  t.textContent = text;
+  svg.appendChild(t);
+}
+
+function draw() {
+  svg.querySelectorAll('path.edge, text').forEach(p => p.remove());
+  const h = board.clientHeight;
+  for (const [from, to, kind, gap, text, dx] of EDGES) {
+    const a = box(from), b = box(to);
+    if (kind === 'loop') {
+      const x = b.cx + dx;
+      add(`M${a.cx},${a.b} V${h - gap} H${x} V${b.b + 1}`, kind);
+      label(x, b.b + 20, text);
+    } else if (kind === 'talk') {
+      add(`M${a.cx},${a.t - 1} V${b.b + 1}`, kind);
+    } else if (Math.abs(a.cy - b.cy) < 2) {
+      add(`M${a.r},${a.cy} H${b.l - 1}`);
+    } else {
+      const down = b.cy > a.cy;
+      add(`M${a.r},${a.cy} H${b.cx} V${down ? b.t - 1 : b.b + 1}`);
+    }
+  }
+}
+
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px, ${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
+}
+
+fit();
+draw();
+addEventListener('resize', () => { fit(); draw(); });
+if (document.fonts) document.fonts.ready.then(draw);
+document.addEventListener('keydown', e => {
+  if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+</script>
+</body>
+</html>
