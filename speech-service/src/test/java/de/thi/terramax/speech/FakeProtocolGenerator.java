@@ -18,11 +18,13 @@ public class FakeProtocolGenerator implements ProtocolGenerator {
 
     private ProtocolGenerationException.Reason failWith;
     private String lastTranscript;
+    private String lastCustomer;
     private LocalDate lastToday;
 
     void reset() {
         failWith = null;
         lastTranscript = null;
+        lastCustomer = null;
         lastToday = null;
     }
 
@@ -34,13 +36,18 @@ public class FakeProtocolGenerator implements ProtocolGenerator {
         return lastTranscript;
     }
 
+    String lastCustomer() {
+        return lastCustomer;
+    }
+
     LocalDate lastToday() {
         return lastToday;
     }
 
     @Override
-    public VisitProtocol generate(String transcript, LocalDate today) {
+    public VisitProtocol generate(String transcript, String customer, LocalDate today) {
         lastTranscript = transcript;
+        lastCustomer = customer;
         lastToday = today;
         if (failWith != null) {
             throw new ProtocolGenerationException(failWith, "simuliert");

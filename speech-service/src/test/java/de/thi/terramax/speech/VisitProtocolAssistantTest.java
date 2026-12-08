@@ -30,8 +30,10 @@ class VisitProtocolAssistantTest {
 
     @Test
     void earlierTranscriptsAreNotSentAgain() {
-        assistant.createProtocol("Besuch beim Hof Maier.", TODAY);
-        assistant.createProtocol("Besuch beim Hof Huber.", TODAY);
+        assistant.createProtocol("Besuch beim Hof Maier.", "Hof Maier", PromptCalendar.today(TODAY),
+                PromptCalendar.weeks(TODAY));
+        assistant.createProtocol("Besuch beim Hof Huber.", "Hof Huber", PromptCalendar.today(TODAY),
+                PromptCalendar.weeks(TODAY));
 
         List<ChatMessage> messages = chatModel.lastMessages();
         String userText = messages.stream()
@@ -42,5 +44,6 @@ class VisitProtocolAssistantTest {
         assertEquals(2, messages.size(), "nur Systemnachricht und aktuelles Transkript");
         assertTrue(userText.contains("Hof Huber"));
         assertFalse(userText.contains("Hof Maier"));
+        assertFalse(messages.get(0).toString().contains("Hof Maier"), "Systemnachricht nennt nur den aktuellen Kunden");
     }
 }

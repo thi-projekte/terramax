@@ -214,6 +214,7 @@ export default function Besuchstour() {
         <SprachnotizAufnehmen
           key={task.id}
           visitId={visitId(vars.tourId, task, kunde)}
+          kunde={kunde}
           busy={busy}
           onSubmit={(entwurf, transkript) =>
             fertig(task, {
