@@ -1,66 +1,87 @@
 version: 2
+
+# Grouping strategy:
+# - One entry per ecosystem covering all directories, so a group yields one PR
+#   across every service instead of one PR per service.
+# - Minor and patch updates are grouped; major updates stay as individual PRs
+#   so breaking changes (e.g. Spring Boot 3 -> 4) get reviewed on their own.
+
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
-
-  - package-ecosystem: "docker"
-    directory: "/hello-service/src/main/docker"
-    schedule:
-      interval: "weekly"
-
-  - package-ecosystem: "docker"
-    directory: "/process-engine"
-    schedule:
-      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]
 
   - package-ecosystem: "maven"
-    directory: "/process-engine"
+    directories:
+      - "/notification-service"
+      - "/speech-service"
+      - "/terramax-service"
+      - "/tour-service"
+      - "/process-engine"
     schedule:
       interval: "weekly"
+    groups:
+      quarkus:
+        patterns: ["io.quarkus*"]
+        update-types: ["minor", "patch"]
+      spring:
+        patterns: ["org.springframework*"]
+        update-types: ["minor", "patch"]
+      maven-build-tooling:
+        patterns:
+          - "org.apache.maven*"
+          - "org.jacoco*"
+          - "org.codehaus.mojo*"
+        update-types: ["minor", "patch"]
+      jackson:
+        patterns: ["com.fasterxml.jackson*"]
+        update-types: ["minor", "patch"]
+      maven-other:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: "npm"
     directory: "/frontend"
     schedule:
       interval: "weekly"
-
-  - package-ecosystem: "maven"
-    directory: "/hello-service"
-    schedule:
-      interval: "weekly"
-
-  - package-ecosystem: "docker"
-    directory: "/tour-service/src/main/docker"
-    schedule:
-      interval: "weekly"
-
-  - package-ecosystem: "docker"
-    directory: "/speech-service/src/main/docker"
-    schedule:
-      interval: "weekly"
-
-  - package-ecosystem: "maven"
-    directory: "/tour-service"
-    schedule:
-      interval: "weekly"
-
-  - package-ecosystem: "maven"
-    directory: "/speech-service"
-    schedule:
-      interval: "weekly"
+    groups:
+      frontend-build-tooling:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
+          - "oxlint"
+          - "typescript"
+          - "@types/*"
+        update-types: ["minor", "patch"]
+      react:
+        patterns: ["react", "react-dom"]
+        update-types: ["minor", "patch"]
+      frontend-runtime:
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: "docker"
-    directory: "/terramax-service/src/main/docker"
+    directories:
+      - "/frontend"
+      - "/process-engine"
+      - "/notification-service/src/main/docker"
+      - "/speech-service/src/main/docker"
+      - "/terramax-service/src/main/docker"
+      - "/tour-service/src/main/docker"
     schedule:
       interval: "weekly"
-
-  - package-ecosystem: "maven"
-    directory: "/terramax-service"
-    schedule:
-      interval: "weekly"
+    groups:
+      docker-base-images:
+        patterns: ["*"]
 
   - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      docker-compose:
+        patterns: ["*"]
