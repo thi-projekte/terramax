@@ -60,12 +60,12 @@ cd terramax-service
 - Service: http://localhost:8088, Swagger UI: http://localhost:8088/q/swagger-ui
 - PostgreSQL und Keycloak starten automatisch als Dev Services. Keycloak läuft
   auf http://localhost:8180 mit dem Realm aus `src/main/resources/terramax-realm.json`
-  (Kopie aus dem `hello-service`, Nutzer `sales`/`sales` und `dealer`/`dealer`,
+  (Kopie von `config/keycloak/terramax-realm.json`, Nutzer `sales`/`sales` und `dealer`/`dealer`,
   beide mit `dealer_id = D-100`).
 - Beim Start werden Testdaten importiert (siehe [Testdaten](#testdaten)). Mit
   `sales` oder `dealer` angemeldet zeigt `GET /customers` sofort die 18 Mock-Kunden.
-- Lokal belegte Ports: 8080 hello-service, 8082 speech-service, 8084 tour-service,
-  8086 process-engine, 8088 terramax-service, 8180 Keycloak.
+- Lokal belegte Ports: 8082 speech-service, 8083 geo-service, 8084 tour-service,
+  8086 process-engine, 8087 notification-service, 8088 terramax-service, 8180 Keycloak.
 
 Beenden mit Ctrl + C.
 

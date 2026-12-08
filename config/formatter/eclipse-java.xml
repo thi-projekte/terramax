@@ -15,7 +15,7 @@
 
 -->
 <profiles version="23">
-<profile kind="CodeFormatterProfile" name="hello-service" version="23">
+<profile kind="CodeFormatterProfile" name="terramax" version="23">
 <setting id="org.eclipse.jdt.core.formatter.align_arrows_in_switch_on_columns" value="false"/>
 <setting id="org.eclipse.jdt.core.formatter.align_assignment_statements_on_columns" value="false"/>
 <setting id="org.eclipse.jdt.core.formatter.align_fields_grouping_blank_lines" value="2147483647"/>

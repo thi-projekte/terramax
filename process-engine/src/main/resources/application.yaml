@@ -1,5 +1,6 @@
 # --- Server ---
-# 8086, damit der Service lokal neben hello-service (8080), speech-service (8082) und terramax-service (8088) läuft
+# 8086, damit der Service lokal neben speech-service (8082), geo-service (8083), tour-service (8084),
+# notification-service (8087) und terramax-service (8088) läuft
 server:
   port: 8086
 

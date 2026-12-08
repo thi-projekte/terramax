@@ -1,8 +1,8 @@
 package de.thi.terramax.tour;
 
 /**
- * Fachrollen von TerraMax. Die Namen müssen exakt den Realm-Rollen in Keycloak entsprechen und zu Roles.java im
- * hello-service sowie frontend/src/roles.ts passen.
+ * Fachrollen von TerraMax. Die Namen müssen exakt den Realm-Rollen in Keycloak entsprechen und zu den Roles.java der
+ * anderen Services sowie frontend/src/roles.ts passen.
  */
 public final class Roles {
 

@@ -65,7 +65,7 @@ BPMN-Modell endet die Tour dann mit „Keine Tour möglich“.
 
 ## Lokal starten
 
-Voraussetzungen wie beim `hello-service` (JDK 25, Docker).
+Voraussetzungen: JDK 25, Docker.
 
 ```bash
 cd tour-service
@@ -73,7 +73,7 @@ cd tour-service
 ```
 
 Der Service läuft unter http://localhost:8084. Keycloak startet über Dev
-Services unter http://localhost:8180 mit dem Realm aus dem `hello-service`.
+Services unter http://localhost:8180 mit dem Realm aus `config/keycloak/terramax-realm.json`.
 
 ## Tests
 
