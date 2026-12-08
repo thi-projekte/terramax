@@ -26,16 +26,30 @@ const GROUPS: Group[] = [
         label: 'Potenzielle Marktlücken (ab 60 Punkten)',
         color: '#ffffff',
         layers: ['white-spots-fill', 'white-spots-lines', 'cell-colours-fill']
+    },
+    {
+        key: 'leads',
+        label: 'Leads (offen, qualifiziert)',
+        color: '#f97316',
+        layers: ['leads-circles']
+    },
+    {
+        key: 'leadsLost',
+        label: 'Verlorene Leads',
+        color: '#9ca3af',
+        layers: ['leads-lost-circles']
     }
 ]
 
-type Props = { mapRef: { current: MapboxMap | null } }
+type Props = Readonly<{ mapRef: { current: MapboxMap | null }; leadsOhneAdresse?: number }>
 
-export default function DealerLayerToggles({ mapRef }: Props) {
+export default function DealerLayerToggles({ mapRef, leadsOhneAdresse = 0 }: Props) {
     const [visible, setVisible] = useState<Record<string, boolean>>({
         territories: true,
         customers: true,
-        whiteSpots: false
+        whiteSpots: false,
+        leads: true,
+        leadsLost: false
     })
 
     const toggle = (group: Group, checked: boolean) => {
@@ -84,6 +98,9 @@ export default function DealerLayerToggles({ mapRef }: Props) {
                         }}
                     />
                     {group.label}
+                    {group.key === 'leads' && leadsOhneAdresse > 0 && (
+                        <small style={{ color: '#666' }}>({leadsOhneAdresse} ohne Adresse)</small>
+                    )}
                 </label>
             ))}
         </>
