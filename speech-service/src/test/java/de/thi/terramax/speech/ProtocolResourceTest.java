@@ -56,6 +56,27 @@ class ProtocolResourceTest {
         assertEquals(LocalDate.now(ZoneId.of("Europe/Berlin")), generator.lastToday());
     }
 
+    @Test
+    @TestSecurity(user = "sales", roles = Roles.SALES_PROFESSIONAL)
+    void customerIsPassedToGenerator() {
+        given().contentType(ContentType.JSON)
+                .body(Map.of("visitId", "visit-1", "transcript", "Besuch.", "customer", " Hof Maier, Freising "))
+                .when().post("/protocols")
+                .then().statusCode(200);
+
+        assertEquals("Hof Maier, Freising", generator.lastCustomer());
+    }
+
+    @Test
+    @TestSecurity(user = "sales", roles = Roles.SALES_PROFESSIONAL)
+    void tooLongCustomerIsRejected() {
+        given().contentType(ContentType.JSON)
+                .body(Map.of("visitId", "visit-1", "transcript", "Besuch.", "customer",
+                        "x".repeat(ProtocolResource.MAX_CUSTOMER_LENGTH + 1)))
+                .when().post("/protocols")
+                .then().statusCode(400);
+    }
+
     // --- Rollen ---
 
     @Test

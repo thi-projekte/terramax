@@ -15,13 +15,14 @@ interface ProtocolResponse {
 }
 
 // Erstellt per AI einen Entwurf. Gespeichert wird erst das bestätigte Protokoll.
-export async function generateProtocol(visitId: string, transcript: string): Promise<VisitProtocol> {
+// customer (Name und Ort) hilft der AI, den Kunden vom Gesprächspartner zu unterscheiden.
+export async function generateProtocol(visitId: string, transcript: string, customer?: string): Promise<VisitProtocol> {
     const response = await speechFetch<ProtocolResponse>(
         '/protocols',
         {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ visitId, transcript }),
+            body: JSON.stringify({ visitId, transcript, customer }),
         },
         'Protokoll konnte nicht erstellt werden',
     )

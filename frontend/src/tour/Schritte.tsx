@@ -265,9 +265,10 @@ function dauer(sekunden: number): string {
  */
 export function SprachnotizAufnehmen({
   visitId,
+  kunde,
   onSubmit,
   busy,
-}: Readonly<{ visitId: string; onSubmit: (entwurf?: Protokoll, transkript?: string) => void } & Busy>) {
+}: Readonly<{ visitId: string; kunde: Kunde; onSubmit: (entwurf?: Protokoll, transkript?: string) => void } & Busy>) {
   const { isRecording, elapsedSeconds, audio, audioUrl, error, start, stop } = useVoiceRecorder()
   const [verarbeitung, setVerarbeitung] = useState<Verarbeitung>('bereit')
   const [fehler, setFehler] = useState<string | null>(null)
@@ -292,7 +293,7 @@ export function SprachnotizAufnehmen({
         setTranskript(text)
       }
       setVerarbeitung('entwerfen')
-      const entwurf = await generateProtocol(visitId, text)
+      const entwurf = await generateProtocol(visitId, text, kunde.ort ? `${kunde.name}, ${kunde.ort}` : kunde.name)
       onSubmit(toProtokoll(entwurf), text)
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Protokoll konnte nicht erstellt werden')

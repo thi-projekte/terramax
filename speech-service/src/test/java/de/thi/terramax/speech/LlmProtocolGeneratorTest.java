@@ -22,20 +22,21 @@ class LlmProtocolGeneratorTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 6);
 
     private static LlmProtocolGenerator answering(VisitProtocol protocol) {
-        return new LlmProtocolGenerator((transcript, today) -> protocol);
+        return new LlmProtocolGenerator((transcript, customer, today, calendar) -> protocol);
     }
 
     private static Reason reasonFor(RuntimeException error) {
-        var generator = new LlmProtocolGenerator((transcript, today) -> {
+        var generator = new LlmProtocolGenerator((transcript, customer, today, calendar) -> {
             throw error;
         });
-        return assertThrows(ProtocolGenerationException.class, () -> generator.generate("Text", TODAY)).reason();
+        return assertThrows(ProtocolGenerationException.class, () -> generator.generate("Text", "Hof Maier", TODAY))
+                .reason();
     }
 
     @Test
     void missingListsBecomeEmptyAndBlankEntriesAreRemoved() {
         var protocol = answering(new VisitProtocol(null, null, null, Arrays.asList("Angebot", " ", null), null))
-                .generate("Text", TODAY);
+                .generate("Text", "Hof Maier", TODAY);
 
         assertNull(protocol.contactPerson());
         assertEquals(List.of(), protocol.topics());
@@ -45,7 +46,8 @@ class LlmProtocolGeneratorTest {
 
     @Test
     void emptyAnswerIsInvalid() {
-        var error = assertThrows(ProtocolGenerationException.class, () -> answering(null).generate("Text", TODAY));
+        var error = assertThrows(ProtocolGenerationException.class,
+                () -> answering(null).generate("Text", "Hof Maier", TODAY));
         assertEquals(Reason.INVALID_RESPONSE, error.reason());
     }
 
@@ -70,9 +72,9 @@ class LlmProtocolGeneratorTest {
 
     @Test
     void providerTextIsNotPassedOn() {
-        var error = assertThrows(ProtocolGenerationException.class, () -> new LlmProtocolGenerator((t, d) -> {
+        var error = assertThrows(ProtocolGenerationException.class, () -> new LlmProtocolGenerator((t, c, d, k) -> {
             throw new HttpException(400, "Transkript: Hof Maier ...");
-        }).generate("Text", TODAY));
+        }).generate("Text", "Hof Maier", TODAY));
         assertFalse(error.getMessage().contains("Hof Maier"));
         assertNull(error.getCause());
     }

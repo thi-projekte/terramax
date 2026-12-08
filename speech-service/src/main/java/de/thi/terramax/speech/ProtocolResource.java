@@ -29,6 +29,7 @@ public class ProtocolResource {
     private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
     // Eine Notiz von 2 Minuten hat etwa 2 000 Zeichen
     static final int MAX_TRANSCRIPT_LENGTH = 5_000;
+    static final int MAX_CUSTOMER_LENGTH = 200;
 
     @Inject
     ProtocolGenerator generator;
@@ -36,7 +37,11 @@ public class ProtocolResource {
     @Inject
     SpeechEvents events;
 
-    public record ProtocolRequest(String visitId, String transcript) {
+    /**
+     * @param customer
+     *            optional: Name und Ort des besuchten Kunden, damit die AI ihn nicht für den Gesprächspartner hält
+     */
+    public record ProtocolRequest(String visitId, String transcript, String customer) {
     }
 
     public record ProtocolResponse(String visitId, VisitProtocol protocol) {
@@ -55,10 +60,14 @@ public class ProtocolResource {
         if (request.transcript().length() > MAX_TRANSCRIPT_LENGTH) {
             throw ErrorResponse.exception(Status.BAD_REQUEST, "Das Transkript ist zu lang.");
         }
+        if (request.customer() != null && request.customer().length() > MAX_CUSTOMER_LENGTH) {
+            throw ErrorResponse.exception(Status.BAD_REQUEST, "Der Kundenname ist zu lang.");
+        }
 
         VisitProtocol protocol;
         try {
-            protocol = generator.generate(request.transcript().strip(), LocalDate.now(ZONE));
+            protocol = generator.generate(request.transcript().strip(),
+                    request.customer() == null ? null : request.customer().strip(), LocalDate.now(ZONE));
         } catch (ProtocolGenerationException e) {
             events.protocolFailed(request.visitId(), e.reason().status());
             throw e;

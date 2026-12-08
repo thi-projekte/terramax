@@ -20,7 +20,7 @@ den der Nutzer im Frontend bearbeitet und bestätigt.
 
 ```text
 SPA ──POST /transcriptions (oder WS)──► speech-service ──► OpenAI gpt-transcribe
-    ──POST /protocols─────────────────►                ──► OpenAI gpt-4o-mini (LangChain4j)
+    ──POST /protocols─────────────────►                ──► OpenAI gpt-4.1-mini (LangChain4j)
       (Nutzer prüft und bearbeitet den Entwurf)
     ──POST /tours/{tourId}/protocols──►                ──► terramax-service POST /tours/{tourId}/protocols
                                                              (gleicher Authorization-Header)
@@ -110,7 +110,9 @@ max. 10 MB) und `visitId`.
 
 ### `POST /protocols`
 
-JSON `{"visitId": "visit-1", "transcript": "..."}`. Der Entwurf wird nicht
+JSON `{"visitId": "visit-1", "transcript": "...", "customer": "Hof Maier, Freising"}`
+(`customer` optional, höchstens 200 Zeichen: hilft der AI, Kunde und
+Gesprächspartner auseinanderzuhalten). Der Entwurf wird nicht
 gespeichert; dem Kunden zugeordnet wird erst das bestätigte Protokoll
 (Tour-Prozess).
 
@@ -128,11 +130,13 @@ gespeichert; dem Kunden zugeordnet wird erst das bestätigte Protokoll
 ```
 
 Fehlende Angaben sind `null` bzw. eine leere Liste. Relative Angaben wie
-„nächsten Dienstag“ werden anhand des heutigen Datums (Europe/Berlin) aufgelöst.
+„nächsten Dienstag“ werden anhand des heutigen Datums (Europe/Berlin) aufgelöst;
+dazu bekommt das LLM Wochentag und Kalender der nächsten Wochen mit
+(`PromptCalendar`).
 
 | Status | Bedeutung |
 |---|---|
-| 400 | `visitId` fehlt, Transkript leer oder länger als 5 000 Zeichen |
+| 400 | `visitId` fehlt, Transkript leer oder länger als 5 000 Zeichen, `customer` zu lang |
 | 502 | OpenAI nicht erreichbar, Key fehlt oder Antwort unbrauchbar |
 | 503 | Anfragelimit bei OpenAI erreicht |
 
@@ -185,7 +189,7 @@ Fotos vorher auf 1600 px) und `captureId` (von der SPA gebildet als
 ```
 
 Nicht lesbare Felder sind `null`. Der Prompt steht in `BusinessCardAssistant`
-(gleiches Modell wie das Protokoll, `gpt-4o-mini` kann Bilder lesen).
+(gleiches Modell wie das Protokoll, `gpt-4.1-mini` kann Bilder lesen).
 
 | Status | Bedeutung |
 |---|---|
@@ -263,7 +267,7 @@ In `src/main/resources/application.properties`, per Umgebungsvariable
 | `transcription.prompt` | Kontext für die Erkennung (Besuchsprotokoll) |
 | `transcription.keywords` | Fachbegriffe, kommagetrennt (John Deere, 8R 410, …) |
 | `quarkus.rest-client.openai-transcription.url` | `https://api.openai.com/v1` |
-| `quarkus.langchain4j.openai.chat-model.model-name` | `gpt-4o-mini` |
+| `quarkus.langchain4j.openai.chat-model.model-name` | `gpt-4.1-mini` |
 | `quarkus.rest-client.terramax.url` | `http://localhost:8088` (Server: `http://terramax-service:8080`) |
 | `KAFKA_BOOTSTRAP_SERVERS` | lokal Dev Services, auf dem Server `kafka:9092` |
 

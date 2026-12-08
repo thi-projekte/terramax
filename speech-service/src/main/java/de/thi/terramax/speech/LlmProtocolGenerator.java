@@ -25,10 +25,12 @@ public class LlmProtocolGenerator implements ProtocolGenerator {
     }
 
     @Override
-    public VisitProtocol generate(String transcript, LocalDate today) {
+    public VisitProtocol generate(String transcript, String customer, LocalDate today) {
         VisitProtocol protocol;
         try {
-            protocol = assistant.createProtocol(transcript, today);
+            protocol = assistant.createProtocol(transcript,
+                    customer == null || customer.isBlank() ? "unbekannt" : customer,
+                    PromptCalendar.today(today), PromptCalendar.weeks(today));
         } catch (RuntimeException e) {
             throw translate(e);
         }
