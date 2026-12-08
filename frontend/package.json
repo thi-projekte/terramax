@@ -12,18 +12,18 @@
   "dependencies": {
     "h3-js": "^4.5.0",
     "keycloak-js": "^26.2.5",
-    "mapbox-gl": "^3.35.2",
+    "mapbox-gl": "^3.36.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.95.0",
     "typescript": "~7.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.4.0"
   }
 }
