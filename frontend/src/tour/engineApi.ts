@@ -20,6 +20,8 @@ export type Kunde = {
   entfernungKm: number | null
   /** Lead statt Bestandskunde (von Hand in "Besuchsplan prüfen" hinzugefügt) */
   lead?: KundeLead | null
+  /** Stand des Halts in TerraMax (Tourdaten.kunde in der process-engine) */
+  status?: 'OFFEN' | 'DOKUMENTIERT' | 'UEBERSPRUNGEN'
 }
 
 export type Protokoll = {

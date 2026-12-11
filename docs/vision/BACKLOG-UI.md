@@ -14,6 +14,7 @@ Die Zeilenangaben beziehen sich auf `TerraMax_Interactive.html`.
 | Marktkarte, Strategische Karte, Lagebild, Erreichbarkeit, Standortsimulation | bestehende `AustriaMap` (Mapbox, H3, Standorte, Isochronen, Simulation) |
 | Leads: Interessenten und Kunden, Detailpanel mit Protokollen | `GET /leads`, `GET /customers`, `GET /customers/{id}/protocols` |
 | Besuchstour: geführter Ablauf und Tourhistorie | CIB seven (`tour/Besuchstour.tsx`), `GET /tours` |
+| Besuchstour: Tourroute (Karte mit nummerierten Halten, Ablauf mit Fahrzeit/Strecke je Etappe, Routenvorschlag, Umsortieren per Ziehen) | `GET /dealers/me` (Start/Ende), `GET /tours/{id}`, Mapbox Directions API; Reihenfolge speichert die Engine per `PATCH /tours/{id}` (`customerOrder`) |
 | Protokolle: Liste, Detail, offene Follow-ups | `GET /tours` und `GET /tours/{id}/protocols` |
 | „+ Interessent erfassen“ | bestehende Schnellerfassung (speech-service `POST /business-cards`, `POST /leads`) |
 | Lead-Quellen: Leads je Messe/Quelle | `GET /leads` |
@@ -46,7 +47,7 @@ Die Zeilenangaben beziehen sich auf `TerraMax_Interactive.html`.
 
 | # | Funktion | Ansicht(en) | Prototyp |
 |---|---|---|---|
-| F1 | Tourroute auf der Karte (nummerierte Halte, Linie) | Besuchstour | `viewTour` (4079) |
+| ~~F1~~ | ~~Tourroute auf der Karte (nummerierte Halte, Linie)~~ – umgesetzt (`tour/TourRoute.tsx`) | Besuchstour | `viewTour` (4079) |
 | F2 | Besuchsplan vorab bearbeiten: Reihenfolge, Halt entfernen, Kandidaten hinzufügen | Besuchstour | `viewTour` (4079). `PATCH /tours/{id}` und `DELETE /tours/{t}/stops/{c}` gibt es schon. |
 | F3 | Speech-Review mit Feld-Herkunft („erkannt aus …“), 12-Schritte-Prozessleiste, neue Leads aus Kundenempfehlungen | Besuchstour → Protokoll prüfen | `speechPanel` (3617), `PROC_STEPS` (3399). Neue Leads brauchen zusätzlich Extraktion im speech-service. |
 | F4 | Map-Card nach Prototyp: eigener Ebenen-Schalter (☰ Ebenen), Vollbild, Auto-Fokus, Popups mit Aktionen | alle Kartenansichten | `mapStage` (ca. 2791–3025). Bisher sitzen Legende und Ebenen in der `AustriaMap`. |

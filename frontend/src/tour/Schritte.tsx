@@ -7,6 +7,7 @@ import { MAX_RECORDING_SECONDS, useVoiceRecorder } from '../speech/useVoiceRecor
 import type { Kunde, Protokoll, Touruebersicht } from './engineApi'
 import { LeadHinzufuegen, LeadTag } from './LeadHinzufuegen'
 import { PlanAlternativen, PlanBegruendung } from './PlanEmpfehlungen'
+import { formatKm, gleicheReihenfolge, laengeKm, optimieren, hatKoordinaten, type Punkt } from './route'
 import { empfehlungFuer, usePlanEmpfehlungen } from './usePlanEmpfehlungen'
 
 // Je Aufgabe (User Task) im BPMN-Modell "Besuchstour" ein Bildschirm.
@@ -78,6 +79,8 @@ export function TourStarten({ onSubmit, busy }: Readonly<{ onSubmit: (tourDatum:
 export function BesuchsplanPruefen({
   besuchsplan,
   tourId,
+  basis,
+  onPlanChange,
   onSubmit,
   busy,
 }: Readonly<
@@ -85,20 +88,36 @@ export function BesuchsplanPruefen({
     besuchsplan: Kunde[]
     /** Tour im terramax-service, für Begründung und Konfidenz (#131) */
     tourId?: number
+    /** Standort des Händlers: Start und Ende der Route */
+    basis: Punkt | null
+    /** Meldet jede Änderung, damit die Tourroute den Entwurf zeigt */
+    onPlanChange?: (plan: Kunde[]) => void
     onSubmit: (plan: Kunde[], bestaetigt: boolean) => void
   } & Busy
 >) {
-  const [plan, setPlan] = useState(besuchsplan)
+  const [plan, setPlanState] = useState(besuchsplan)
+  const setPlan = (neu: Kunde[]) => {
+    setPlanState(neu)
+    onPlanChange?.(neu)
+  }
+  const [gezogen, setGezogen] = useState<number | null>(null)
   const empfehlungen = usePlanEmpfehlungen(tourId)
   const bewertet = empfehlungen.status === 'da' && empfehlungen.daten.judged
   const zuWenig = plan.length < 2
 
-  const verschieben = (index: number, richtung: -1 | 1) => {
+  const verschieben = (von: number, nach: number) => {
+    if (von === nach) return
     const neu = [...plan]
-    const [kunde] = neu.splice(index, 1)
-    neu.splice(index + richtung, 0, kunde)
+    const [kunde] = neu.splice(von, 1)
+    neu.splice(nach, 0, kunde)
     setPlan(neu)
   }
+
+  // Routenvorschlag (kürzeste Reihenfolge nach Luftlinie); nur anbieten, wenn er die Route wirklich verkürzt
+  const vorschlag = optimieren(basis, plan)
+  const route = (p: Kunde[]) => laengeKm(basis, p.filter(hatKoordinaten) as (Kunde & Punkt)[])
+  const ersparnisKm = route(plan) - route(vorschlag)
+  const lohntSich = !gleicheReihenfolge(plan, vorschlag) && ersparnisKm >= 0.5
 
   return (
     <div className="tour-card">
@@ -106,12 +125,13 @@ export function BesuchsplanPruefen({
       {bewertet ? (
         <p>
           Vorschläge für die Tour, sortiert nach Luftlinie. Ein zweites KI-Modell hat jede Empfehlung unabhängig geprüft,
-          schwach bewertete sind aussortiert. Du kannst Kunden entfernen, umsortieren oder Leads hinzufügen.
+          schwach bewertete sind aussortiert. Du kannst Kunden entfernen, umsortieren (Pfeile oder Ziehen) oder Leads
+          hinzufügen. Die Route siehst du daneben unter „Tourroute“.
         </p>
       ) : (
         <p>
           Kunden mit dem am längsten zurückliegenden Besuch, sortiert nach Luftlinie. Du kannst Kunden entfernen,
-          umsortieren oder Leads hinzufügen.
+          umsortieren (Pfeile oder Ziehen) oder Leads hinzufügen. Die Route siehst du daneben unter „Tourroute“.
         </p>
       )}
       {empfehlungen.status === 'fehler' && (
@@ -119,7 +139,24 @@ export function BesuchsplanPruefen({
       )}
       <ol className="tour-plan">
         {plan.map((kunde, index) => (
-          <li key={kunde.kundeId}>
+          <li
+            key={kunde.kundeId}
+            draggable={!busy}
+            className={gezogen === index ? 'tour-plan-gezogen' : undefined}
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = 'move'
+              setGezogen(index)
+            }}
+            onDragOver={(e) => {
+              if (gezogen === null) return
+              e.preventDefault()
+              if (gezogen !== index) {
+                verschieben(gezogen, index)
+                setGezogen(index)
+              }
+            }}
+            onDragEnd={() => setGezogen(null)}
+          >
             <span className="tour-plan-name">
               <span>
                 <strong>{kunde.name}</strong>
@@ -128,14 +165,17 @@ export function BesuchsplanPruefen({
               <small>letzter Besuch: {datum(kunde.letzterBesuch)}</small>
             </span>
             <span className="tour-plan-buttons">
-              <button type="button" aria-label="nach oben" disabled={busy || index === 0} onClick={() => verschieben(index, -1)}>
+              <span className="tour-plan-griff" aria-hidden="true" title="Ziehen zum Umsortieren">
+                ⠿
+              </span>
+              <button type="button" aria-label="nach oben" disabled={busy || index === 0} onClick={() => verschieben(index, index - 1)}>
                 ↑
               </button>
               <button
                 type="button"
                 aria-label="nach unten"
                 disabled={busy || index === plan.length - 1}
-                onClick={() => verschieben(index, 1)}
+                onClick={() => verschieben(index, index + 1)}
               >
                 ↓
               </button>
@@ -157,6 +197,17 @@ export function BesuchsplanPruefen({
         busy={busy}
         onHinzufuegen={(kunde) => setPlan([...plan, kunde])}
       />
+      {lohntSich && (
+        <div className="tour-route-vorschlag">
+          <span>
+            <strong>Routenvorschlag:</strong> In anderer Reihenfolge ist die Route etwa {formatKm(ersparnisKm)} kürzer
+            (Luftlinie{basis ? ', ab und bis zum Händler' : ''}).
+          </span>
+          <button type="button" disabled={busy} onClick={() => setPlan(vorschlag)}>
+            Reihenfolge optimieren
+          </button>
+        </div>
+      )}
       {zuWenig && <p className="tour-hint">Eine Tour braucht mindestens zwei Kunden.</p>}
       {empfehlungen.status === 'da' && <PlanAlternativen daten={empfehlungen.daten} />}
       <div className="tour-actions">
@@ -164,7 +215,7 @@ export function BesuchsplanPruefen({
           Tour verwerfen
         </button>
         <button type="button" className="primary" disabled={busy || zuWenig} onClick={() => onSubmit(plan, true)}>
-          Plan bestätigen
+          Plan und Route bestätigen
         </button>
       </div>
     </div>
