@@ -111,7 +111,7 @@ services:
 
   frontend:
     # Feste Release-Version (Git-Tag frontend-x.y.z); neue Version siehe frontend/README.md
-    image: ghcr.io/thi-projekte/terramax-frontend:0.3.0
+    image: ghcr.io/thi-projekte/terramax-frontend:0.3.1
     restart: unless-stopped
     networks:
       - nginx-proxy-manager   # erreichbar für den Nginx Proxy Manager
