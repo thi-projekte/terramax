@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { getTour } from '../api/terramaxApi'
 import { submitProtocol, toVisitProtocol } from '../speech/tourProtocol'
 import {
   abschliessen,
@@ -23,6 +24,7 @@ import {
   TourAbschliessen,
   TourStarten,
 } from './Schritte'
+import { halteAusPlan, halteAusTour, type Punkt, type RouteAnsicht } from './route'
 import './tour.css'
 
 // Geführte Besuchstour (#29, Teil 3). Die Oberfläche fragt die Engine nach der offenen Aufgabe und zeigt den
@@ -55,12 +57,24 @@ async function ladeZustand(): Promise<Zustand> {
   return task ? { task, vars: await variablen(task.id) } : null
 }
 
-export default function Besuchstour() {
+type Props = {
+  /** Standort des Händlers: Start und Ende der Route */
+  basis?: Punkt | null
+  /** Route für die Karte: Entwurf beim Planen, laufende Tour, oder null ohne Tour */
+  onRoute?: (ansicht: RouteAnsicht | null) => void
+  /** Tour beendet (abgeschlossen, verworfen, abgebrochen): Historie neu laden */
+  onTourEnde?: () => void
+}
+
+export default function Besuchstour({ basis = null, onRoute, onTourEnde }: Readonly<Props>) {
   const [zustand, setZustand] = useState<Zustand>(null)
   const [laden, setLaden] = useState(true)
   const [busy, setBusy] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
   const [hinweis, setHinweis] = useState<string | null>(null)
+  // Entwurf aus "Besuchsplan prüfen" (noch nicht bestätigt) und Halte der Tour für die Übersicht am Ende
+  const [entwurf, setEntwurf] = useState<{ taskId: string; ansicht: RouteAnsicht } | null>(null)
+  const [abschlussRoute, setAbschlussRoute] = useState<{ taskId: string; ansicht: RouteAnsicht } | null>(null)
   // Tasks, deren Protokoll TerraMax schon hat
   const anTerraMaxUebergeben = useRef(new Set<string>())
 
@@ -89,7 +103,9 @@ export default function Besuchstour() {
     setHinweis(null)
     try {
       await aktion()
-      nachher?.(await aktualisieren())
+      const naechste = await aktualisieren()
+      if (!naechste) onTourEnde?.()
+      nachher?.(naechste)
     } catch (e) {
       setFehler((e as Error).message)
     } finally {
@@ -126,14 +142,65 @@ export default function Besuchstour() {
     )
   }
 
-  if (laden) return <section className="tour">Besuchstour wird geladen …</section>
-
   const task = zustand?.task
   const vars = zustand?.vars ?? {}
   const plan = vars.besuchsplan ?? []
   const kunde = vars.kunde
   const nummer = kunde ? plan.findIndex((k) => k.kundeId === kunde.kundeId) + 1 : 0
   const imBesuch = task && kunde && task.taskDefinitionKey !== 'Task_BesuchsplanPruefen'
+  const tourDatum = vars.tourDatum ? ` am ${vars.tourDatum.slice(8, 10)}.${vars.tourDatum.slice(5, 7)}.` : ''
+
+  // "Tour abschließen" bekommt nur die Übersicht ohne Koordinaten; die Route dazu kommt aus TerraMax
+  const abschlussTourId = task?.taskDefinitionKey === 'Task_TourAbschliessen' ? vars.tourId : undefined
+  const abschlussTaskId = task?.id
+  useEffect(() => {
+    if (abschlussTourId == null || !abschlussTaskId) return
+    let aktiv = true
+    getTour(abschlussTourId)
+      .then((tour) => {
+        if (aktiv) {
+          setAbschlussRoute({
+            taskId: abschlussTaskId,
+            ansicht: { art: 'laufend', titel: `Tour T-${tour.id}: Abschluss`, halte: halteAusTour(tour) },
+          })
+        }
+      })
+      .catch(() => undefined) // ohne Route geht der Abschluss trotzdem
+    return () => {
+      aktiv = false
+    }
+  }, [abschlussTourId, abschlussTaskId])
+
+  // Route an die Tour-Ansicht melden
+  let ansicht: RouteAnsicht | null = null
+  if (task?.taskDefinitionKey === 'Task_BesuchsplanPruefen') {
+    ansicht =
+      entwurf?.taskId === task.id
+        ? entwurf.ansicht
+        : { art: 'entwurf', titel: `Entwurf${tourDatum}`, halte: halteAusPlan(plan) }
+  } else if (task?.taskDefinitionKey === 'Task_TourAbschliessen') {
+    ansicht = abschlussRoute?.taskId === task.id ? abschlussRoute.ansicht : null
+  } else if (task && plan.length > 0) {
+    ansicht = {
+      art: 'laufend',
+      titel: `Laufende Tour${tourDatum}`,
+      halte: halteAusPlan(plan),
+      aktuellKundeId: kunde?.kundeId,
+    }
+  }
+  useEffect(() => {
+    if (!laden) onRoute?.(ansicht)
+    // ansicht wird bei jedem Rendern neu gebaut; gemeldet wird nur, wenn sich der Inhalt ändert
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [laden, onRoute, JSON.stringify(ansicht)])
+
+  const planGeaendert = useCallback(
+    (taskId: string, neuerPlan: Kunde[]) =>
+      setEntwurf({ taskId, ansicht: { art: 'entwurf', titel: `Entwurf${tourDatum}`, halte: halteAusPlan(neuerPlan) } }),
+    [tourDatum],
+  )
+
+  if (laden) return <section className="tour">Besuchstour wird geladen …</section>
 
   return (
     <section className="tour">
@@ -178,6 +245,8 @@ export default function Besuchstour() {
           key={task.id}
           besuchsplan={plan}
           tourId={vars.tourId}
+          basis={basis}
+          onPlanChange={(neuerPlan) => planGeaendert(task.id, neuerPlan)}
           busy={busy}
           onSubmit={(neuerPlan, bestaetigt) =>
             fertig(

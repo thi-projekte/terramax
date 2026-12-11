@@ -127,7 +127,7 @@
 .tour-plan-name {
   display: inline-flex;
   flex-direction: column;
-  width: calc(100% - 130px);
+  width: calc(100% - 160px);
   color: var(--ink);
 }
 
@@ -262,4 +262,155 @@
 .tour-lead-list {
   max-height: 260px;
   overflow-y: auto;
+}
+
+/* Tourroute (Prototyp: tourLayer): Karte mit nummerierten Halten, darunter der Ablauf mit Etappen */
+.route {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.route-sub {
+  margin: 0;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.route-karte {
+  height: 340px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.route-marker {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #0f1c2b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.route-marker.basis {
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--ink);
+  border-color: #0f1c2b;
+  font-size: 14px;
+}
+
+.route-marker.erledigt,
+.route-punkt.erledigt .route-nr {
+  background: var(--good);
+}
+
+.route-marker.uebersprungen,
+.route-punkt.uebersprungen .route-nr {
+  background: #f2a600;
+}
+
+.route-marker.jetzt,
+.route-punkt.jetzt .route-nr {
+  background: var(--brand);
+}
+
+.route-ablauf {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-punkt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  color: var(--ink);
+}
+
+.route-punkt > span:nth-child(2) {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.route-punkt small {
+  color: var(--ink-2);
+}
+
+.route-punkt.jetzt strong {
+  color: var(--brand);
+}
+
+.route-nr {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #0f1c2b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.route-punkt.basis .route-nr {
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 2px solid #0f1c2b;
+}
+
+/* Etappe zwischen zwei Punkten: senkrechte Linie mit Fahrzeit und Strecke */
+.route-etappe {
+  margin-left: 11px;
+  padding: 4px 0 4px 21px;
+  border-left: 2px dashed var(--line-2);
+  color: var(--ink-2);
+  font-size: 0.85em;
+}
+
+.route-quelle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82em;
+}
+
+/* Besuchsplan prüfen: Umsortieren per Ziehen, Routenvorschlag */
+.tour-plan li[draggable='true'] {
+  cursor: grab;
+}
+
+.tour-plan li.tour-plan-gezogen {
+  opacity: 0.5;
+}
+
+.tour-plan-griff {
+  align-self: center;
+  padding: 0 4px;
+  color: var(--muted);
+  cursor: grab;
+}
+
+.tour-route-vorschlag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--info-bg);
+  color: var(--ink);
 }
