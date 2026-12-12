@@ -258,7 +258,11 @@ export async function addCellColourLayer(
           distanceKm: distance
         }
       )
-       addRegionalDetailsButton(box, String(props.h3Index))
+       addRegionalDetailsButton(box, String(props.h3Index), {
+        abdeckung: coverage,
+        entfernungKm: distance,
+        kunde: Number(props.customer) === 1
+      })
 
       setTimeout(() => {
         new mapboxgl.Popup({ closeButton: true, maxWidth: '330px' })
