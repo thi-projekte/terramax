@@ -587,7 +587,7 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
             box.append(confidence)
 
             appendCropPotential(box, map, item.h3Index)
-            addRegionalDetailsButton(box, item.h3Index)
+            addRegionalDetailsButton(box, item.h3Index, { entfernungKm: item.distanceKm })
             new mapboxgl.Popup({ closeButton: true, maxWidth: '340px' })
                 .setLngLat([item.lng, item.lat])
                 .setDOMContent(box)
