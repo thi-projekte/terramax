@@ -7,18 +7,10 @@ import { TourRoute } from '../tour/TourRoute'
 import { Card, Loading, Section } from '../ui/components'
 import { TOUR_STATUS_LABEL, datum } from '../ui/format'
 
-// Besuchstour (Prototyp: viewTour). Links der geführte BPMN-Ablauf, rechts Route und Historie. Die Tourroute zeigt den
+// Besuchstour (Prototyp: viewTour). Links der geführte BPMN-Ablauf (was jetzt zu tun ist, mit Schrittanzeige),
+// rechts der Kontext: Route und Historie. Die Tourroute zeigt den
 // Entwurf beim Planen, während der Tour den Fortschritt und ohne laufende Tour die in der Historie gewählte Tour.
 
-const PROZESS = [
-  'Tour starten',
-  'Besuchsplan prüfen',
-  'Besuch vorbereiten',
-  'Besuch durchführen',
-  'Sprachnotiz aufnehmen',
-  'Protokoll prüfen',
-  'Tour abschließen',
-]
 
 export default function TourView() {
   const tours = useApi(getTours)
@@ -62,13 +54,6 @@ export default function TourView() {
           )}
         </Card>
 
-        <Section title="Prozessschritte der Besuchstour" sub="BPMN-Prozess „Besuchstour“ in CIB seven">
-          <ol className="stack-s" style={{ margin: 0, paddingLeft: 20 }}>
-            {PROZESS.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ol>
-        </Section>
 
         <Section
           title="Tourhistorie"

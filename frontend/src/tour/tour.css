@@ -213,7 +213,7 @@
 }
 
 .tour-plan-grund {
-  color: var(--text-h);
+  color: var(--ink);
   font-size: 0.95em;
 }
 
@@ -234,7 +234,7 @@
 
 .tour-plan-alternativen li {
   padding: 8px 10px;
-  border: 1px dashed var(--border);
+  border: 1px dashed var(--line-2);
   border-radius: 8px;
 }
 
@@ -413,4 +413,350 @@
   border-radius: 8px;
   background: var(--info-bg);
   color: var(--ink);
+}
+
+/* ---------- Layout Besuchstour (#176) ---------- */
+
+/* Kopf: Tour, Kunde x von y, Fortschritt der Besuche und Schrittanzeige */
+.tour-header {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.tour-header-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tour-header-zeile h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.tour-fortschritt-besuche {
+  display: grid;
+  gap: 4px;
+}
+
+.tour-fortschritt-besuche small {
+  color: var(--muted);
+}
+
+.tour-fortschritt-balken {
+  height: 8px;
+  border-radius: 4px;
+  background: #f1eff4;
+  overflow: hidden;
+}
+
+.tour-fortschritt-balken span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--good);
+}
+
+/* Schrittanzeige: nur Anzeige, die Navigation zwischen den Schritten kommt mit #180 */
+.tour-schritte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: schritt;
+}
+
+.tour-schritte li {
+  counter-increment: schritt;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tour-schritte li::before {
+  content: counter(schritt);
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
+.tour-schritte li.erledigt {
+  color: var(--good);
+}
+
+.tour-schritte li.erledigt::before {
+  content: '✓';
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.tour-schritte li.jetzt {
+  background: var(--brand-bg);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.tour-schritte li.jetzt::before {
+  background: var(--brand);
+  color: #fff;
+}
+
+/* Kopf einer Karte: Titel mit kurzer Erklärung */
+.tour-card-kopf {
+  display: grid;
+  gap: 4px;
+}
+
+.tour-card-kopf p {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+/* Grafische Übersicht des Besuchsplans */
+.tour-uebersicht {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+
+.tour-uebersicht-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.tour-zahlen {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.tour-zahlen > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.tour-zahlen dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tour-zahlen dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tour-konfidenz-balken {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.tour-konfidenz-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.tour-konfidenz-legende i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.stufe-hoch { background: var(--good); }
+.stufe-mittel { background: var(--site); }
+.stufe-niedrig { background: var(--crit); }
+.stufe-unbekannt { background: var(--line-2); }
+
+/* Ablauf als Zeitleiste: Start → 1 → 2 → … → Ende */
+.tour-zeitleiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.tour-zeitleiste li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 180px;
+  padding: 3px 9px 3px 3px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tour-zeitleiste li:not(:last-child) {
+  margin-right: 14px;
+  position: relative;
+  overflow: visible;
+}
+
+.tour-zeitleiste li:not(:last-child)::after {
+  content: '→';
+  position: absolute;
+  right: -12px;
+  color: var(--muted);
+}
+
+.tour-zeitleiste b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #0f1c2b;
+  color: #fff;
+  font-size: 11px;
+}
+
+.tour-zeitleiste li.lead b {
+  background: var(--lead);
+}
+
+.tour-zeitleiste li.basis {
+  padding: 3px 9px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Jeder Besuch als eigene Box */
+.tour-plan.tour-besuche {
+  padding: 0;
+  list-style: none;
+  gap: 10px;
+}
+
+.tour-plan.tour-besuche li.tour-besuch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgba(20, 16, 28, 0.04);
+}
+
+.tour-plan.tour-besuche li.tour-besuch:hover {
+  border-color: var(--line-2);
+}
+
+.tour-besuch-nr {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #0f1c2b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.tour-besuche .tour-plan-name {
+  width: auto;
+  min-width: 0;
+}
+
+.tour-besuche .tour-plan-empfehlung {
+  grid-column: 2 / -1;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* Alternativen: klar vom Plan getrennt */
+.tour-plan-mehr {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--line-2);
+  background: var(--panel-2);
+}
+
+.tour-plan-mehr-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tour-plan-mehr-kopf .tour-uebersicht-label {
+  margin: 0;
+}
+
+.tour-plan-alternativen li {
+  background: var(--panel);
+  opacity: 0.9;
+}
+
+/* Schmale Breite: Zahlen zweispaltig, Knöpfe unter den Namen */
+@media (max-width: 560px) {
+  .tour-zahlen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tour-plan.tour-besuche li.tour-besuch {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .tour-besuche .tour-plan-buttons {
+    grid-column: 2;
+  }
 }

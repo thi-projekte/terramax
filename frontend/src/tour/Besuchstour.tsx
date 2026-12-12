@@ -41,6 +41,9 @@ const SCHRITTE: Record<string, string> = {
   Task_TourAbschliessen: 'Abschluss',
 }
 
+/** Reihenfolge der Schritte für die Fortschrittsanzeige (nur Anzeige; Navigation zwischen Schritten: #180) */
+const SCHRITT_FOLGE = Object.keys(SCHRITTE)
+
 const jetzt = () => new Date().toISOString()
 
 /**
@@ -149,6 +152,10 @@ export default function Besuchstour({ basis = null, onRoute, onTourEnde }: Reado
   const nummer = kunde ? plan.findIndex((k) => k.kundeId === kunde.kundeId) + 1 : 0
   const imBesuch = task && kunde && task.taskDefinitionKey !== 'Task_BesuchsplanPruefen'
   const tourDatum = vars.tourDatum ? ` am ${vars.tourDatum.slice(8, 10)}.${vars.tourDatum.slice(5, 7)}.` : ''
+  // Erledigte Besuche, sofern die Engine den Stand der Halte mitliefert (Kunde.status)
+  const erledigt = plan.some((k) => k.status)
+    ? plan.filter((k) => k.status === 'DOKUMENTIERT' || k.status === 'UEBERSPRUNGEN').length
+    : null
 
   // "Tour abschließen" bekommt nur die Übersicht ohne Koordinaten; die Route dazu kommt aus TerraMax
   const abschlussTourId = task?.taskDefinitionKey === 'Task_TourAbschliessen' ? vars.tourId : undefined
@@ -204,20 +211,39 @@ export default function Besuchstour({ basis = null, onRoute, onTourEnde }: Reado
 
   return (
     <section className="tour">
-      <header className="tour-header">
-        <h2>Besuchstour</h2>
-        {task && (
-          <p className="tour-step">
-            Aktueller Schritt: <strong>{SCHRITTE[task.taskDefinitionKey] ?? task.name}</strong>
+      {task && (
+        <header className="tour-header">
+          <div className="tour-header-zeile">
+            <h2>{task.taskDefinitionKey === 'Task_BesuchsplanPruefen' ? `Neue Tour${tourDatum}` : `Laufende Tour${tourDatum}`}</h2>
             {imBesuch && nummer > 0 && (
-              <>
-                {' '}
-                · Kunde {nummer} von {plan.length}
-              </>
+              <span className="tag info">
+                Kunde {nummer} von {plan.length}
+              </span>
             )}
-          </p>
-        )}
-      </header>
+          </div>
+          {imBesuch && erledigt !== null && plan.length > 0 && (
+            <div className="tour-fortschritt-besuche">
+              <div className="tour-fortschritt-balken" role="progressbar" aria-valuemin={0} aria-valuemax={plan.length} aria-valuenow={erledigt}>
+                <span style={{ width: `${(erledigt / plan.length) * 100}%` }} />
+              </div>
+              <small>
+                {erledigt} von {plan.length} Besuchen erledigt
+              </small>
+            </div>
+          )}
+          <ol className="tour-schritte" aria-label="Schritte der Besuchstour">
+            {SCHRITT_FOLGE.map((key, i) => {
+              const aktuell = SCHRITT_FOLGE.indexOf(task.taskDefinitionKey)
+              const stand = i === aktuell ? 'jetzt' : i < aktuell ? 'erledigt' : ''
+              return (
+                <li key={key} className={stand} aria-current={i === aktuell ? 'step' : undefined}>
+                  {SCHRITTE[key]}
+                </li>
+              )
+            })}
+          </ol>
+        </header>
+      )}
 
       {fehler && (
         <p className="tour-error" role="alert">

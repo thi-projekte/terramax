@@ -7,6 +7,7 @@ import { MAX_RECORDING_SECONDS, useVoiceRecorder } from '../speech/useVoiceRecor
 import type { Kunde, Protokoll, Touruebersicht } from './engineApi'
 import { LeadHinzufuegen, LeadTag } from './LeadHinzufuegen'
 import { PlanAlternativen, PlanBegruendung } from './PlanEmpfehlungen'
+import { PlanUebersicht } from './PlanUebersicht'
 import { formatKm, gleicheReihenfolge, laengeKm, optimieren, hatKoordinaten, type Punkt } from './route'
 import { empfehlungFuer, usePlanEmpfehlungen } from './usePlanEmpfehlungen'
 
@@ -121,28 +122,25 @@ export function BesuchsplanPruefen({
 
   return (
     <div className="tour-card">
-      <h3>Besuchsplan prüfen</h3>
-      {bewertet ? (
+      <div className="tour-card-kopf">
+        <h3>Besuchsplan prüfen</h3>
         <p>
-          Vorschläge für die Tour, sortiert nach Luftlinie. Ein zweites KI-Modell hat jede Empfehlung unabhängig geprüft,
-          schwach bewertete sind aussortiert. Du kannst Kunden entfernen, umsortieren (Pfeile oder Ziehen) oder Leads
-          hinzufügen. Die Route siehst du daneben unter „Tourroute“.
+          {bewertet
+            ? 'Vorschläge nach Luftlinie sortiert, von einem zweiten KI-Modell geprüft; schwach bewertete sind aussortiert.'
+            : 'Kunden mit dem am längsten zurückliegenden Besuch, nach Luftlinie sortiert.'}{' '}
+          Entfernen, umsortieren (Pfeile oder Ziehen) oder Leads hinzufügen – die Route siehst du unter „Tourroute“.
         </p>
-      ) : (
-        <p>
-          Kunden mit dem am längsten zurückliegenden Besuch, sortiert nach Luftlinie. Du kannst Kunden entfernen,
-          umsortieren (Pfeile oder Ziehen) oder Leads hinzufügen. Die Route siehst du daneben unter „Tourroute“.
-        </p>
-      )}
+      </div>
+      <PlanUebersicht plan={plan} basis={basis} empfehlungen={empfehlungen} />
       {empfehlungen.status === 'fehler' && (
         <p className="empfehlung-ausgeblendet">Begründung und Konfidenz konnten nicht geladen werden: {empfehlungen.meldung}</p>
       )}
-      <ol className="tour-plan">
+      <ol className="tour-plan tour-besuche" aria-label="Besuche der Tour">
         {plan.map((kunde, index) => (
           <li
             key={kunde.kundeId}
             draggable={!busy}
-            className={gezogen === index ? 'tour-plan-gezogen' : undefined}
+            className={`tour-besuch${gezogen === index ? ' tour-plan-gezogen' : ''}`}
             onDragStart={(e) => {
               e.dataTransfer.effectAllowed = 'move'
               setGezogen(index)
@@ -157,6 +155,9 @@ export function BesuchsplanPruefen({
             }}
             onDragEnd={() => setGezogen(null)}
           >
+            <span className="tour-besuch-nr" aria-label={`Besuch ${index + 1}`}>
+              {index + 1}
+            </span>
             <span className="tour-plan-name">
               <span>
                 <strong>{kunde.name}</strong>
