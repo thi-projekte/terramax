@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import keycloak from '../keycloak'
-import { LEAD_CAPTURED, fetchNotifications, type Notification } from '../api/notificationApi'
+import { LEAD_CAPTURED, fetchNotifications, streamNotifications, type Notification } from '../api/notificationApi'
 import { getLeads, type Lead } from '../api/terramaxApi'
 
 // Mitteilungen für den Dealer Principal: neue Leads seiner Sales Professionals (Event lead.captured über den
@@ -78,9 +78,26 @@ export function useMitteilungen(aktiv: boolean): MitteilungenState {
     }
     void laden()
     const timer = window.setInterval(() => void laden(), NEU_LADEN_MS)
+    // Live (#190): bei jedem neuen Lead sofort neu laden. Bricht die Verbindung ab, nach 5 s neu verbinden;
+    // das Polling oben bleibt als Rückfall.
+    const abbruch = new AbortController()
+    const verbinden = async () => {
+      while (laeuft) {
+        try {
+          await streamNotifications((n) => {
+            if (n.type === LEAD_CAPTURED) void laden()
+          }, abbruch.signal)
+        } catch {
+          // Verbindung weg oder beim Verlassen abgebrochen
+        }
+        if (laeuft) await new Promise((weiter) => setTimeout(weiter, 5_000))
+      }
+    }
+    void verbinden()
     return () => {
       laeuft = false
       window.clearInterval(timer)
+      abbruch.abort()
     }
   }, [aktiv, version])
 
