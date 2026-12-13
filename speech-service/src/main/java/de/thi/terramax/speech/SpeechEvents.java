@@ -143,6 +143,11 @@ public class SpeechEvents {
         event.put("subject", visitId);
         event.put("userid", userId());
         String dealerId = forDealer ? dealerId() : null;
+        if (forDealer && dealerId == null) {
+            // Ohne Händler erreicht das Event keinen Dealer Principal (#190): sichtbar machen
+            LOG.errorf("Event %s für %s ohne Claim dealer_id: kein Dealer Principal wird benachrichtigt", type,
+                    visitId);
+        }
         if (dealerId != null) {
             event.put("audience", AUDIENCE_DEALER);
             event.put("dealerid", dealerId);
@@ -161,13 +166,13 @@ public class SpeechEvents {
                     .addMetadata(metadata)
                     .withAck(() -> CompletableFuture.completedFuture(null))
                     .withNack(e -> {
-                        LOG.warnf("Event %s für Besuch %s nicht zugestellt: %s", type, visitId, e.getMessage());
+                        LOG.errorf("Event %s für Besuch %s nicht zugestellt: %s", type, visitId, e.getMessage());
                         return CompletableFuture.completedFuture(null);
                     });
             emitter.send(message);
         } catch (JsonProcessingException | RuntimeException e) {
             // z. B. Puffer voll, weil Kafka länger nicht erreichbar ist
-            LOG.warnf("Event %s für Besuch %s nicht gesendet: %s", type, visitId, e.getMessage());
+            LOG.errorf("Event %s für Besuch %s nicht gesendet: %s", type, visitId, e.getMessage());
         }
     }
 }
