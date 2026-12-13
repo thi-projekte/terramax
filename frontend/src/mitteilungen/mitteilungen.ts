@@ -81,12 +81,21 @@ export function useMitteilungen(aktiv: boolean): MitteilungenState {
     // Live (#190): bei jedem neuen Lead sofort neu laden. Bricht die Verbindung ab, nach 5 s neu verbinden;
     // das Polling oben bleibt als Rückfall.
     const abbruch = new AbortController()
+    // Nach jedem Neuverbinden einmal laden: Leads aus der Lücke (z. B. Proxy-Timeout) sofort holen
+    let schonVerbunden = false
     const verbinden = async () => {
       while (laeuft) {
         try {
-          await streamNotifications((n) => {
-            if (n.type === LEAD_CAPTURED) void laden()
-          }, abbruch.signal)
+          await streamNotifications(
+            (n) => {
+              if (n.type === LEAD_CAPTURED) void laden()
+            },
+            abbruch.signal,
+            () => {
+              if (schonVerbunden) void laden()
+              schonVerbunden = true
+            },
+          )
         } catch {
           // Verbindung weg oder beim Verlassen abgebrochen
         }
