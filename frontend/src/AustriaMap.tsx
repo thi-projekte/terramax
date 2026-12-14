@@ -414,7 +414,8 @@ function FahrzeitInhalt({ binding, status, simulationMode, candidateLocation, on
         {' '}Versorgungslücken (außerhalb 60 Min.) anzeigen
       </label>
 
-      <p style={{ margin: '0 0 8px', color: '#555' }}>{status.text}</p>
+      {/* Farben mit var(--km-…): im dunklen Kartenmenü dessen Sekundärschrift */}
+      <p style={{ margin: '0 0 8px', color: 'var(--km-muted, #555)' }}>{status.text}</p>
 
       {status.outsideCells !== null && (
         <>
@@ -441,7 +442,7 @@ function FahrzeitInhalt({ binding, status, simulationMode, candidateLocation, on
             </strong>
           </div>
 
-          <p style={{ fontSize: '10px', color: '#555' }}>
+          <p style={{ fontSize: '10px', color: 'var(--km-muted, #555)' }}>
             H3-Zellen über Mittelpunkt klassifiziert (Näherung).
             Hektar beziehen sich auf sämtliche erfassten Agrarflächen.
           </p>

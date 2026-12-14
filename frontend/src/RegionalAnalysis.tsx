@@ -307,15 +307,16 @@ type Props = Readonly<{
   embedded?: boolean
 }>
 
+// Farben mit var(--km-…, alter Wert): im dunklen Kartenmenü (#185) greifen dessen Farben, sonst wie bisher
 const selectStyle = {
   width: '100%',
   padding: 8,
   marginTop: 5,
   marginBottom: 8,
   borderRadius: 6,
-  border: '1px solid #ccc',
-  background: '#fff',
-  color: '#222',
+  border: '1px solid var(--km-field-border, #ccc)',
+  background: 'var(--km-field-bg, #fff)',
+  color: 'var(--km-ink, #222)',
   fontSize: 12
 }
 
@@ -778,10 +779,10 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
         <div style={{
           padding: 10,
           marginTop: 6,
-          border: '1px solid #bbf7d0',
+          border: '1px solid var(--km-ok-border, #bbf7d0)',
           borderRadius: 7,
-          background: '#f0fdf4',
-          color: '#166534'
+          background: 'var(--km-ok-bg, #f0fdf4)',
+          color: 'var(--km-ok-ink, #166534)'
         }}>
           <strong>
             John Deere {selectedProduct.series}
@@ -807,15 +808,15 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
       )}
 
       {error && (
-        <p style={{ color: '#b91c1c' }}>{error}</p>
+        <p style={{ color: 'var(--km-error, #b91c1c)' }}>{error}</p>
       )}
 
       <div style={{
         marginTop: 8,
         padding: 10,
         borderRadius: 7,
-        background: '#f8fafc',
-        border: '1px solid #e2e8f0'
+        background: 'var(--km-inset, #f8fafc)',
+        border: '1px solid var(--km-line, #e2e8f0)'
       }}>
 
         <strong>{cfg.label}</strong>
@@ -832,7 +833,8 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
               width: 16,
               height: 16,
               borderRadius: 3,
-              flexShrink: 0
+              flexShrink: 0,
+              boxShadow: 'var(--km-chip-ring, none)'
             }} />
 
             {i === 0
@@ -871,7 +873,7 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
         )}
 
         <p style={{
-          color: '#64748b',
+          color: 'var(--km-muted, #64748b)',
           fontSize: 10,
           marginBottom: 0
         }}>
@@ -884,7 +886,7 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
           marginTop: 8,
           fontSize: 11,
           lineHeight: 1.5,
-          color: '#64748b'
+          color: 'var(--km-muted, #64748b)'
         }}>
           Modellierte Produktaffinitäten, keine realen
           Kunden oder Kaufabsichten. Der Produktindex

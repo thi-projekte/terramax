@@ -27,10 +27,10 @@ export default function BusinessHypothesisPanel({
     <details style={{
       marginTop: 10,
       padding: 10,
-      border: '1px solid #d1d5db',
+      border: '1px solid var(--km-line, #d1d5db)',
       borderRadius: 7,
-      background: '#f8fafc',
-      color: '#334155',
+      background: 'var(--km-inset, #f8fafc)',
+      color: 'var(--km-ink, #334155)',
       fontSize: 11,
       lineHeight: 1.5
     }}>
@@ -38,7 +38,7 @@ export default function BusinessHypothesisPanel({
       <summary style={{
         cursor: 'pointer',
         fontWeight: 700,
-        color: '#166534',
+        color: 'var(--km-ok-ink, #166534)',
         fontSize: 12
       }}>
         Geschäftshypothese & Vertrieb
@@ -57,8 +57,8 @@ export default function BusinessHypothesisPanel({
 
         <div style={{
           paddingTop: 8,
-          borderTop: '1px solid #e2e8f0',
-          color: '#64748b',
+          borderTop: '1px solid var(--km-line, #e2e8f0)',
+          color: 'var(--km-muted, #64748b)',
           fontSize: 10
         }}>
           <strong>Einschränkung:</strong>

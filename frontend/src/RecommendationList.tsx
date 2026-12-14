@@ -8,19 +8,20 @@ type Props = Readonly<{
   embedded?: boolean
 }>
 
+// Farben mit var(--km-…, alter Wert): im dunklen Kartenmenü (#185) greifen dessen Farben, sonst wie bisher
 function recommendationTitle(cropName?: string): string {
   return cropName ? `Top 10 – ${cropName}` : 'Empfehlungen (Top 10)'
 }
 
 export default function RecommendationList({ items, onSelect, cropName, embedded = false }: Props) {
   const list = (
-    <div style={{ marginTop: '8px', fontSize: '12px', color: '#222' }}>
+    <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--km-ink, #222)' }}>
       {items === null && <div>Noch nicht berechnet</div>}
       {items?.length === 0 && (
         <div>Keine passenden Empfehlungen</div>
       )}
       {cropName && (
-        <p style={{ fontSize: 11, color: '#64748b' }}>
+        <p style={{ fontSize: 11, color: 'var(--km-muted, #64748b)' }}>
           Kulturfläche und kulturbezogener Potenzialindex
         </p>
       )}
@@ -35,11 +36,11 @@ export default function RecommendationList({ items, onSelect, cropName, embedded
             textAlign: 'left',
             background: 'none',
             border: 'none',
-            borderBottom: '0.5px solid #d1d5db',
+            borderBottom: '0.5px solid var(--km-line, #d1d5db)',
             padding: '6px 0',
             font: 'inherit',
             cursor: 'pointer',
-            color: '#222'
+            color: 'var(--km-ink, #222)'
           }}
         >
           <strong>{item.rank}.</strong> {Math.round(item.hectares)} ha · {item.points.toFixed(1)} Punkte
@@ -52,7 +53,7 @@ export default function RecommendationList({ items, onSelect, cropName, embedded
   if (embedded) {
     return (
       <div>
-        <strong style={{ color: '#222' }}>{recommendationTitle(cropName)}</strong>
+        <strong style={{ color: 'var(--km-ink, #222)' }}>{recommendationTitle(cropName)}</strong>
         {list}
       </div>
     )
@@ -61,7 +62,7 @@ export default function RecommendationList({ items, onSelect, cropName, embedded
   return (
     <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #ddd' }}>
       <details>
-        <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#222' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 700, color: 'var(--km-ink, #222)' }}>
           {recommendationTitle(cropName)}
         </summary>
         {list}
