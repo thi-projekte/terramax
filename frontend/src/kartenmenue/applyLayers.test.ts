@@ -37,6 +37,33 @@ describe('applyLayers', () => {
   })
 })
 
+describe('Fahrzeit-Ebenen', () => {
+  const ids = ['ticket19-isochrones', 'ticket19-borders', 'ticket19-gap-fill']
+  const start = { 'ticket19-isochrones': 'none', 'ticket19-borders': 'none' } as const
+
+  it('Versorgungslücken sind im Standard sichtbar, Zonen nicht', () => {
+    const { map, fake } = fakeMap(ids, start)
+    expect(applyLayers(map, defaultLayers())).toBe(0)
+    expect(fake.setLayoutProperty).not.toHaveBeenCalled()
+  })
+
+  it('coverageGaps schaltet nur ticket19-gap-fill', () => {
+    const { map, visibility } = fakeMap(ids, start)
+    applyLayers(map, { ...defaultLayers(), coverageGaps: false })
+    expect(visibility('ticket19-gap-fill')).toBe('none')
+    expect(visibility('ticket19-isochrones')).toBe('none')
+    expect(visibility('ticket19-borders')).toBe('none')
+  })
+
+  it('isochrones schaltet nur Zonen und Grenzen', () => {
+    const { map, visibility } = fakeMap(ids, start)
+    applyLayers(map, { ...defaultLayers(), isochrones: true })
+    expect(visibility('ticket19-isochrones')).toBe('visible')
+    expect(visibility('ticket19-borders')).toBe('visible')
+    expect(visibility('ticket19-gap-fill')).toBeUndefined()
+  })
+})
+
 describe('bindLayers', () => {
   it('wendet sofort an und erneut, wenn Layer nachgeladen werden', () => {
     const { map, visibility, addLayer, fire } = fakeMap([])

@@ -30,7 +30,8 @@ export const LAYER_KEYS = [
   'competitor',
   'mixedCompetitor',
   'johnDeere',
-  'isochrones'
+  'isochrones',
+  'coverageGaps'
 ] as const
 export type LayerKey = (typeof LAYER_KEYS)[number]
 
@@ -195,17 +196,30 @@ export const LAYER_CATALOG: readonly LayerDef[] = [
     group: 'erreichbarkeit',
     label: 'Fahrzeitzonen (60 Min.)',
     description:
-      'Gebiet, das von den John-Deere-Standorten in 60 Minuten mit dem Auto erreichbar ist. ' +
-      'Rot sind Rasterzellen außerhalb, gemessen am Zellmittelpunkt (Näherung).',
+      'Gebiet, das von den John-Deere-Standorten in 60 Minuten mit dem Auto erreichbar ist (Fläche und Grenze). ' +
+      'Die roten Versorgungslücken sind eine eigene Ebene.',
     source: DATENQUELLEN.mapboxFahrzeit.name,
     asOf: 'beim Laden der Karte berechnet',
     legend: [
       { color: COVERAGE_COLORS.zone, shape: 'square', label: 'In 60 Min. erreichbar' },
-      { color: COVERAGE_COLORS.border, shape: 'line', label: 'Grenze der Fahrzeitzone' },
-      { color: COVERAGE_COLORS.gap, shape: 'square', label: 'Zelle außerhalb' }
+      { color: COVERAGE_COLORS.border, shape: 'line', label: 'Grenze der Fahrzeitzone' }
     ],
-    layerIds: ['ticket19-isochrones', 'ticket19-borders', 'ticket19-gap-fill'],
+    layerIds: ['ticket19-isochrones', 'ticket19-borders'],
     defaultVisible: false
+  },
+  {
+    key: 'coverageGaps',
+    group: 'erreichbarkeit',
+    label: 'Versorgungslücken (außerhalb 60 Min.)',
+    description:
+      'H3-Rasterzellen, deren Mittelpunkt in keiner 60-Minuten-Fahrzeitzone eines John-Deere-Standorts liegt. ' +
+      'Die Zuordnung über den Zellmittelpunkt ist eine Näherung, keine exakte Verschneidung. ' +
+      'Ein Teststandort aus der Standortsimulation wird mitgerechnet, die Lücken werden dann neu bestimmt.',
+    source: DATENQUELLEN.mapboxFahrzeit.name,
+    asOf: 'beim Laden der Karte berechnet',
+    legend: [{ color: COVERAGE_COLORS.gap, shape: 'square', label: 'Zelle außerhalb von 60 Min. Fahrzeit' }],
+    layerIds: ['ticket19-gap-fill'],
+    defaultVisible: true
   }
 ]
 

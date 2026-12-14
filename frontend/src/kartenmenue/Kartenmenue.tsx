@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import './kartenmenue.css'
 import { applyLayers, bindLayers, type LayerMap } from './applyLayers'
 import EbenenBereich, { type LayerHints } from './EbenenBereich'
@@ -15,7 +15,9 @@ import {
   toggleGroup,
   toggleSection,
   type AnalysisSelection,
+  effectiveLayers,
   type KartenmenueState,
+  type LayerVisibility,
   type SectionId
 } from './menuState'
 import { useKartenmenueState } from './menuStorage'
@@ -30,6 +32,8 @@ export type AnalysisBinding = Readonly<{
 export type FahrzeitBinding = Readonly<{
   zonesVisible: boolean
   setZonesVisible: (visible: boolean) => void
+  gapsVisible: boolean
+  setGapsVisible: (visible: boolean) => void
 }>
 
 type Props = Readonly<{
@@ -39,7 +43,7 @@ type Props = Readonly<{
   hints?: LayerHints
   analyse: (binding: AnalysisBinding) => ReactNode
   empfehlungen: ReactNode
-  /** Nur in Ansichten mit Fahrzeitabdeckung */
+  /** Nur in Ansichten mit Fahrzeitabdeckung; ohne Fahrzeit gibt es auch keine Versorgungslücken */
   fahrzeit?: (binding: FahrzeitBinding) => ReactNode
   /** Bringt die Analyse-Layer der Karte in den Ausgangszustand */
   onResetAnalysis?: () => void
@@ -68,7 +72,7 @@ function badgeText(section: SectionId, state: KartenmenueState): string {
   const active = countActive(state)
   if (section === 'ebenen') return active.ebenen > 0 ? `, ${active.ebenen} geändert` : ''
   if (section === 'analyse') return active.analyse ? ', Kennzahl gewählt' : ''
-  if (section === 'fahrzeit') return active.fahrzeit ? ', Fahrzeitzonen sichtbar' : ''
+  if (section === 'fahrzeit') return active.fahrzeit ? ', Anzeige geändert' : ''
   return ''
 }
 
@@ -99,19 +103,19 @@ function useCloseHandlers(map: LayerMap | null, open: boolean, close: () => void
 }
 
 /** Hält die Karte im Takt mit dem Menü, auch für Ebenen, die erst später geladen werden. */
-function useLayerBinding(map: LayerMap | null, state: KartenmenueState) {
-  const layersRef = useRef(state.layers)
+function useLayerBinding(map: LayerMap | null, layers: LayerVisibility) {
+  const layersRef = useRef(layers)
   useEffect(() => {
-    layersRef.current = state.layers
-  }, [state.layers])
+    layersRef.current = layers
+  }, [layers])
   useEffect(() => {
     if (!map) return
     return bindLayers(map, () => layersRef.current)
   }, [map])
   // Änderungen im Menü sofort anwenden, nicht erst beim nächsten styledata
   useEffect(() => {
-    if (map) applyLayers(map, state.layers)
-  }, [map, state.layers])
+    if (map) applyLayers(map, layers)
+  }, [map, layers])
 }
 
 /** „Filter zurückgesetzt · Rückgängig“ für einige Sekunden */
@@ -198,7 +202,9 @@ export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzei
 
   const close = useCallback(() => update(closeSection), [update])
   useCloseHandlers(map, open !== null, close)
-  useLayerBinding(map, state)
+  const hiddenLayers = useMemo<LayerKey[]>(() => (fahrzeit ? [] : ['coverageGaps']), [fahrzeit])
+  const visibleOnMap = useMemo(() => effectiveLayers(state.layers, hiddenLayers), [state.layers, hiddenLayers])
+  useLayerBinding(map, visibleOnMap)
 
   const remount = () => setResetKey((key) => key + 1)
   const { canUndo, remember, undo } = useUndo(update, remount)
@@ -233,6 +239,7 @@ export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzei
       <EbenenBereich
         state={state}
         hints={hints}
+        hiddenLayers={hiddenLayers}
         onToggleLayer={setLayerVisible}
         onPreset={(id) => update((s) => applyPreset(s, id))}
         onToggleGroup={(group) => update((s) => toggleGroup(s, group))}
@@ -242,7 +249,9 @@ export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzei
     empfehlungen,
     fahrzeit: fahrzeit?.({
       zonesVisible: state.layers.isochrones,
-      setZonesVisible: (visible) => setLayerVisible('isochrones', visible)
+      setZonesVisible: (visible) => setLayerVisible('isochrones', visible),
+      gapsVisible: state.layers.coverageGaps,
+      setGapsVisible: (visible) => setLayerVisible('coverageGaps', visible)
     })
   }
 

@@ -10,6 +10,7 @@ import { cellToLatLng } from 'h3-js'
 import { computePotential } from './potentialLayer'
 import { classifyCell, CELL_COLOURS, type CellColour } from './cellColors'
 import { haversineKm, type Highlight } from './potentialScore'
+import { isCellStatusPopupActive } from './cellPopupMode'
 
 const STATUS_TEXT: Record<CellColour, string> = {
   yellow: 'Empfehlung',
@@ -89,7 +90,8 @@ export async function addCellColourLayer(
 
     map.on('click', 'cell-colours-fill', (event) => {
       const props = event.features?.[0]?.properties
-      if (!props) return
+      // Marktlücken ausgeblendet: Den Klick beantwortet das Hektar-Popup (siehe cellPopupMode.ts)
+      if (!props || !isCellStatusPopupActive(map)) return
 
       const box = document.createElement('div')
       box.style.cssText =

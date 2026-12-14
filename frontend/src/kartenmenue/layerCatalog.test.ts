@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CATEGORY_STYLE } from '../locationLayer'
+import { COVERAGE_COLORS } from '../coverageStyle'
 import { GROUP_IDS, GROUP_LABELS, LAYER_CATALOG, LAYER_KEYS, layerDef, layersOfGroup } from './layerCatalog'
 
 describe('LAYER_CATALOG', () => {
@@ -36,6 +37,17 @@ describe('LAYER_CATALOG', () => {
     expect(competitor.legend[0].color).toBe(CATEGORY_STYLE.competitor.color)
     expect(competitor.locationCategory).toBe('competitor')
     expect(layerDef('johnDeere').layerIds).toContain('ticket19-sites-points')
+  })
+
+  it('trennt Fahrzeitzonen und Versorgungslücken', () => {
+    expect(layerDef('isochrones').layerIds).toEqual(['ticket19-isochrones', 'ticket19-borders'])
+    expect(layerDef('isochrones').defaultVisible).toBe(false)
+    const gaps = layerDef('coverageGaps')
+    expect(gaps.layerIds).toEqual(['ticket19-gap-fill'])
+    expect(gaps.group).toBe('erreichbarkeit')
+    expect(gaps.defaultVisible).toBe(true)
+    expect(gaps.legend[0].color).toBe(COVERAGE_COLORS.gap)
+    expect(gaps.description).toContain('Mittelpunkt')
   })
 
   it('kennzeichnet Beispieldaten', () => {

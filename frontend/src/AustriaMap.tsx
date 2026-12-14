@@ -3,6 +3,7 @@ import { appendCropPotential } from './cropPotentialPopup'
 import { loadRegionalAgriculture } from './regionalPotential'
 import RegionalAnalysis from './RegionalAnalysis'
 import { resetRegionalAnalysis } from './regionalAnalysisReset'
+import { isCellStatusPopupActive } from './cellPopupMode'
 import { addRegionalDetailsButton } from './regionalPopup'
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
@@ -393,6 +394,14 @@ function FahrzeitInhalt({ binding, status, simulationMode, candidateLocation, on
           onChange={(e) => binding.setZonesVisible(e.target.checked)}
         />
         {' '}Fahrzeitzonen auf Karte anzeigen
+      </label>
+      <label style={{ display: 'block', margin: '0 0 10px' }}>
+        <input
+          type="checkbox"
+          checked={binding.gapsVisible}
+          onChange={(e) => binding.setGapsVisible(e.target.checked)}
+        />
+        {' '}Versorgungslücken (außerhalb 60 Min.) anzeigen
       </label>
 
       <p style={{ margin: '0 0 8px', color: '#555' }}>{status.text}</p>
@@ -831,7 +840,8 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
         // Pop-up mit echten Hektarwerten
         map.on('click', 'h3-fill', (event) => {
           if (simulationModeRef.current) return
-          if (map.getLayer('cell-colours-fill') && map.getLayoutProperty('cell-colours-fill', 'visibility') !== 'none') return
+          // Marktlücken eingeblendet: Den Klick beantwortet das Zellstatus-Popup (siehe cellPopupMode.ts)
+          if (isCellStatusPopupActive(map)) return
           const cell = event.features?.[0]
           if (!cell) return
           // Standort an dieser Stelle hat Vorrang (dessen Popup öffnet locationLayer)
@@ -1064,6 +1074,8 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
             onToggleSimulation={() => {
               simulationModeRef.current = !simulationModeRef.current
               setSimulationMode(simulationModeRef.current)
+              // Die Simulation berechnet die Lücken neu; sie sollen dann auch zu sehen sein
+              if (simulationModeRef.current) binding.setGapsVisible(true)
             }}
           />
         ) : undefined}

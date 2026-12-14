@@ -15,6 +15,8 @@ export type LayerHints = Partial<Record<LayerKey, string>>
 type Props = Readonly<{
   state: KartenmenueState
   hints?: LayerHints
+  /** Ebenen, die es in dieser Ansicht nicht gibt */
+  hiddenLayers?: readonly LayerKey[]
   onToggleLayer: (key: LayerKey, visible: boolean) => void
   onPreset: (id: PresetId) => void
   onToggleGroup: (group: GroupId) => void
@@ -106,14 +108,15 @@ function Presets({ state, onPreset }: Readonly<Pick<Props, 'state' | 'onPreset'>
   )
 }
 
-export default function EbenenBereich({ state, hints = {}, onToggleLayer, onPreset, onToggleGroup }: Props) {
+export default function EbenenBereich({ state, hints = {}, hiddenLayers = [], onToggleLayer, onPreset, onToggleGroup }: Props) {
   const [info, setInfo] = useState<LayerKey | null>(null)
 
   return (
     <>
       <Presets state={state} onPreset={onPreset} />
       {GROUP_IDS.map((group) => {
-        const layers = layersOfGroup(group)
+        const layers = layersOfGroup(group).filter((def) => !hiddenLayers.includes(def.key))
+        if (layers.length === 0) return null
         const visible = layers.filter((def) => state.layers[def.key]).length
         const expanded = state.expandedGroups.includes(group)
         return (

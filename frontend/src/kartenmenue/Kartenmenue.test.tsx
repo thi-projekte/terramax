@@ -11,7 +11,7 @@ function stored() {
 }
 
 function setup(options: { withFahrzeit?: boolean; map?: ReturnType<typeof fakeMap> } = {}) {
-  const map = options.map ?? fakeMap(['territories-fill', 'white-spots-fill'], { 'white-spots-fill': 'none' })
+  const map = options.map ?? fakeMap(['territories-fill', 'white-spots-fill', 'ticket19-gap-fill'], { 'white-spots-fill': 'none' })
   const onResetAnalysis = vi.fn()
   const bindings: AnalysisBinding[] = []
   const ui = (
@@ -31,14 +31,28 @@ function setup(options: { withFahrzeit?: boolean; map?: ReturnType<typeof fakeMa
       fahrzeit={
         options.withFahrzeit
           ? (binding) => (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={binding.zonesVisible}
-                  onChange={(e) => binding.setZonesVisible(e.target.checked)}
-                />
-                Zonen
-              </label>
+              <>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={binding.zonesVisible}
+                    onChange={(e) => binding.setZonesVisible(e.target.checked)}
+                  />
+                  Zonen
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={binding.gapsVisible}
+                    onChange={(e) => binding.setGapsVisible(e.target.checked)}
+                  />
+                  Lücken
+                </label>
+                {/* wie AustriaMap: Start der Simulation blendet die Versorgungslücken ein */}
+                <button type="button" onClick={() => binding.setGapsVisible(true)}>
+                  Simulation starten
+                </button>
+              </>
             )
           : undefined
       }
@@ -98,15 +112,61 @@ describe('Leiste und Bereiche', () => {
     expect(within(screen.getByRole('navigation')).queryByRole('button', { name: /^Fahrzeit/ })).toBeNull()
   })
 
+  it('ohne Fahrzeit gibt es keine Versorgungslücken, weder im Menü noch auf der Karte', async () => {
+    const { user, map } = setup()
+    expect(map.visibility('ticket19-gap-fill')).toBe('none')
+    await user.click(tab(/^Ebenen/))
+    expect(screen.queryByRole('checkbox', { name: /Versorgungslücken/ })).toBeNull()
+    expect(screen.getByRole('checkbox', { name: /Fahrzeitzonen/ })).toBeTruthy()
+    // der gemerkte Zustand bleibt für Ansichten mit Fahrzeit erhalten
+    expect(stored().layers.coverageGaps).toBe(true)
+  })
+
+  it('mit Fahrzeit sind die Versorgungslücken im Standard sichtbar und einzeln schaltbar', async () => {
+    const { user, map } = setup({ withFahrzeit: true })
+    expect(map.visibility('ticket19-gap-fill')).toBeUndefined()
+    await user.click(tab(/^Ebenen/))
+    const gaps = screen.getByRole('checkbox', { name: /Versorgungslücken \(außerhalb 60 Min\.\)/ })
+    expect(checked(gaps)).toBe(true)
+
+    await user.click(gaps)
+    expect(map.visibility('ticket19-gap-fill')).toBe('none')
+    expect(stored().layers.coverageGaps).toBe(false)
+    expect(stored().layers.isochrones).toBe(false)
+  })
+
+  it('Start der Simulation blendet ausgeblendete Versorgungslücken wieder ein', async () => {
+    const { user, map } = setup({ withFahrzeit: true })
+    await user.click(tab(/^Fahrzeit/))
+    await user.click(within(panel('Fahrzeit')).getByRole('checkbox', { name: 'Lücken' }))
+    expect(map.visibility('ticket19-gap-fill')).toBe('none')
+    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit, Anzeige geändert')
+
+    await user.click(within(panel('Fahrzeit')).getByRole('button', { name: 'Simulation starten' }))
+    expect(map.visibility('ticket19-gap-fill')).toBe('visible')
+    expect(checked(within(panel('Fahrzeit')).getByRole('checkbox', { name: 'Lücken' }))).toBe(true)
+    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit')
+  })
+
+  it('Preset Abdeckung blendet Versorgungslücken ein', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...defaultState(), layers: { ...defaultState().layers, coverageGaps: false } }))
+    const { user, map } = setup({ withFahrzeit: true })
+    expect(map.visibility('ticket19-gap-fill')).toBe('none')
+    await user.click(tab(/^Ebenen/))
+    await user.click(screen.getByRole('button', { name: 'Wie ist mein Gebiet abgedeckt?' }))
+    expect(map.visibility('ticket19-gap-fill')).toBe('visible')
+  })
+
   it('Fahrzeit schaltet die Fahrzeitzonen und zeigt einen Punkt', async () => {
     const { user } = setup({ withFahrzeit: true })
     await user.click(tab(/^Fahrzeit/))
     await user.click(within(panel('Fahrzeit')).getByRole('checkbox', { name: 'Zonen' }))
     expect(stored().layers.isochrones).toBe(true)
-    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit, Fahrzeitzonen sichtbar')
+    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit, Anzeige geändert')
 
     await user.click(within(panel('Fahrzeit')).getByRole('button', { name: 'Zurücksetzen' }))
     expect(stored().layers.isochrones).toBe(false)
+    expect(stored().layers.coverageGaps).toBe(true)
   })
 
   it('schließt auf dem Handy beim Tipp auf die Karte', async () => {

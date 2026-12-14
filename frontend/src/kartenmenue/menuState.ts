@@ -59,7 +59,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'abdeckung',
     label: 'Wie ist mein Gebiet abgedeckt?',
-    layers: only('territories', 'customers', 'leads', 'johnDeere', 'isochrones')
+    layers: only('territories', 'customers', 'leads', 'johnDeere', 'isochrones', 'coverageGaps')
   },
   {
     id: 'wettbewerb',
@@ -106,6 +106,17 @@ export function toggleGroup(state: KartenmenueState, group: GroupId): Kartenmenu
   return { ...state, expandedGroups: expanded }
 }
 
+/**
+ * Sichtbarkeit, die auf der Karte gilt: Ebenen, die es in der Ansicht nicht gibt (z. B. Versorgungslücken ohne
+ * Bereich Fahrzeit), bleiben aus. Der gemerkte Zustand selbst bleibt unverändert.
+ */
+export function effectiveLayers(layers: LayerVisibility, hidden: readonly LayerKey[]): LayerVisibility {
+  if (hidden.length === 0) return layers
+  const result: Record<LayerKey, boolean> = { ...layers }
+  for (const key of hidden) result[key] = false
+  return result
+}
+
 /** Alle Filter zurück (Ebenen wie beim ersten Laden, keine Kennzahl). Offener Bereich und Gruppen bleiben. */
 export function resetAll(state: KartenmenueState): KartenmenueState {
   return { ...state, layers: defaultLayers(), analysis: null }
@@ -123,19 +134,23 @@ export function resetSection(state: KartenmenueState, section: SectionId): Karte
       return { ...state, layers: defaultLayers() }
     case 'analyse':
       return { ...state, analysis: null }
-    case 'fahrzeit':
-      return setLayer(state, 'isochrones', defaultLayers().isochrones)
+    case 'fahrzeit': {
+      const defaults = defaultLayers()
+      return { ...state, layers: { ...state.layers, isochrones: defaults.isochrones, coverageGaps: defaults.coverageGaps } }
+    }
     default:
       return state
   }
 }
+
+const FAHRZEIT_LAYERS: readonly LayerKey[] = ['isochrones', 'coverageGaps']
 
 export type ActiveCounts = Readonly<{
   /** Ebenen, die vom Standard abweichen */
   ebenen: number
   /** true, wenn eine Kennzahl, Kultur oder Serie gewählt ist */
   analyse: boolean
-  /** true, wenn die Fahrzeitzonen eingeblendet sind */
+  /** true, wenn Fahrzeitzonen oder Versorgungslücken vom Standard abweichen */
   fahrzeit: boolean
 }>
 
@@ -145,7 +160,7 @@ export function countActive(state: KartenmenueState): ActiveCounts {
   return {
     ebenen: LAYER_KEYS.filter((key) => state.layers[key] !== defaults[key]).length,
     analyse: state.analysis !== null,
-    fahrzeit: state.layers.isochrones
+    fahrzeit: FAHRZEIT_LAYERS.some((key) => state.layers[key] !== defaults[key])
   }
 }
 

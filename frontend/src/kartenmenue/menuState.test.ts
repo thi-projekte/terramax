@@ -7,6 +7,7 @@ import {
   countActive,
   defaultLayers,
   defaultState,
+  effectiveLayers,
   isResettable,
   parse,
   PRESETS,
@@ -39,7 +40,8 @@ describe('defaultState', () => {
       competitor: true,
       mixedCompetitor: true,
       johnDeere: true,
-      isochrones: false
+      isochrones: false,
+      coverageGaps: true
     })
   })
 
@@ -58,10 +60,10 @@ describe('Presets', () => {
     expect(LAYER_KEYS.filter((key) => state.layers[key])).toEqual(['customers', 'whiteSpots', 'johnDeere'])
   })
 
-  it('Abdeckung: Gebiete, Kunden, Leads, Standorte und Fahrzeitzonen', () => {
-    const state = applyPreset(defaultState(), 'abdeckung')
+  it('Abdeckung: Gebiete, Kunden, Leads, Standorte, Fahrzeitzonen und Versorgungslücken', () => {
+    const state = applyPreset(setLayer(defaultState(), 'coverageGaps', false), 'abdeckung')
     expect(LAYER_KEYS.filter((key) => state.layers[key])).toEqual([
-      'territories', 'customers', 'leads', 'johnDeere', 'isochrones'
+      'territories', 'customers', 'leads', 'johnDeere', 'isochrones', 'coverageGaps'
     ])
   })
 
@@ -113,6 +115,15 @@ describe('Änderungen', () => {
   })
 })
 
+describe('effectiveLayers', () => {
+  it('schaltet Ebenen aus, die es in der Ansicht nicht gibt, ohne den Zustand zu ändern', () => {
+    const layers = defaultLayers()
+    expect(effectiveLayers(layers, ['coverageGaps']).coverageGaps).toBe(false)
+    expect(layers.coverageGaps).toBe(true)
+    expect(effectiveLayers(layers, [])).toBe(layers)
+  })
+})
+
 describe('Zurücksetzen', () => {
   it('resetAll setzt Ebenen und Analyse zurück, offener Bereich und Gruppen bleiben', () => {
     const state = resetAll(changed)
@@ -134,9 +145,9 @@ describe('Zurücksetzen', () => {
     expect(state.layers).toEqual(changed.layers)
   })
 
-  it('resetSection fahrzeit blendet nur die Fahrzeitzonen aus', () => {
-    const state = resetSection(changed, 'fahrzeit')
-    expect(state.layers).toEqual({ ...changed.layers, isochrones: false })
+  it('resetSection fahrzeit setzt nur Fahrzeitzonen und Versorgungslücken zurück', () => {
+    const state = resetSection(setLayer(changed, 'coverageGaps', false), 'fahrzeit')
+    expect(state.layers).toEqual({ ...changed.layers, isochrones: false, coverageGaps: true })
   })
 
   it('Empfehlungen haben nichts zum Zurücksetzen', () => {
@@ -154,6 +165,10 @@ describe('countActive', () => {
   it('zählt Abweichungen vom Standard, Analyse und Fahrzeit', () => {
     expect(countActive(changed)).toEqual({ ebenen: 3, analyse: true, fahrzeit: true })
   })
+
+  it('ausgeblendete Versorgungslücken zählen bei Ebenen und Fahrzeit', () => {
+    expect(countActive(setLayer(defaultState(), 'coverageGaps', false))).toEqual({ ebenen: 1, analyse: false, fahrzeit: true })
+  })
 })
 
 describe('serialize und parse', () => {
@@ -168,6 +183,14 @@ describe('serialize und parse', () => {
   it('verwirft alte oder fremde Versionen', () => {
     expect(parse({ ...changed, version: 0 })).toEqual(defaultState())
     expect(parse({ ...changed, version: 2 })).toEqual(defaultState())
+  })
+
+  it('ein Zustand aus der ersten PR-Fassung ohne coverageGaps bekommt die Lücken sichtbar', () => {
+    const alt = { ...changed, layers: { ...changed.layers } } as Record<string, unknown>
+    delete (alt.layers as Record<string, unknown>).coverageGaps
+    const state = parse(JSON.parse(JSON.stringify(alt)))
+    expect(state.layers.coverageGaps).toBe(true)
+    expect(state.layers.isochrones).toBe(true)
   })
 
   it('ergänzt fehlende Teile mit dem Standard', () => {
