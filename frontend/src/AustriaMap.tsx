@@ -1084,6 +1084,7 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
 
       <Kartenmenue
         map={mapInstance}
+        fokus={fokus}
         hints={layerHints(locations, leadsOhneAdresse)}
         onResetAnalysis={() => {
           if (mapRef.current) resetRegionalAnalysis(mapRef.current)

@@ -10,6 +10,7 @@ import {
   defaultLayers,
   defaultState,
   effectiveLayers,
+  ensureLayerVisible,
   isClearable,
   parse,
   PRESETS,
@@ -120,6 +121,23 @@ describe('Änderungen', () => {
     const closed = toggleGroup(defaultState(), 'gebiete')
     expect(closed.expandedGroups).not.toContain('gebiete')
     expect(toggleGroup(closed, 'gebiete').expandedGroups).toContain('gebiete')
+  })
+})
+
+describe('ensureLayerVisible', () => {
+  it('schaltet die Ebene ein und lässt alle anderen unverändert', () => {
+    const before = setLayer(changed, 'leads', false)
+    const { state, changed: didChange } = ensureLayerVisible(before, 'leads')
+    expect(didChange).toBe(true)
+    expect(state.layers).toEqual({ ...before.layers, leads: true })
+    expect(state.analysis).toEqual(before.analysis)
+    expect(state.openSection).toBe(before.openSection)
+  })
+
+  it('meldet keine Änderung, wenn die Ebene schon an ist', () => {
+    const result = ensureLayerVisible(changed, 'customers')
+    expect(result.changed).toBe(false)
+    expect(result.state).toBe(changed)
   })
 })
 

@@ -3,20 +3,24 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeMap } from '../test/fakeMap'
 import Kartenmenue, { type AnalysisBinding } from './Kartenmenue'
-import { defaultState, setAnalysis } from './menuState'
+import type { LayerKey } from './layerCatalog'
+import { defaultState, setAnalysis, setLayer } from './menuState'
 import { STORAGE_KEY } from './menuStorage'
 
 function stored() {
   return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
 }
 
-function setup(options: { withFahrzeit?: boolean; map?: ReturnType<typeof fakeMap> } = {}) {
+type Fokus = Readonly<{ key: number; ebene?: LayerKey }> | null
+
+function setup(options: { withFahrzeit?: boolean; map?: ReturnType<typeof fakeMap>; fokus?: Fokus } = {}) {
   const map = options.map ?? fakeMap(['territories-fill', 'white-spots-fill', 'ticket19-gap-fill'], { 'white-spots-fill': 'none' })
   const onResetAnalysis = vi.fn()
   const bindings: AnalysisBinding[] = []
-  const ui = (
+  const element = (fokus: Fokus) => (
     <Kartenmenue
       map={map.map}
+      fokus={fokus}
       hints={{ leads: '3 ohne Adresse' }}
       onResetAnalysis={onResetAnalysis}
       analyse={(binding) => {
@@ -58,8 +62,10 @@ function setup(options: { withFahrzeit?: boolean; map?: ReturnType<typeof fakeMa
       }
     />
   )
+  const ui = element(options.fokus ?? null)
   const view = render(ui)
-  return { ...view, ui, map, onResetAnalysis, bindings, user: userEvent.setup() }
+  const showFokus = (fokus: Fokus) => view.rerender(element(fokus))
+  return { ...view, ui, map, onResetAnalysis, bindings, showFokus, user: userEvent.setup() }
 }
 
 function checked(element: HTMLElement): boolean {
@@ -429,5 +435,53 @@ describe('Bottom Sheet', () => {
     fireEvent.pointerUp(grip, { clientY: 100, pointerId: 1 })
     fireEvent.pointerUp(grip, { clientY: 100, pointerId: 1 })
     expect(panel('Ebenen').getAttribute('data-size')).toBe('full')
+  })
+})
+
+describe('Fokus aus der Glocke', () => {
+  const leadsAus = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(setLayer(defaultState(), 'leads', false)))
+
+  it('blendet ausgeschaltete Leads ein, ändert sonst nichts und meldet es kurz', async () => {
+    leadsAus()
+    vi.useFakeTimers()
+    const { showFokus } = setup()
+    showFokus({ key: 1, ebene: 'leads' })
+
+    expect(stored().layers).toEqual(defaultState().layers)
+    expect(screen.getByRole('status').textContent).toBe('Ebene „Leads“ eingeblendet')
+    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen, 6 sichtbar')
+
+    act(() => vi.advanceTimersByTime(5000))
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('setzt im Bereich Ebenen den Haken', async () => {
+    leadsAus()
+    const { user, showFokus } = setup()
+    await user.click(tab(/^Ebenen/))
+    expect(checked(screen.getByRole('checkbox', { name: /^Leads/ }))).toBe(false)
+    showFokus({ key: 1, ebene: 'leads' })
+    expect(checked(screen.getByRole('checkbox', { name: /^Leads/ }))).toBe(true)
+  })
+
+  it('kein Hinweis, wenn die Ebene schon an ist oder der Fokus keine Ebene hat', () => {
+    const { showFokus } = setup()
+    showFokus({ key: 1, ebene: 'leads' })
+    showFokus({ key: 2 })
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(stored().layers).toEqual(defaultState().layers)
+  })
+
+  it('wirkt je Klick einmal: selbst wieder ausgeblendet bleibt aus, bis ein neuer Fokus kommt', async () => {
+    leadsAus()
+    const { user, showFokus } = setup({ fokus: { key: 1, ebene: 'leadsLost' } })
+    expect(stored().layers.leadsLost).toBe(true)
+
+    await user.click(tab(/^Ebenen/))
+    await user.click(screen.getByRole('checkbox', { name: /Verlorene Leads/ }))
+    expect(stored().layers.leadsLost).toBe(false)
+
+    showFokus({ key: 2, ebene: 'leadsLost' })
+    expect(stored().layers.leadsLost).toBe(true)
   })
 })

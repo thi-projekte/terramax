@@ -1,4 +1,5 @@
 import mapboxgl from 'mapbox-gl'
+import type { LayerKey } from './kartenmenue/layerCatalog'
 
 // „Auf der Karte zeigen“ aus der Glocke (#131): Die Karte fliegt zu einem Kunden und öffnet ein Popup.
 // Eigenes Popup statt des Kunden-Layers, weil dessen Kunden aus dem CRM-Export kommen (andere IDs als im
@@ -14,6 +15,8 @@ export type KartenFokus = Readonly<{
   latitude: number
   longitude: number
   crmUrl: string | null
+  /** Kartenebene, die den Betrieb zeigt; das Kartenmenü blendet sie ein, falls sie aus ist. Ohne: wie bisher */
+  ebene?: LayerKey
 }>
 
 export const FOKUS_ZOOM = 11

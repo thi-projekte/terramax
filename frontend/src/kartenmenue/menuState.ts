@@ -91,6 +91,18 @@ export function setLayer(state: KartenmenueState, key: LayerKey, visible: boolea
   return { ...state, layers: { ...state.layers, [key]: visible } }
 }
 
+/**
+ * Schaltet eine Ebene ein, ohne andere zu ändern (z. B. „Auf der Karte zeigen“ aus der Glocke).
+ * changed ist false, wenn sie schon an war; dann ist state unverändert dasselbe Objekt.
+ */
+export function ensureLayerVisible(
+  state: KartenmenueState,
+  key: LayerKey
+): Readonly<{ state: KartenmenueState; changed: boolean }> {
+  if (state.layers[key]) return { state, changed: false }
+  return { state: setLayer(state, key, true), changed: true }
+}
+
 export function setAnalysis(state: KartenmenueState, analysis: AnalysisSelection | null): KartenmenueState {
   return { ...state, analysis }
 }

@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, t
 import './kartenmenue.css'
 import { applyLayers, bindLayers, type LayerMap } from './applyLayers'
 import EbenenBereich, { type LayerHints } from './EbenenBereich'
-import type { LayerKey } from './layerCatalog'
+import { layerDef, type LayerKey } from './layerCatalog'
 import {
   applyPreset,
   clearAll,
   clearSection,
   closeSection,
   countActive,
+  ensureLayerVisible,
   isClearable,
   setAnalysis,
   setLayer,
@@ -47,6 +48,8 @@ type Props = Readonly<{
   fahrzeit?: (binding: FahrzeitBinding) => ReactNode
   /** Bringt die Analyse-Layer der Karte in den Ausgangszustand */
   onResetAnalysis?: () => void
+  /** „Auf der Karte zeigen“ aus der Glocke: je neuem key wird die Ebene des Betriebs eingeblendet, falls sie aus ist */
+  fokus?: Readonly<{ key: number; ebene?: LayerKey }> | null
 }>
 
 type SectionDef = Readonly<{ id: SectionId; icon: string; label: string }>
@@ -59,6 +62,7 @@ const SECTIONS: readonly SectionDef[] = [
 ]
 
 const UNDO_MS = 6000
+const HINT_MS = 5000
 const SWIPE_PX = 60
 const MOBILE_QUERY = '(max-width: 640px)'
 
@@ -139,6 +143,30 @@ function useUndo(update: Update, onRestore: () => void) {
   return { canUndo: previous !== null, remember: setPrevious, undo }
 }
 
+/**
+ * Blendet die Ebene eines Fokus ein, damit der Pin des Betriebs zu sehen ist, und meldet das kurz.
+ * Nur ergänzen, nichts ausschalten; war die Ebene schon an, gibt es keinen Hinweis.
+ */
+function useFokusEbene(fokus: Props['fokus'], state: KartenmenueState, update: Update) {
+  const [hint, setHint] = useState<string | null>(null)
+  // Je Klick (key) genau einmal, beim Rendern statt im Effekt (React: „Zustand aus vorherigem Rendern anpassen“)
+  const [handledKey, setHandledKey] = useState<number | null>(null)
+  if (fokus?.ebene && fokus.key !== handledKey) {
+    const ebene = fokus.ebene
+    setHandledKey(fokus.key)
+    if (ensureLayerVisible(state, ebene).changed) {
+      update((current) => ensureLayerVisible(current, ebene).state)
+      setHint(`Ebene „${layerDef(ebene).label}“ eingeblendet`)
+    }
+  }
+  useEffect(() => {
+    if (!hint) return
+    const timer = window.setTimeout(() => setHint(null), HINT_MS)
+    return () => window.clearTimeout(timer)
+  }, [hint])
+  return hint
+}
+
 type SheetSize = 'half' | 'full'
 
 /** Griff des Bottom Sheets: Ziehen nach oben vergrößert, nach unten verkleinert bzw. schließt; Tipp schaltet um. */
@@ -195,8 +223,9 @@ function SheetGrip({ size, onSize, onClose, onDrag }: Readonly<{
   )
 }
 
-export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzeit, onResetAnalysis }: Props) {
+export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzeit, onResetAnalysis, fokus }: Props) {
   const [state, update] = useKartenmenueState()
+  const fokusHint = useFokusEbene(fokus, state, update)
   const [resetKey, setResetKey] = useState(0)
   const [sheetSize, setSheetSize] = useState<SheetSize>('half')
   const [drag, setDrag] = useState(0)
@@ -328,6 +357,12 @@ export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzei
           <button type="button" className="km-link" onClick={undo}>
             Rückgängig
           </button>
+        </div>
+      )}
+      {/* Ohne Rückgängig: Wer „Auf der Karte zeigen“ wählt, will den Betrieb sehen; ausblenden geht mit einem Haken */}
+      {!canUndo && fokusHint && (
+        <div className="km-toast" role="status">
+          {fokusHint}
         </div>
       )}
     </div>
