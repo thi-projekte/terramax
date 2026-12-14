@@ -3,16 +3,16 @@ import { GROUP_IDS, LAYER_KEYS } from './layerCatalog'
 import {
   activePreset,
   applyPreset,
+  clearAll,
+  clearSection,
   closeSection,
   countActive,
   defaultLayers,
   defaultState,
   effectiveLayers,
-  isResettable,
+  isClearable,
   parse,
   PRESETS,
-  resetAll,
-  resetSection,
   serialize,
   setAnalysis,
   setLayer,
@@ -80,6 +80,13 @@ describe('Presets', () => {
     expect(state.openSection).toBe('ebenen')
   })
 
+  it('Standardansicht stellt die Ebenen wie beim ersten Laden her', () => {
+    const state = applyPreset(clearAll(changed), 'standard')
+    expect(state.layers).toEqual(defaultLayers())
+    expect(PRESETS.map((p) => p.id)).toEqual(['marktluecken', 'abdeckung', 'wettbewerb', 'standard'])
+    expect(PRESETS.find((p) => p.id === 'standard')?.label).toBe('Standardansicht')
+  })
+
   it('ignoriert unbekannte Presets', () => {
     const state = defaultState()
     expect(applyPreset(state, 'gibtsnicht' as never)).toBe(state)
@@ -89,7 +96,8 @@ describe('Presets', () => {
     for (const preset of PRESETS) {
       expect(activePreset(applyPreset(defaultState(), preset.id))).toBe(preset.id)
     }
-    expect(activePreset(defaultState())).toBeNull()
+    expect(activePreset(defaultState())).toBe('standard')
+    expect(activePreset(changed)).toBeNull()
   })
 })
 
@@ -124,50 +132,62 @@ describe('effectiveLayers', () => {
   })
 })
 
-describe('Zurücksetzen', () => {
-  it('resetAll setzt Ebenen und Analyse zurück, offener Bereich und Gruppen bleiben', () => {
-    const state = resetAll(changed)
-    expect(state.layers).toEqual(defaultLayers())
+const visibleKeys = (state: KartenmenueState) => LAYER_KEYS.filter((key) => state.layers[key])
+
+describe('Alle aus', () => {
+  it('clearAll blendet alle Ebenen aus und leert die Analyse, offener Bereich und Gruppen bleiben', () => {
+    const state = clearAll(changed)
+    expect(visibleKeys(state)).toEqual([])
     expect(state.analysis).toBeNull()
     expect(state.openSection).toBe('ebenen')
     expect(state.expandedGroups).toEqual(['gebiete'])
   })
 
-  it('resetSection ebenen lässt die Analyse in Ruhe', () => {
-    const state = resetSection(changed, 'ebenen')
-    expect(state.layers).toEqual(defaultLayers())
+  it('clearSection ebenen blendet alle Ebenen aus und lässt die Analyse in Ruhe', () => {
+    const state = clearSection(changed, 'ebenen')
+    expect(visibleKeys(state)).toEqual([])
     expect(state.analysis).toEqual(changed.analysis)
   })
 
-  it('resetSection analyse lässt die Ebenen in Ruhe', () => {
-    const state = resetSection(changed, 'analyse')
+  it('clearSection analyse leert nur die Analyse', () => {
+    const state = clearSection(changed, 'analyse')
     expect(state.analysis).toBeNull()
     expect(state.layers).toEqual(changed.layers)
   })
 
-  it('resetSection fahrzeit setzt nur Fahrzeitzonen und Versorgungslücken zurück', () => {
-    const state = resetSection(setLayer(changed, 'coverageGaps', false), 'fahrzeit')
-    expect(state.layers).toEqual({ ...changed.layers, isochrones: false, coverageGaps: true })
+  it('clearSection fahrzeit blendet nur Fahrzeitzonen und Versorgungslücken aus', () => {
+    const state = clearSection(changed, 'fahrzeit')
+    expect(state.layers).toEqual({ ...changed.layers, isochrones: false, coverageGaps: false })
+    expect(state.analysis).toEqual(changed.analysis)
   })
 
-  it('Empfehlungen haben nichts zum Zurücksetzen', () => {
-    expect(isResettable('empfehlungen')).toBe(false)
-    expect(isResettable('ebenen')).toBe(true)
-    expect(resetSection(changed, 'empfehlungen')).toBe(changed)
+  it('Empfehlungen haben nichts zum Ausblenden', () => {
+    expect(isClearable('empfehlungen')).toBe(false)
+    expect(isClearable('ebenen')).toBe(true)
+    expect(clearSection(changed, 'empfehlungen')).toBe(changed)
   })
 })
 
 describe('countActive', () => {
-  it('zählt im Standard nichts', () => {
-    expect(countActive(defaultState())).toEqual({ ebenen: 0, analyse: false, fahrzeit: false })
+  it('zählt die sichtbaren Ebenen des Standards', () => {
+    const visible = LAYER_KEYS.filter((key) => defaultLayers()[key]).length
+    expect(countActive(defaultState())).toEqual({ ebenen: visible, analyse: false, fahrzeit: true })
   })
 
-  it('zählt Abweichungen vom Standard, Analyse und Fahrzeit', () => {
-    expect(countActive(changed)).toEqual({ ebenen: 3, analyse: true, fahrzeit: true })
+  it('zeigt nach „Alle aus“ nichts mehr an', () => {
+    expect(countActive(clearAll(changed))).toEqual({ ebenen: 0, analyse: false, fahrzeit: false })
   })
 
-  it('ausgeblendete Versorgungslücken zählen bei Ebenen und Fahrzeit', () => {
-    expect(countActive(setLayer(defaultState(), 'coverageGaps', false))).toEqual({ ebenen: 1, analyse: false, fahrzeit: true })
+  it('zählt sichtbare Ebenen, Analyse und Fahrzeit', () => {
+    const state = setAnalysis(clearAll(changed), { metric: 'x', crop: null, series: null })
+    expect(countActive(setLayer(state, 'isochrones', true))).toEqual({ ebenen: 1, analyse: true, fahrzeit: true })
+    expect(countActive(setLayer(state, 'customers', true))).toEqual({ ebenen: 1, analyse: true, fahrzeit: false })
+  })
+
+  it('Ebenen, die es in der Ansicht nicht gibt, zählen nicht', () => {
+    const state = setLayer(clearAll(changed), 'coverageGaps', true)
+    expect(countActive(state)).toEqual({ ebenen: 1, analyse: false, fahrzeit: true })
+    expect(countActive(state, ['coverageGaps'])).toEqual({ ebenen: 0, analyse: false, fahrzeit: false })
   })
 })
 

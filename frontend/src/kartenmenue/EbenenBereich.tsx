@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import {
   GROUP_IDS,
   GROUP_LABELS,
@@ -22,8 +22,24 @@ type Props = Readonly<{
   onToggleGroup: (group: GroupId) => void
 }>
 
-function Swatch({ entry }: Readonly<{ entry: Pick<LegendEntry, 'color' | 'shape'> }>) {
-  return <span className={`km-swatch ${entry.shape}`} style={{ background: entry.color }} aria-hidden="true" />
+/** Viertelkreise in den Farben, z. B. für Gebiete mit eigener Farbe je Verkäufer */
+function pieOf(colors: readonly string[]): string {
+  const step = 100 / colors.length
+  return `conic-gradient(${colors.map((color, i) => `${color} ${i * step}% ${(i + 1) * step}%`).join(', ')})`
+}
+
+function swatchStyle(entry: Pick<LegendEntry, 'color' | 'shape' | 'colors'>): CSSProperties {
+  if (entry.shape === 'text') return { color: entry.color }
+  if (entry.shape === 'multi' && entry.colors?.length) return { background: pieOf(entry.colors) }
+  return { background: entry.color }
+}
+
+function Swatch({ entry }: Readonly<{ entry: Pick<LegendEntry, 'color' | 'shape' | 'colors'> }>) {
+  return (
+    <span className={`km-swatch ${entry.shape}`} style={swatchStyle(entry)} aria-hidden="true">
+      {entry.shape === 'text' ? 'Aa' : null}
+    </span>
+  )
 }
 
 function LayerInfo({ def }: Readonly<{ def: LayerDef }>) {

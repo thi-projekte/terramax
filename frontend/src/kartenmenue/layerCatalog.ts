@@ -6,7 +6,7 @@ import { CUSTOMER_COLORS } from '../customerLayers'
 import { WHITE_SPOT_COLORS, WHITE_SPOT_MIN_POINTS } from '../whiteSpotLayers'
 import { LEAD_STATUS_COLORS } from '../leadLayerData'
 import { COVERAGE_COLORS } from '../coverageStyle'
-import { TERRITORY_LEGEND_COLOR } from '../territoryLayers'
+import { TERRITORY_LEGEND_COLORS } from '../territoryLayers'
 import { DATENQUELLEN } from '../konfidenz/datenquellen'
 import { STATUS_LABEL } from '../ui/format'
 
@@ -35,12 +35,16 @@ export const LAYER_KEYS = [
 ] as const
 export type LayerKey = (typeof LAYER_KEYS)[number]
 
-export type LegendShape = 'circle' | 'square' | 'line'
+/** multi: Fläche in mehreren Farben (colors), text: Beschriftung auf der Karte („Aa“ in color) */
+export type LegendShape = 'circle' | 'square' | 'line' | 'multi' | 'text'
 
 export type LegendEntry = Readonly<{
+  /** Farbe des Symbols; bei multi die erste der Farben */
   color: string
   shape: LegendShape
   label: string
+  /** nur bei multi */
+  colors?: readonly string[]
 }>
 
 export type LayerDef = Readonly<{
@@ -96,13 +100,20 @@ export const LAYER_CATALOG: readonly LayerDef[] = [
     group: 'gebiete',
     label: 'Vertriebsgebiete',
     description:
-      'Gebiete der Außendienstmitarbeiter, je Gebiet eine Farbe, beschriftet mit dem Namen. ' +
+      'Gebiete der Außendienstmitarbeiter als farbige Flächen, jeder Verkäufer hat eine eigene Farbe. ' +
+      'Die weiße Beschriftung in der Fläche ist der Name des zuständigen Verkäufers, kein Kunde. ' +
       'Zeigt, wer wo zuständig ist und welcher Standort das Gebiet betreut.',
     source: 'Fiktive Gebietszuschnitte (Beispieldaten)',
     sampleData: true,
     legend: [
-      { color: TERRITORY_LEGEND_COLOR, shape: 'square', label: 'Gebietsfläche, Farbe je Außendienst' },
-      { color: TERRITORY_LEGEND_COLOR, shape: 'line', label: 'Gebietsgrenze' }
+      {
+        color: TERRITORY_LEGEND_COLORS[0],
+        colors: TERRITORY_LEGEND_COLORS,
+        shape: 'multi',
+        label: 'Gebietsfläche, Farbe je Verkäufer'
+      },
+      { color: TERRITORY_LEGEND_COLORS[0], shape: 'line', label: 'Gebietsgrenze in der Farbe des Gebiets' },
+      { color: '#ffffff', shape: 'text', label: 'Beschriftung: zuständiger Verkäufer' }
     ],
     layerIds: ['territories-fill', 'territories-lines', 'territories-labels'],
     defaultVisible: true

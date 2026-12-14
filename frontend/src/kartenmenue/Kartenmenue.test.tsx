@@ -73,7 +73,10 @@ function accessibleName(element: HTMLElement): string | null {
 const tab = (name: RegExp) =>
   within(screen.getByRole('navigation', { name: 'Kartenmenü' })).getByRole('button', { name })
 const panel = (name: string) => screen.getByRole('region', { name })
-const resetAllButton = () => screen.getAllByRole('button', { name: 'Alle Filter zurücksetzen' })[0]
+/** ↺ in der Leiste (Desktop) */
+const clearAllButton = () =>
+  within(screen.getByRole('navigation', { name: 'Kartenmenü' })).getByRole('button', { name: 'Alle Ebenen ausblenden' })
+const visibleLayers = () => Object.entries(stored().layers).filter(([, visible]) => visible).map(([key]) => key)
 
 beforeEach(() => localStorage.clear())
 afterEach(() => vi.useRealTimers())
@@ -140,12 +143,12 @@ describe('Leiste und Bereiche', () => {
     await user.click(tab(/^Fahrzeit/))
     await user.click(within(panel('Fahrzeit')).getByRole('checkbox', { name: 'Lücken' }))
     expect(map.visibility('ticket19-gap-fill')).toBe('none')
-    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit, Anzeige geändert')
+    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit')
 
     await user.click(within(panel('Fahrzeit')).getByRole('button', { name: 'Simulation starten' }))
     expect(map.visibility('ticket19-gap-fill')).toBe('visible')
     expect(checked(within(panel('Fahrzeit')).getByRole('checkbox', { name: 'Lücken' }))).toBe(true)
-    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit')
+    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit, eingeblendet')
   })
 
   it('Preset Abdeckung blendet Versorgungslücken ein', async () => {
@@ -157,16 +160,18 @@ describe('Leiste und Bereiche', () => {
     expect(map.visibility('ticket19-gap-fill')).toBe('visible')
   })
 
-  it('Fahrzeit schaltet die Fahrzeitzonen und zeigt einen Punkt', async () => {
+  it('Fahrzeit schaltet die Fahrzeitzonen, „Alle aus“ blendet Zonen und Lücken aus', async () => {
     const { user } = setup({ withFahrzeit: true })
     await user.click(tab(/^Fahrzeit/))
     await user.click(within(panel('Fahrzeit')).getByRole('checkbox', { name: 'Zonen' }))
     expect(stored().layers.isochrones).toBe(true)
-    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit, Anzeige geändert')
+    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit, eingeblendet')
 
-    await user.click(within(panel('Fahrzeit')).getByRole('button', { name: 'Zurücksetzen' }))
+    await user.click(within(panel('Fahrzeit')).getByRole('button', { name: 'Alle aus' }))
     expect(stored().layers.isochrones).toBe(false)
-    expect(stored().layers.coverageGaps).toBe(true)
+    expect(stored().layers.coverageGaps).toBe(false)
+    expect(stored().layers.customers).toBe(true)
+    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit')
   })
 
   it('schließt auf dem Handy beim Tipp auf die Karte', async () => {
@@ -253,29 +258,62 @@ describe('Ebenen', () => {
     expect(stored().expandedGroups).not.toContain('kundenLeads')
   })
 
-  it('Bereich zurücksetzen wirkt nur auf die Ebenen', async () => {
+  it('„Alle aus“ im Bereich blendet alle Ebenen aus und lässt die Analyse in Ruhe', async () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(setAnalysis(defaultState(), { metric: 'x', crop: null, series: null })))
-    const { user, onResetAnalysis } = setup()
+    const { user, onResetAnalysis, map } = setup()
     await user.click(tab(/^Ebenen/))
-    await user.click(screen.getByRole('checkbox', { name: /Vertriebsgebiete/ }))
-    await user.click(within(panel('Ebenen')).getByRole('button', { name: 'Zurücksetzen' }))
+    await user.click(within(panel('Ebenen')).getByRole('button', { name: 'Alle aus' }))
 
-    expect(stored().layers.territories).toBe(true)
+    expect(visibleLayers()).toEqual([])
+    expect(map.visibility('territories-fill')).toBe('none')
+    expect(screen.getAllByRole('checkbox').every((box) => !checked(box))).toBe(true)
     expect(stored().analysis).not.toBeNull()
     expect(onResetAnalysis).not.toHaveBeenCalled()
+  })
+
+  it('Preset Standardansicht stellt den Standard wieder her', async () => {
+    const { user, map } = setup()
+    await user.click(tab(/^Ebenen/))
+    const standard = screen.getByRole('button', { name: 'Standardansicht' })
+    expect(standard.getAttribute('aria-pressed')).toBe('true')
+
+    await user.click(within(panel('Ebenen')).getByRole('button', { name: 'Alle aus' }))
+    expect(standard.getAttribute('aria-pressed')).toBe('false')
+    await user.click(standard)
+    expect(stored().layers).toEqual(defaultState().layers)
+    expect(map.visibility('territories-fill')).toBe('visible')
+    expect(standard.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('Legende der Vertriebsgebiete: Farbe je Verkäufer und Beschriftung', async () => {
+    const { user } = setup()
+    await user.click(tab(/^Ebenen/))
+    await user.click(screen.getByRole('button', { name: 'Erklärung zu Vertriebsgebiete' }))
+    const legend = screen.getByRole('list', { name: 'Legende Vertriebsgebiete' })
+    expect(within(legend).getByText('Gebietsfläche, Farbe je Verkäufer')).toBeTruthy()
+    expect(within(legend).getByText('Beschriftung: zuständiger Verkäufer')).toBeTruthy()
+    const swatches = legend.querySelectorAll<HTMLElement>('.km-swatch')
+    expect(swatches[0].style.background).toContain('conic-gradient')
+    expect(swatches[2].textContent).toBe('Aa')
+    expect(screen.getByText(/kein Kunde/)).toBeTruthy()
   })
 })
 
 describe('Badges', () => {
-  it('zählen geänderte Ebenen und zeigen eine gewählte Kennzahl', async () => {
+  it('zählen sichtbare Ebenen und zeigen eine gewählte Kennzahl', async () => {
     const { user } = setup()
-    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen')
+    // Standard ohne Fahrzeit: 6 Ebenen, die Versorgungslücken gibt es hier nicht
+    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen, 6 sichtbar')
     expect(accessibleName(tab(/^Analyse/))).toBe('Analyse')
 
     await user.click(tab(/^Ebenen/))
+    await user.click(within(panel('Ebenen')).getByRole('button', { name: 'Alle aus' }))
+    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen')
+    expect(within(tab(/^Ebenen/)).queryByText(/\d/)).toBeNull()
+
     await user.click(screen.getByRole('checkbox', { name: /Vertriebsgebiete/ }))
     await user.click(screen.getByRole('checkbox', { name: /Verlorene Leads/ }))
-    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen, 2 geändert')
+    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen, 2 sichtbar')
     expect(within(tab(/^Ebenen/)).getByText('2')).toBeTruthy()
 
     await user.click(tab(/^Analyse/))
@@ -286,28 +324,28 @@ describe('Badges', () => {
 })
 
 describe('Analyse', () => {
-  it('Bereich zurücksetzen leert die Auswahl und hängt die Analyse neu ein', async () => {
+  it('„Alle aus“ leert die Auswahl und hängt die Analyse neu ein', async () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(setAnalysis(defaultState(), { metric: 'cropType', crop: 'Wein', series: null })))
     const { user, onResetAnalysis, bindings } = setup()
     expect(bindings.at(-1)?.initialAnalysis).toEqual({ metric: 'cropType', crop: 'Wein', series: null })
 
     await user.click(tab(/^Analyse/))
-    await user.click(within(panel('Analyse')).getByRole('button', { name: 'Zurücksetzen' }))
+    await user.click(within(panel('Analyse')).getByRole('button', { name: 'Alle aus' }))
     expect(onResetAnalysis).toHaveBeenCalledTimes(1)
     expect(stored().analysis).toBeNull()
     expect(bindings.at(-1)?.resetKey).toBe(1)
     expect(bindings.at(-1)?.initialAnalysis).toBeNull()
   })
 
-  it('Empfehlungen haben keinen Link Zurücksetzen', async () => {
+  it('Empfehlungen haben kein „Alle aus“ für den Bereich', async () => {
     const { user } = setup()
     await user.click(tab(/^Empfehlungen/))
-    expect(within(panel('Empfehlungen')).queryByRole('button', { name: 'Zurücksetzen' })).toBeNull()
+    expect(within(panel('Empfehlungen')).queryByRole('button', { name: 'Alle aus' })).toBeNull()
   })
 })
 
-describe('Alle zurücksetzen', () => {
-  it('setzt alles zurück und stellt es mit Rückgängig wieder her', async () => {
+describe('Alle Ebenen ausblenden', () => {
+  it('blendet alles aus und stellt es mit Rückgängig wieder her', async () => {
     const { user, map, onResetAnalysis, bindings } = setup()
     await user.click(tab(/^Ebenen/))
     await user.click(screen.getByRole('button', { name: 'Wo sind Marktlücken?' }))
@@ -315,12 +353,13 @@ describe('Alle zurücksetzen', () => {
     await user.click(screen.getByRole('button', { name: 'Kultur Wein wählen' }))
     const before = stored()
 
-    await user.click(resetAllButton())
+    await user.click(clearAllButton())
     expect(map.visibility('white-spots-fill')).toBe('none')
-    expect(stored().layers).toEqual(defaultState().layers)
+    expect(map.visibility('territories-fill')).toBe('none')
+    expect(visibleLayers()).toEqual([])
     expect(stored().analysis).toBeNull()
     expect(onResetAnalysis).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('status').textContent).toContain('Filter zurückgesetzt')
+    expect(screen.getByRole('status').textContent).toContain('Alle Ebenen ausgeblendet')
 
     await user.click(screen.getByRole('button', { name: 'Rückgängig' }))
     expect(stored()).toEqual(before)
@@ -333,10 +372,25 @@ describe('Alle zurücksetzen', () => {
   it('der Hinweis verschwindet nach einigen Sekunden', () => {
     vi.useFakeTimers()
     setup()
-    fireEvent.click(resetAllButton())
+    fireEvent.click(clearAllButton())
     expect(screen.getByRole('status')).toBeTruthy()
     act(() => vi.advanceTimersByTime(6000))
     expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('Alle Ebenen ausblenden im Sheet', () => {
+  it('steht als eigener Button am Fuß des Bereichs, getrennt vom „Alle aus“ in der Kopfzeile', async () => {
+    const { user } = setup()
+    await user.click(tab(/^Analyse/))
+    const footer = panel('Analyse').querySelector('footer')
+    expect(footer).not.toBeNull()
+    const button = within(footer as HTMLElement).getByRole('button', { name: 'Alle Ebenen ausblenden' })
+    expect(panel('Analyse').querySelector('header')?.contains(button)).toBe(false)
+
+    await user.click(button)
+    expect(visibleLayers()).toEqual([])
+    expect(screen.getByRole('status').textContent).toContain('Alle Ebenen ausgeblendet')
   })
 })
 

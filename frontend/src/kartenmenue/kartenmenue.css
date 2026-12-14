@@ -45,7 +45,7 @@
 .km-link:hover { text-decoration: underline; }
 .km-close { border: 0; background: none; width: 28px; height: 28px; border-radius: 7px; color: var(--muted); font-size: 14px; cursor: pointer; }
 .km-close:hover { background: var(--brand-bg); color: var(--ink); }
-.km-grip, .km-reset-sheet { display: none; }
+.km-grip, .km-panel-f { display: none; }
 
 /* ---------- Ebenen ---------- */
 .km-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -74,6 +74,12 @@
 .km-swatch.circle { border-radius: 50%; }
 .km-swatch.square { border-radius: 2px; }
 .km-swatch.line { height: 4px; border: 0; box-shadow: none; border-radius: 2px; }
+.km-swatch.multi { border-radius: 2px; }
+/* wie die Beschriftung der Gebiete auf der Karte: weiße Schrift mit dunklem Rand */
+.km-swatch.text {
+  width: auto; height: auto; border: 0; box-shadow: none; font-size: 10px; font-weight: 700; line-height: 1;
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+}
 
 /* ---------- Hinweis „Rückgängig“ ---------- */
 .km-toast {
@@ -104,7 +110,10 @@
   .km-grip { display: grid; place-items: center; width: 100%; height: 22px; border: 0; background: none; touch-action: none; cursor: grab; }
   .km-grip span { width: 40px; height: 5px; border-radius: 3px; background: var(--line-2, #ccc); }
   .km-panel-h { padding-top: 2px; }
-  .km-reset-sheet { display: inline; }
+  .km-clear-section { min-height: 44px; padding: 0 8px; }
+  /* Globales „Alle aus“ am Fuß des Sheets, deutlich getrennt vom Bereichs-Link oben */
+  .km-panel-f { display: block; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+  .km-clear-all { width: 100%; min-height: 44px; justify-content: center; gap: 8px; font-weight: 600; }
   .km-close, .km-info-btn { width: 44px; height: 44px; }
   .km-row { min-height: 44px; }
   .km-group-h { min-height: 44px; }

@@ -5,11 +5,11 @@ import EbenenBereich, { type LayerHints } from './EbenenBereich'
 import type { LayerKey } from './layerCatalog'
 import {
   applyPreset,
+  clearAll,
+  clearSection,
   closeSection,
   countActive,
-  isResettable,
-  resetAll,
-  resetSection,
+  isClearable,
   setAnalysis,
   setLayer,
   toggleGroup,
@@ -22,7 +22,7 @@ import {
 } from './menuState'
 import { useKartenmenueState } from './menuStorage'
 
-/** Was der Bereich Analyse braucht; resetKey als key setzen, damit Zurücksetzen und Rückgängig neu einhängen. */
+/** Was der Bereich Analyse braucht; resetKey als key setzen, damit „Alle aus“ und Rückgängig neu einhängen. */
 export type AnalysisBinding = Readonly<{
   resetKey: number
   initialAnalysis: AnalysisSelection | null
@@ -68,16 +68,20 @@ function isMobile(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia(MOBILE_QUERY).matches
 }
 
-function badgeText(section: SectionId, state: KartenmenueState): string {
-  const active = countActive(state)
-  if (section === 'ebenen') return active.ebenen > 0 ? `, ${active.ebenen} geändert` : ''
+const CLEAR_ALL_LABEL = 'Alle Ebenen ausblenden'
+
+type BadgeProps = Readonly<{ section: SectionId; state: KartenmenueState; hidden: readonly LayerKey[] }>
+
+function badgeText({ section, state, hidden }: BadgeProps): string {
+  const active = countActive(state, hidden)
+  if (section === 'ebenen') return active.ebenen > 0 ? `, ${active.ebenen} sichtbar` : ''
   if (section === 'analyse') return active.analyse ? ', Kennzahl gewählt' : ''
-  if (section === 'fahrzeit') return active.fahrzeit ? ', Anzeige geändert' : ''
+  if (section === 'fahrzeit') return active.fahrzeit ? ', eingeblendet' : ''
   return ''
 }
 
-function Badge({ section, state }: Readonly<{ section: SectionId; state: KartenmenueState }>) {
-  const active = countActive(state)
+function Badge({ section, state, hidden }: BadgeProps) {
+  const active = countActive(state, hidden)
   if (section === 'ebenen' && active.ebenen > 0) return <span className="badge km-badge">{active.ebenen}</span>
   const dot = (section === 'analyse' && active.analyse) || (section === 'fahrzeit' && active.fahrzeit)
   return dot ? <span className="km-dot" /> : null
@@ -118,7 +122,7 @@ function useLayerBinding(map: LayerMap | null, layers: LayerVisibility) {
   }, [map, layers])
 }
 
-/** „Filter zurückgesetzt · Rückgängig“ für einige Sekunden */
+/** „Alle Ebenen ausgeblendet · Rückgängig“ für einige Sekunden */
 function useUndo(update: Update, onRestore: () => void) {
   const [previous, setPrevious] = useState<KartenmenueState | null>(null)
   useEffect(() => {
@@ -209,14 +213,14 @@ export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzei
   const remount = () => setResetKey((key) => key + 1)
   const { canUndo, remember, undo } = useUndo(update, remount)
 
-  const resetEverything = () => {
+  const clearEverything = () => {
     remember(state)
-    update(resetAll)
+    update(clearAll)
     onResetAnalysis?.()
     remount()
   }
-  const resetOne = (section: SectionId) => {
-    update((s) => resetSection(s, section))
+  const clearOne = (section: SectionId) => {
+    update((s) => clearSection(s, section))
     if (section === 'analyse') {
       onResetAnalysis?.()
       remount()
@@ -265,21 +269,21 @@ export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzei
             className="km-tab"
             aria-pressed={open?.id === s.id}
             aria-controls={`km-panel-${s.id}`}
-            aria-label={`${s.label}${badgeText(s.id, state)}`}
+            aria-label={`${s.label}${badgeText({ section: s.id, state, hidden: hiddenLayers })}`}
             title={s.label}
             onClick={() => select(s.id)}
           >
             <span className="km-icon" aria-hidden="true">{s.icon}</span>
             <span className="km-tab-label" aria-hidden="true">{s.label}</span>
-            <Badge section={s.id} state={state} />
+            <Badge section={s.id} state={state} hidden={hiddenLayers} />
           </button>
         ))}
         <button
           type="button"
           className="km-tab km-reset-rail"
-          aria-label="Alle Filter zurücksetzen"
-          title="Alle Filter zurücksetzen"
-          onClick={resetEverything}
+          aria-label={CLEAR_ALL_LABEL}
+          title={CLEAR_ALL_LABEL}
+          onClick={clearEverything}
         >
           <span className="km-icon" aria-hidden="true">↺</span>
         </button>
@@ -299,30 +303,28 @@ export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzei
           <SheetGrip size={sheetSize} onSize={setSheetSize} onClose={close} onDrag={setDrag} />
           <header className="km-panel-h">
             <h2>{s.label}</h2>
-            {isResettable(s.id) && (
-              <button type="button" className="km-link" onClick={() => resetOne(s.id)}>
-                Zurücksetzen
+            {isClearable(s.id) && (
+              <button type="button" className="km-link km-clear-section" onClick={() => clearOne(s.id)}>
+                Alle aus
               </button>
             )}
-            <button
-              type="button"
-              className="km-link km-reset-sheet"
-              aria-label="Alle Filter zurücksetzen"
-              onClick={resetEverything}
-            >
-              ↺ Alle
-            </button>
             <button type="button" className="km-close" aria-label={`${s.label} schließen`} onClick={close}>
               ✕
             </button>
           </header>
           <div className="km-panel-b">{content[s.id]}</div>
+          {/* Nur auf dem Handy: globales „Alle aus“, abgesetzt vom „Alle aus“ des Bereichs in der Kopfzeile */}
+          <footer className="km-panel-f">
+            <button type="button" className="btn km-clear-all" onClick={clearEverything}>
+              <span aria-hidden="true">↺</span> {CLEAR_ALL_LABEL}
+            </button>
+          </footer>
         </section>
       ))}
 
       {canUndo && (
         <div className="km-toast" role="status">
-          Filter zurückgesetzt ·{' '}
+          Alle Ebenen ausgeblendet ·{' '}
           <button type="button" className="km-link" onClick={undo}>
             Rückgängig
           </button>

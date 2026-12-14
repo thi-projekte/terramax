@@ -1,7 +1,10 @@
 import type { Map as MapboxMap } from 'mapbox-gl'
 
-/** Beispielfarbe für die Legende im Kartenmenü; die Flächen nehmen ihre Farbe aus territories.geojson */
-export const TERRITORY_LEGEND_COLOR = '#3b82f6'
+/**
+ * Auswahl der Gebietsfarben für das mehrfarbige Legendensymbol im Kartenmenü. Die Flächen selbst nehmen ihre Farbe
+ * aus territories.geojson (je Verkäufer eine), beschriftet sind sie mit dem zuständigen Verkäufer.
+ */
+export const TERRITORY_LEGEND_COLORS = ['#3b82f6', '#ef4444', '#84cc16', '#f59e0b'] as const
 
 export async function addTerritoryLayers(map: MapboxMap) {
   try {

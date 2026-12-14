@@ -38,6 +38,16 @@ import { COVERAGE_COLORS } from './coverageStyle'
 import Kartenmenue, { type FahrzeitBinding } from './kartenmenue/Kartenmenue'
 import type { LayerHints } from './kartenmenue/EbenenBereich'
 import { LAYER_CATALOG } from './kartenmenue/layerCatalog'
+import {
+  OESTERREICH,
+  introGesehen,
+  loadKamera,
+  merkeIntro,
+  merkeKamera,
+  startKamera,
+  startetBeiFokus,
+  type StartPlan
+} from './kartenmenue/kamera'
 
 // Ticket #19: Fahrzeitabdeckung – die Koordinaten liegen in [Längengrad, Breitengrad] vor.
 type SiteProperties = { id: string; name: string }
@@ -483,11 +493,14 @@ type Props = Readonly<{
 export default function AustriaMap({ height = '600px', showCoverage = true, fokus = null }: Props) {
   const mapContainer = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
-  // Kunde aus der Glocke: Vor dem Einstiegsflug fliegt die Karte gleich dorthin statt nach Österreich,
-  // danach direkt. erledigt merkt sich, welcher Klick schon angezeigt wurde.
+  // Kunde aus der Glocke: Beim Intro fliegt die Karte gleich dorthin statt nach Österreich, ohne Intro startet sie
+  // dort; ist die Karte schon da, fliegt sie direkt. erledigt merkt sich, welcher Klick schon angezeigt wurde.
   const fokusRef = useRef<KartenFokus | null>(fokus)
   const erledigtRef = useRef<number | null>(null)
   const flugRef = useRef<'warten' | 'fliegt' | 'fertig'>('warten')
+  // Startbild (#185): Intro nur einmal je Sitzung, sonst der gemerkte Ausschnitt. Als Ref, damit der doppelte
+  // Effekt im StrictMode dasselbe Startbild bekommt und das Intro nicht schon beim ersten Durchlauf verbraucht.
+  const startRef = useRef<StartPlan | null>(null)
   // „Lead öffnen“ im Lead-Popup (#126): aktueller Callback per Ref, weil die Karte nur einmal geladen wird
   const { oeffneLead } = useShell()
   const oeffneLeadRef = useRef(oeffneLead)
@@ -716,17 +729,22 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
     let disposed = false
     let animationTimer: ReturnType<typeof setTimeout> | undefined
     let marker: mapboxgl.Marker | undefined
+    let unbindKamera: (() => void) | undefined
 
-    // Zuerst die gesamte Erdkugel anzeigen
+    startRef.current ??= startKamera(fokusRef.current, loadKamera(), introGesehen())
+    const start = startRef.current
+    if (start.intro) merkeIntro()
+
+    // Beim Intro zuerst die gesamte Erdkugel, sonst gleich der gemerkte Ausschnitt
     const map = new mapboxgl.Map({
       container: mapContainer.current,
       accessToken: token,
       style: 'mapbox://styles/mapbox/satellite-streets-v12',
       projection: 'globe',
-      center: [5, 20],
-      zoom: 1.5,
-      pitch: 0,
-      bearing: 0,
+      center: [...start.kamera.center],
+      zoom: start.kamera.zoom,
+      pitch: start.kamera.pitch,
+      bearing: start.kamera.bearing,
       antialias: true,
       // ODbL verlangt die Nennung; steht so immer sichtbar in der Attribution
       customAttribution: 'Datenquellen: OpenStreetMap-Mitwirkende (ODbL), Firmenwebseiten'
@@ -734,6 +752,8 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
 
     mapRef.current = map
     setMapInstance(map)
+    // Ohne Intro gleich mitschreiben, beim Intro erst nach dem Flug (sonst würde der Globus gemerkt)
+    if (!start.intro) unbindKamera = merkeKamera(map)
 
     map.on('cropanalysischange', () => {
       setCropName(getCropAnalysis(map)?.name)
@@ -938,41 +958,6 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
           }
         })
 
-        // Nach dem Kameraflug die H3-Daten weich einblenden
-        const showH3Grid = () => {
-          if (disposed) return
-
-          map.setPaintProperty('h3-fill', 'fill-opacity', 0.85)
-          map.setPaintProperty('h3-lines', 'line-opacity', 1)
-        }
-
-        // Kameraflug vom Globus nach Österreich, oder direkt zum Kunden aus der Glocke
-        const startFlight = () => {
-          if (disposed) return
-
-          const ziel = fokusRef.current
-          if (ziel) erledigtRef.current = ziel.key
-          flugRef.current = 'fliegt'
-          map.once('moveend', () => {
-            showH3Grid()
-            flugRef.current = 'fertig'
-            if (ziel && !disposed) kundenPopup(map, ziel)
-          })
-
-          map.flyTo({
-            center: ziel ? [ziel.longitude, ziel.latitude] : [14.2, 47.6],
-            zoom: ziel ? FOKUS_ZOOM : 6.1,
-            pitch: 0,
-            bearing: 0,
-            duration: 6000,
-            curve: 1.5,
-            essential: true
-          })
-        }
-
-        // Die Erdkugel zuerst kurz sichtbar lassen
-        animationTimer = setTimeout(startFlight, 1500)
-
         console.log(
           `H3-Raster geladen: ${features.length} Zellen`
         )
@@ -983,6 +968,59 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
         if (!disposed) {
           console.error('Fehler beim Laden der Daten:', error)
         }
+      }
+
+      // Nach dem Kameraflug die H3-Daten weich einblenden
+      const showH3Grid = () => {
+        if (disposed || !map.getLayer('h3-fill')) return
+
+        map.setPaintProperty('h3-fill', 'fill-opacity', 0.85)
+        map.setPaintProperty('h3-lines', 'line-opacity', 1)
+      }
+
+      // Intro: Kameraflug vom Globus nach Österreich, oder direkt zum Kunden aus der Glocke
+      const startFlight = () => {
+        if (disposed) return
+
+        const ziel = fokusRef.current
+        if (ziel) erledigtRef.current = ziel.key
+        flugRef.current = 'fliegt'
+        map.once('moveend', () => {
+          showH3Grid()
+          flugRef.current = 'fertig'
+          if (disposed) return
+          unbindKamera = merkeKamera(map)
+          if (ziel) kundenPopup(map, ziel)
+        })
+
+        map.flyTo({
+          center: ziel ? [ziel.longitude, ziel.latitude] : [...OESTERREICH.center],
+          zoom: ziel ? FOKUS_ZOOM : OESTERREICH.zoom,
+          pitch: 0,
+          bearing: 0,
+          duration: 6000,
+          curve: 1.5,
+          essential: true
+        })
+      }
+
+      // Ohne Intro: Raster gleich zeigen; ein Fokus aus der Glocke bekommt sein Popup bzw. seinen Flug
+      const startDirect = () => {
+        showH3Grid()
+        flugRef.current = 'fertig'
+        const ziel = fokusRef.current
+        if (!ziel) return
+        erledigtRef.current = ziel.key
+        if (startetBeiFokus(start, ziel)) kundenPopup(map, ziel)
+        else fliegeZuKunde(map, ziel)
+      }
+
+      // Der Start hängt nicht an den Geodaten: auch ohne Geo-Service fliegt das Intro und der Ausschnitt wird gemerkt
+      if (start.intro) {
+        // Die Erdkugel zuerst kurz sichtbar lassen
+        if (!disposed) animationTimer = setTimeout(startFlight, 1500)
+      } else if (!disposed) {
+        startDirect()
       }
 
       // Eigene Ebenen (Dealer Principal) vor den Standorten laden, damit die Standorte oben liegen
@@ -1006,6 +1044,7 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
     return () => {
       disposed = true
       if (animationTimer) clearTimeout(animationTimer)
+      unbindKamera?.()
       mapRef.current = null
       setMapInstance(null)
       marker?.remove()

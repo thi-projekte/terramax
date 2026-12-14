@@ -23,7 +23,7 @@ export type KartenmenueState = Readonly<{
   expandedGroups: readonly GroupId[]
 }>
 
-export type PresetId = 'marktluecken' | 'abdeckung' | 'wettbewerb'
+export type PresetId = 'marktluecken' | 'abdeckung' | 'wettbewerb' | 'standard'
 
 export type Preset = Readonly<{
   id: PresetId
@@ -65,6 +65,11 @@ export const PRESETS: readonly Preset[] = [
     id: 'wettbewerb',
     label: 'Wo ist der Wettbewerb?',
     layers: only('territories', 'competitor', 'mixedCompetitor', 'johnDeere')
+  },
+  {
+    id: 'standard',
+    label: 'Standardansicht',
+    layers: defaultLayers()
   }
 ]
 
@@ -117,50 +122,54 @@ export function effectiveLayers(layers: LayerVisibility, hidden: readonly LayerK
   return result
 }
 
-/** Alle Filter zurück (Ebenen wie beim ersten Laden, keine Kennzahl). Offener Bereich und Gruppen bleiben. */
-export function resetAll(state: KartenmenueState): KartenmenueState {
-  return { ...state, layers: defaultLayers(), analysis: null }
+/** Alle Ebenen aus, keine Kennzahl („Alle aus“). Offener Bereich und Gruppen bleiben, den Standard gibt es als Preset. */
+export function clearAll(state: KartenmenueState): KartenmenueState {
+  return { ...state, layers: only(), analysis: null }
 }
 
-/** Sections, die etwas zum Zurücksetzen haben */
-export function isResettable(section: SectionId): boolean {
+/** Bereiche, die etwas zum Ausblenden haben */
+export function isClearable(section: SectionId): boolean {
   return section !== 'empfehlungen'
 }
 
-/** Setzt nur den Inhalt eines Bereichs zurück. */
-export function resetSection(state: KartenmenueState, section: SectionId): KartenmenueState {
+const FAHRZEIT_LAYERS: readonly LayerKey[] = ['isochrones', 'coverageGaps']
+
+/** Blendet nur den Inhalt eines Bereichs aus. */
+export function clearSection(state: KartenmenueState, section: SectionId): KartenmenueState {
   switch (section) {
     case 'ebenen':
-      return { ...state, layers: defaultLayers() }
+      return { ...state, layers: only() }
     case 'analyse':
       return { ...state, analysis: null }
     case 'fahrzeit': {
-      const defaults = defaultLayers()
-      return { ...state, layers: { ...state.layers, isochrones: defaults.isochrones, coverageGaps: defaults.coverageGaps } }
+      const layers: Record<LayerKey, boolean> = { ...state.layers }
+      for (const key of FAHRZEIT_LAYERS) layers[key] = false
+      return { ...state, layers }
     }
     default:
       return state
   }
 }
 
-const FAHRZEIT_LAYERS: readonly LayerKey[] = ['isochrones', 'coverageGaps']
-
 export type ActiveCounts = Readonly<{
-  /** Ebenen, die vom Standard abweichen */
+  /** Ebenen, die gerade sichtbar sind */
   ebenen: number
   /** true, wenn eine Kennzahl, Kultur oder Serie gewählt ist */
   analyse: boolean
-  /** true, wenn Fahrzeitzonen oder Versorgungslücken vom Standard abweichen */
+  /** true, wenn Fahrzeitzonen oder Versorgungslücken sichtbar sind */
   fahrzeit: boolean
 }>
 
-/** Grundlage der Badges an der Leiste */
-export function countActive(state: KartenmenueState): ActiveCounts {
-  const defaults = defaultLayers()
+/**
+ * Grundlage der Badges an der Leiste: was gerade auf der Karte zu sehen ist. Nach „Alle aus“ also kein Badge.
+ * Ebenen, die es in der Ansicht nicht gibt (hidden), zählen nicht mit.
+ */
+export function countActive(state: KartenmenueState, hidden: readonly LayerKey[] = []): ActiveCounts {
+  const layers = effectiveLayers(state.layers, hidden)
   return {
-    ebenen: LAYER_KEYS.filter((key) => state.layers[key] !== defaults[key]).length,
+    ebenen: LAYER_KEYS.filter((key) => layers[key]).length,
     analyse: state.analysis !== null,
-    fahrzeit: FAHRZEIT_LAYERS.some((key) => state.layers[key] !== defaults[key])
+    fahrzeit: FAHRZEIT_LAYERS.some((key) => layers[key])
   }
 }
 

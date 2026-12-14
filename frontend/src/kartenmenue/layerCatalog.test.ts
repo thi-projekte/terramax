@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CATEGORY_STYLE } from '../locationLayer'
 import { COVERAGE_COLORS } from '../coverageStyle'
+import { TERRITORY_LEGEND_COLORS } from '../territoryLayers'
 import { GROUP_IDS, GROUP_LABELS, LAYER_CATALOG, LAYER_KEYS, layerDef, layersOfGroup } from './layerCatalog'
 
 describe('LAYER_CATALOG', () => {
@@ -13,8 +14,12 @@ describe('LAYER_CATALOG', () => {
     expect(def.layerIds.length).toBeGreaterThan(0)
     for (const entry of def.legend) {
       expect(entry.color).toMatch(/^#[0-9a-f]{6}$/i)
-      expect(['circle', 'square', 'line']).toContain(entry.shape)
+      expect(['circle', 'square', 'line', 'multi', 'text']).toContain(entry.shape)
       expect(entry.label.length).toBeGreaterThan(0)
+      if (entry.shape === 'multi') {
+        expect(entry.colors?.length).toBeGreaterThan(1)
+        for (const color of entry.colors ?? []) expect(color).toMatch(/^#[0-9a-f]{6}$/i)
+      }
     }
   })
 
@@ -48,6 +53,14 @@ describe('LAYER_CATALOG', () => {
     expect(gaps.defaultVisible).toBe(true)
     expect(gaps.legend[0].color).toBe(COVERAGE_COLORS.gap)
     expect(gaps.description).toContain('Mittelpunkt')
+  })
+
+  it('Vertriebsgebiete: Farbe je Verkäufer, beschriftet mit dem Verkäufer', () => {
+    const territories = layerDef('territories')
+    expect(territories.legend.map((entry) => entry.shape)).toEqual(['multi', 'line', 'text'])
+    expect(territories.legend[0].colors).toEqual(TERRITORY_LEGEND_COLORS)
+    expect(territories.legend.map((entry) => entry.label)).toContain('Beschriftung: zuständiger Verkäufer')
+    expect(territories.description).toContain('kein Kunde')
   })
 
   it('kennzeichnet Beispieldaten', () => {
