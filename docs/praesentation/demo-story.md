@@ -103,7 +103,7 @@ Format je Schritt:
 - **Sprechtext:**
   > „Das ist Stefans Startbild: ganz Österreich auf einem H3-Raster, darauf seine Kunden und seine Vertriebsgebiete. Die weißen Zellen sind wörtlich weiße Flecken: mindestens 60 Punkte Marktpotenzial, aber kein einziger Kunde und kaum Händlerabdeckung.“
 - **Nutzen:** Der Markt außerhalb des CRM wird sichtbar. Das ist Stefans größter Pain Point [I].
-- **Achtung:** Vier der sechs KPI-Kacheln zeigen „Noch nicht verfügbar“, rechts neben der Karte steht „Strategische Empfehlungen … folgen“. Vor der Demo ausblenden (Ticket N3) oder sofort auf die Karte zoomen.
+- **Achtung:** Vier der sechs KPI-Kacheln zeigen „Noch nicht verfügbar“, rechts neben der Karte steht „Strategische Empfehlungen … folgen“. Vor der Demo ausblenden (#204) oder sofort auf die Karte zoomen.
 
 **1.2 Fahrzeitabdeckung (0:40)**
 - **Klickpfad:** Seitenleiste der Karte, **Fahrzeitabdeckung (60 Min.)** aufklappen, **Fahrzeitzonen auf Karte anzeigen** anhaken. Zum nordwestlichen Waldviertel (Gmünd, Waidhofen an der Thaya) zoomen.
@@ -206,7 +206,7 @@ Format je Schritt:
 - **Klickpfad:** **Standortsimulation** öffnen. Auf der Karte die Ebene **Leads (offen, qualifiziert)** einschalten und zum Waldviertel zoomen.
 - **Sprechtext:**
   > „Da ist er: der Pin von Johann Hahn, mitten in der Zone außerhalb der Stunde.“
-- **Achtung:** Die Lead-Ebene (#169) ist auf `main`, aber **noch nicht auf dem Server** (Frontend 0.3.0). Ticket N2.
+- **Achtung:** Die Lead-Ebene (#169) ist auf `main`, aber **noch nicht auf dem Server** (Frontend 0.3.0). #203.
 
 **4.3 Standort simulieren (1:10)**
 - **Klickpfad:** **Fahrzeitabdeckung (60 Min.)** aufklappen und die Werte „H3-Zellen außerhalb“ und „Agrarfläche in diesen Zellen“ ansagen. Dann **Neuen Standort auf Karte setzen** wählen und in die Karte zwischen Zwettl und Waidhofen an der Thaya klicken. Die Zahlen in derselben Box aktualisieren sich. Ein Vorher/Nachher nebeneinander gibt es noch nicht, deshalb die Vorher-Werte vom Spickzettel ansagen.
@@ -281,7 +281,7 @@ Alle Namen sind fiktiv und als `mock` markiert. In der Präsentation einmal sage
 
 ## 6. Vor der Präsentation zurücksetzen
 
-Ziel: Jeder Probedurchlauf und die echte Demo starten im **gleichen Zustand**. Vorschlag für ein Skript `scripts/demo-reset` (Ticket N1), die Reihenfolge ist wichtig:
+Ziel: Jeder Probedurchlauf und die echte Demo starten im **gleichen Zustand**. Vorschlag für ein Skript `scripts/demo-reset` (#202), die Reihenfolge ist wichtig:
 
 1. **terramax-db, Daten von `D-100` leeren:**
    - Tabellen: `tour_customer`, `tour_employee`, `tour`, `visitor_protocol`, `visit_recommendation`, `weekly_alert`, `lead_note`, `customer_contact`, `crm_activity`, `crm_status`, `customer`
@@ -325,8 +325,8 @@ Ziel: Jeder Probedurchlauf und die echte Demo starten im **gleichen Zustand**. V
 
 | # | Ticket | Warum Blocker |
 |---|---|---|
-| N1 | **Neu: Demo-Datensatz und Reset-Skript** (Abschnitte 5 und 6) | Ohne konsistente, zurücksetzbare Daten widerspricht sich die Story, und jede Probe verändert den nächsten Lauf |
-| N2 | **Neu: Release vor der Demo:** Frontend taggen (enthält #169 Leads als Pins und #197), `docker-compose.yml` anpassen, in Portainer deployen. Danach **Code-Freeze** bis zur Präsentation | Schritt 4.2 braucht die Lead-Ebene, und laut `docker-compose.yml` läuft auf dem Server Frontend 0.3.0, also ohne sie. Keine Quarkus-4- und keine Postgres-Updates vor der Demo |
+| #202 | **Demo-Datensatz und Reset-Skript** (Abschnitte 5 und 6) | Ohne konsistente, zurücksetzbare Daten widerspricht sich die Story, und jede Probe verändert den nächsten Lauf |
+| #203 | **Release vor der Demo:** Frontend taggen (enthält #169 Leads als Pins und #197), `docker-compose.yml` anpassen, in Portainer deployen. Danach **Code-Freeze** bis zur Präsentation | Schritt 4.2 braucht die Lead-Ebene, und laut `docker-compose.yml` läuft auf dem Server Frontend 0.3.0, also ohne sie. Keine Quarkus-4- und keine Postgres-Updates vor der Demo |
 | #190 | Benachrichtigung an den Dealer bei Lead-Anlage kommt nur manchmal an | Das ist der Wendepunkt der Story (Akt 3 zu Akt 4) |
 | E1 | **Entscheidung:** Judge auf dem Server einschalten (`TERRAMAX_JUDGE_MODE=llm`) | Ohne Judge fehlen in 2.1 und 2.2 die Noten. Die Kosten liegen bei Cent-Beträgen |
 
@@ -334,7 +334,7 @@ Ziel: Jeder Probedurchlauf und die echte Demo starten im **gleichen Zustand**. V
 
 | # | Ticket | Warum |
 |---|---|---|
-| N3 | **Neu: Platzhalter in den gezeigten Ansichten ausblenden oder füllen.** Betroffen: Lagebild mit 4 KPIs „Noch nicht verfügbar“ und „Strategische Empfehlungen folgen“, Cockpit mit „Nächste beste Aktionen folgen“ | Der erste Eindruck bei 1.1 und 2.1 |
+| #204 | **Platzhalter in den gezeigten Ansichten ausblenden oder füllen.** Betroffen: Lagebild mit 4 KPIs „Noch nicht verfügbar“ und „Strategische Empfehlungen folgen“, Cockpit mit „Nächste beste Aktionen folgen“ | Der erste Eindruck bei 1.1 und 2.1 |
 | #192 | Der Dealer kann einen Lead aus der Mitteilung öffnen | Macht 4.1 zu einem echten Klick statt eines Umwegs |
 | #184 | Karte größer, Vollbildmodus | Lesbarkeit auf dem Beamer, die Karte ist der Star der Demo |
 | #181 | Dealer sieht abgeschlossene Touren | Optionaler Moment „Transparenz über Team-Aktivität“ in Akt 4 |
@@ -355,7 +355,7 @@ Ziel: Jeder Probedurchlauf und die echte Demo starten im **gleichen Zustand**. V
 
 ## 9. Probedurchlauf
 
-Ein Akzeptanzkriterium von #196 ist mindestens ein vollständiger Durchlauf **auf der Zielumgebung** (`terramax.winfprojekt.de`), nach N1, N2 und #190.
+Ein Akzeptanzkriterium von #196 ist mindestens ein vollständiger Durchlauf **auf der Zielumgebung** (`terramax.winfprojekt.de`), nach #202, #203 und #190.
 
 **Checkliste vor jedem Durchlauf:**
 - [ ] Reset-Skript gelaufen (Abschnitt 6), Glocke kontrolliert
@@ -395,7 +395,7 @@ Bei der letzten fehlerfreien Probe den Bildschirm aufnehmen. Das ist das Video f
 | Kriterium | Wo | Stand |
 |---|---|---|
 | Demo-Story als Drehbuch dokumentiert (Schritte, Klickpfad, Sprechtext, Dauer) | Abschnitte 1 und 3 | Entwurf steht |
-| Demo-Daten vorbereitet und vor der Präsentation zurücksetzbar | Abschnitte 5 und 6 | Konzept steht, Umsetzung offen (N1) |
+| Demo-Daten vorbereitet und vor der Präsentation zurücksetzbar | Abschnitte 5 und 6 | Konzept steht, Umsetzung offen (#202) |
 | Beide Rollen und die gesamte Journey, mit Business Value je Schritt | Abschnitte 1 bis 3 | Entwurf steht |
 | Liste der kritischen Tickets erstellt und priorisiert | Abschnitt 8 | Entwurf steht |
 | Mindestens ein vollständiger Probedurchlauf auf der Zielumgebung | Abschnitt 9 | offen |
