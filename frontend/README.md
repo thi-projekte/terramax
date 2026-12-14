@@ -26,6 +26,7 @@ Funktionen, die noch fehlen, stehen in [`docs/vision/BACKLOG-UI.md`](../docs/vis
 - **Navigation:** Die Ansicht steht im URL-Hash, z. B. `#/leads` oder `#/tour`. Die Liste der Ansichten steht in `src/shell/navigation.ts`.
 - **Ansichten:** `src/views/`, eine Datei je Ansicht. Sie nutzen die bestehenden Komponenten `AustriaMap`, `tour/Besuchstour` und `lead/Schnellerfassung`.
 - **Bausteine und Design-Tokens:** `src/ui/` (Card, Section, KpiCard, Drawer, Modal, ComingSoon) und `src/index.css`. Die Klassennamen entsprechen dem Prototyp.
+- **Kartenmenü:** `src/kartenmenue/` (#185). Auf dem Desktop eine Icon-Leiste links an der Karte (Ebenen, Analyse, Empfehlungen, Fahrzeit), bis 640 px eine Tab-Leiste unter der Karte mit Bottom Sheet. Jede Ebene ist in `layerCatalog.ts` mit Beschreibung, Legende und Quelle hinterlegt. Der Zustand (`menuState.ts`, reine Funktionen) wird automatisch im `localStorage` unter `terramax.kartenmenue.v1` gemerkt und gilt für alle Kartenansichten; gespeichert werden nur Layer-Keys und Filterwerte.
 - **terramax-service:** `src/api/terramaxApi.ts` (`terramaxFetch` mit Keycloak-Token, Basis-URL `VITE_LOCATION_SERVICE_URL`) und der Hook `useApi`.
 
 ## Verwendete Technologien
@@ -87,6 +88,17 @@ npm run dev
 ```
 
 Anschließend die im Terminal angezeigte lokale Adresse öffnen, normalerweise `http://localhost:5173/`.
+
+**5. Tests**
+
+```bash
+npm test                # Vitest (jsdom), Unit- und Komponententests
+npm run test:coverage   # mit Coverage-Bericht in coverage/ (text und lcov)
+```
+
+Für `src/kartenmenue/` gilt eine Mindest-Coverage von 80 % (Lines, Branches, Functions, Statements), sonst schlägt der Lauf fehl.
+Mapbox GL wird in den Tests nicht geladen (`src/test/setup.ts`), Karten sind Fake-Objekte (`src/test/fakeMap.ts`).
+SonarQube Cloud nutzt die Automatic Analysis und liest den Coverage-Bericht nicht ein; die Schwelle sichert der CI-Schritt ab.
 
 ## Datengrundlage und Berechnung
 

@@ -1,0 +1,319 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeMap } from '../test/fakeMap'
+import Kartenmenue, { type AnalysisBinding } from './Kartenmenue'
+import { defaultState, setAnalysis } from './menuState'
+import { STORAGE_KEY } from './menuStorage'
+
+function stored() {
+  return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+}
+
+function setup(options: { withFahrzeit?: boolean; map?: ReturnType<typeof fakeMap> } = {}) {
+  const map = options.map ?? fakeMap(['territories-fill', 'white-spots-fill'], { 'white-spots-fill': 'none' })
+  const onResetAnalysis = vi.fn()
+  const bindings: AnalysisBinding[] = []
+  const ui = (
+    <Kartenmenue
+      map={map.map}
+      hints={{ leads: '3 ohne Adresse' }}
+      onResetAnalysis={onResetAnalysis}
+      analyse={(binding) => {
+        bindings.push(binding)
+        return (
+          <button type="button" onClick={() => binding.onAnalysisChange({ metric: 'cropType', crop: 'Wein', series: null })}>
+            Kultur Wein wählen
+          </button>
+        )
+      }}
+      empfehlungen={<p>Top 10</p>}
+      fahrzeit={
+        options.withFahrzeit
+          ? (binding) => (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={binding.zonesVisible}
+                  onChange={(e) => binding.setZonesVisible(e.target.checked)}
+                />
+                Zonen
+              </label>
+            )
+          : undefined
+      }
+    />
+  )
+  const view = render(ui)
+  return { ...view, ui, map, onResetAnalysis, bindings, user: userEvent.setup() }
+}
+
+function checked(element: HTMLElement): boolean {
+  return (element as HTMLInputElement).checked
+}
+
+function accessibleName(element: HTMLElement): string | null {
+  return element.getAttribute('aria-label')
+}
+
+const tab = (name: RegExp) =>
+  within(screen.getByRole('navigation', { name: 'Kartenmenü' })).getByRole('button', { name })
+const panel = (name: string) => screen.getByRole('region', { name })
+const resetAllButton = () => screen.getAllByRole('button', { name: 'Alle Filter zurücksetzen' })[0]
+
+beforeEach(() => localStorage.clear())
+afterEach(() => vi.useRealTimers())
+
+describe('Leiste und Bereiche', () => {
+  it('öffnet per Icon, schließt per gleichem Icon und wechselt per anderem Icon', async () => {
+    const { user } = setup()
+    expect(screen.queryByRole('region')).toBeNull()
+
+    await user.click(tab(/^Ebenen/))
+    expect(panel('Ebenen')).toBeTruthy()
+    expect(tab(/^Ebenen/).getAttribute('aria-pressed')).toBe('true')
+
+    await user.click(tab(/^Analyse/))
+    expect(panel('Analyse')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Ebenen' })).toBeNull()
+    expect(tab(/^Ebenen/).getAttribute('aria-pressed')).toBe('false')
+
+    await user.click(tab(/^Analyse/))
+    expect(screen.queryByRole('region')).toBeNull()
+  })
+
+  it('schließt mit Esc und mit ✕', async () => {
+    const { user } = setup()
+    await user.click(tab(/^Empfehlungen/))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('region')).toBeNull()
+
+    await user.click(tab(/^Empfehlungen/))
+    await user.click(screen.getByRole('button', { name: 'Empfehlungen schließen' }))
+    expect(screen.queryByRole('region')).toBeNull()
+  })
+
+  it('zeigt Fahrzeit nur, wenn es Inhalt dafür gibt', () => {
+    setup()
+    expect(within(screen.getByRole('navigation')).queryByRole('button', { name: /^Fahrzeit/ })).toBeNull()
+  })
+
+  it('Fahrzeit schaltet die Fahrzeitzonen und zeigt einen Punkt', async () => {
+    const { user } = setup({ withFahrzeit: true })
+    await user.click(tab(/^Fahrzeit/))
+    await user.click(within(panel('Fahrzeit')).getByRole('checkbox', { name: 'Zonen' }))
+    expect(stored().layers.isochrones).toBe(true)
+    expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit, Fahrzeitzonen sichtbar')
+
+    await user.click(within(panel('Fahrzeit')).getByRole('button', { name: 'Zurücksetzen' }))
+    expect(stored().layers.isochrones).toBe(false)
+  })
+
+  it('schließt auf dem Handy beim Tipp auf die Karte', async () => {
+    const map = fakeMap([])
+    const matchMedia = vi.fn(() => ({ matches: true }))
+    vi.stubGlobal('matchMedia', matchMedia)
+    const { user } = setup({ map })
+    await user.click(tab(/^Ebenen/))
+    act(() => map.fire('click'))
+    expect(screen.queryByRole('region')).toBeNull()
+    expect(matchMedia).toHaveBeenCalledWith('(max-width: 640px)')
+    vi.unstubAllGlobals()
+  })
+
+  it('merkt sich den offenen Bereich', async () => {
+    const { user, unmount } = setup()
+    await user.click(tab(/^Analyse/))
+    unmount()
+    setup()
+    expect(panel('Analyse')).toBeTruthy()
+  })
+})
+
+describe('Ebenen', () => {
+  it('Toggle ändert die Karte, wird gespeichert und nach Neu-Rendern wiederhergestellt', async () => {
+    const { user, map, unmount } = setup()
+    await user.click(tab(/^Ebenen/))
+    await user.click(screen.getByRole('checkbox', { name: /Vertriebsgebiete/ }))
+
+    expect(map.visibility('territories-fill')).toBe('none')
+    expect(stored().layers.territories).toBe(false)
+
+    unmount()
+    setup()
+    expect(checked(screen.getByRole('checkbox', { name: /Vertriebsgebiete/ }))).toBe(false)
+  })
+
+  it('zeigt Zusatzinfos wie Leads ohne Adresse', async () => {
+    const { user } = setup()
+    await user.click(tab(/^Ebenen/))
+    expect(checked(screen.getByRole('checkbox', { name: /Leads \(3 ohne Adresse\)/ }))).toBe(true)
+  })
+
+  it('Preset setzt die erwarteten Ebenen', async () => {
+    const { user, map } = setup()
+    await user.click(tab(/^Ebenen/))
+    const preset = screen.getByRole('button', { name: 'Wo sind Marktlücken?' })
+    await user.click(preset)
+
+    expect(preset.getAttribute('aria-pressed')).toBe('true')
+    expect(checked(screen.getByRole('checkbox', { name: /Potenzielle Marktlücken/ }))).toBe(true)
+    expect(checked(screen.getByRole('checkbox', { name: /Vertriebsgebiete/ }))).toBe(false)
+    expect(checked(screen.getByRole('checkbox', { name: /Wettbewerber/ }))).toBe(false)
+    expect(map.visibility('white-spots-fill')).toBe('visible')
+  })
+
+  it('ⓘ zeigt Beschreibung, Legende und Quelle', async () => {
+    const { user } = setup()
+    await user.click(tab(/^Ebenen/))
+    const info = screen.getByRole('button', { name: 'Erklärung zu Potenzielle Marktlücken' })
+    expect(info.getAttribute('aria-expanded')).toBe('false')
+
+    await user.click(info)
+    expect(info.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText(/Potenzial-Score ab 60/)).toBeTruthy()
+    const legend = screen.getByRole('list', { name: 'Legende Potenzielle Marktlücken' })
+    expect(within(legend).getByText('Marktlücke (Score ab 60)')).toBeTruthy()
+    expect(screen.getByText(/Quelle: INVEKOS/)).toBeTruthy()
+
+    await user.click(info)
+    expect(screen.queryByText(/Potenzial-Score ab 60/)).toBeNull()
+  })
+
+  it('Gruppen lassen sich zuklappen und zeigen die Anzahl', async () => {
+    const { user } = setup()
+    await user.click(tab(/^Ebenen/))
+    const gruppe = screen.getByRole('button', { name: /Kunden & Leads/ })
+    expect(gruppe.getAttribute('aria-expanded')).toBe('true')
+    expect(gruppe.textContent).toContain('(2/3)')
+
+    await user.click(gruppe)
+    expect(gruppe.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('checkbox', { name: /Kunden$/ })).toBeNull()
+    expect(stored().expandedGroups).not.toContain('kundenLeads')
+  })
+
+  it('Bereich zurücksetzen wirkt nur auf die Ebenen', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(setAnalysis(defaultState(), { metric: 'x', crop: null, series: null })))
+    const { user, onResetAnalysis } = setup()
+    await user.click(tab(/^Ebenen/))
+    await user.click(screen.getByRole('checkbox', { name: /Vertriebsgebiete/ }))
+    await user.click(within(panel('Ebenen')).getByRole('button', { name: 'Zurücksetzen' }))
+
+    expect(stored().layers.territories).toBe(true)
+    expect(stored().analysis).not.toBeNull()
+    expect(onResetAnalysis).not.toHaveBeenCalled()
+  })
+})
+
+describe('Badges', () => {
+  it('zählen geänderte Ebenen und zeigen eine gewählte Kennzahl', async () => {
+    const { user } = setup()
+    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen')
+    expect(accessibleName(tab(/^Analyse/))).toBe('Analyse')
+
+    await user.click(tab(/^Ebenen/))
+    await user.click(screen.getByRole('checkbox', { name: /Vertriebsgebiete/ }))
+    await user.click(screen.getByRole('checkbox', { name: /Verlorene Leads/ }))
+    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen, 2 geändert')
+    expect(within(tab(/^Ebenen/)).getByText('2')).toBeTruthy()
+
+    await user.click(tab(/^Analyse/))
+    await user.click(screen.getByRole('button', { name: 'Kultur Wein wählen' }))
+    expect(accessibleName(tab(/^Analyse/))).toBe('Analyse, Kennzahl gewählt')
+    expect(stored().analysis).toEqual({ metric: 'cropType', crop: 'Wein', series: null })
+  })
+})
+
+describe('Analyse', () => {
+  it('Bereich zurücksetzen leert die Auswahl und hängt die Analyse neu ein', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(setAnalysis(defaultState(), { metric: 'cropType', crop: 'Wein', series: null })))
+    const { user, onResetAnalysis, bindings } = setup()
+    expect(bindings.at(-1)?.initialAnalysis).toEqual({ metric: 'cropType', crop: 'Wein', series: null })
+
+    await user.click(tab(/^Analyse/))
+    await user.click(within(panel('Analyse')).getByRole('button', { name: 'Zurücksetzen' }))
+    expect(onResetAnalysis).toHaveBeenCalledTimes(1)
+    expect(stored().analysis).toBeNull()
+    expect(bindings.at(-1)?.resetKey).toBe(1)
+    expect(bindings.at(-1)?.initialAnalysis).toBeNull()
+  })
+
+  it('Empfehlungen haben keinen Link Zurücksetzen', async () => {
+    const { user } = setup()
+    await user.click(tab(/^Empfehlungen/))
+    expect(within(panel('Empfehlungen')).queryByRole('button', { name: 'Zurücksetzen' })).toBeNull()
+  })
+})
+
+describe('Alle zurücksetzen', () => {
+  it('setzt alles zurück und stellt es mit Rückgängig wieder her', async () => {
+    const { user, map, onResetAnalysis, bindings } = setup()
+    await user.click(tab(/^Ebenen/))
+    await user.click(screen.getByRole('button', { name: 'Wo sind Marktlücken?' }))
+    await user.click(tab(/^Analyse/))
+    await user.click(screen.getByRole('button', { name: 'Kultur Wein wählen' }))
+    const before = stored()
+
+    await user.click(resetAllButton())
+    expect(map.visibility('white-spots-fill')).toBe('none')
+    expect(stored().layers).toEqual(defaultState().layers)
+    expect(stored().analysis).toBeNull()
+    expect(onResetAnalysis).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('status').textContent).toContain('Filter zurückgesetzt')
+
+    await user.click(screen.getByRole('button', { name: 'Rückgängig' }))
+    expect(stored()).toEqual(before)
+    expect(map.visibility('white-spots-fill')).toBe('visible')
+    expect(map.visibility('territories-fill')).toBe('none')
+    expect(bindings.at(-1)?.initialAnalysis).toEqual(before.analysis)
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('der Hinweis verschwindet nach einigen Sekunden', () => {
+    vi.useFakeTimers()
+    setup()
+    fireEvent.click(resetAllButton())
+    expect(screen.getByRole('status')).toBeTruthy()
+    act(() => vi.advanceTimersByTime(6000))
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('Bottom Sheet', () => {
+  it('Griff vergrößert per Tipp und schließt per Wischen nach unten', async () => {
+    const { user } = setup()
+    await user.click(tab(/^Ebenen/))
+    const grip = within(panel('Ebenen')).getByRole('button', { name: 'Bereich vergrößern' })
+    await user.click(grip)
+    expect(panel('Ebenen').getAttribute('data-size')).toBe('full')
+
+    const shrink = within(panel('Ebenen')).getByRole('button', { name: 'Bereich verkleinern' })
+    fireEvent.pointerDown(shrink, { clientY: 100, pointerId: 1 })
+    fireEvent.pointerMove(shrink, { clientY: 200, pointerId: 1 })
+    fireEvent.pointerUp(shrink, { clientY: 200, pointerId: 1 })
+    fireEvent.click(shrink)
+    expect(panel('Ebenen').getAttribute('data-size')).toBe('half')
+
+    const grip2 = within(panel('Ebenen')).getByRole('button', { name: 'Bereich vergrößern' })
+    fireEvent.pointerDown(grip2, { clientY: 100, pointerId: 1 })
+    fireEvent.pointerUp(grip2, { clientY: 200, pointerId: 1 })
+    expect(screen.queryByRole('region')).toBeNull()
+  })
+
+  it('Wischen nach oben vergrößert, kurzes Ziehen ändert nichts', async () => {
+    const { user } = setup()
+    await user.click(tab(/^Ebenen/))
+    const grip = within(panel('Ebenen')).getByRole('button', { name: 'Bereich vergrößern' })
+    fireEvent.pointerMove(grip, { clientY: 50, pointerId: 1 })
+    fireEvent.pointerDown(grip, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(grip, { clientY: 280, pointerId: 1 })
+    fireEvent.pointerUp(grip, { clientY: 280, pointerId: 1 })
+    expect(panel('Ebenen').getAttribute('data-size')).toBe('half')
+
+    fireEvent.pointerDown(grip, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerUp(grip, { clientY: 100, pointerId: 1 })
+    fireEvent.pointerUp(grip, { clientY: 100, pointerId: 1 })
+    expect(panel('Ebenen').getAttribute('data-size')).toBe('full')
+  })
+})

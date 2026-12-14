@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { CATEGORY_STYLE } from '../locationLayer'
+import { GROUP_IDS, GROUP_LABELS, LAYER_CATALOG, LAYER_KEYS, layerDef, layersOfGroup } from './layerCatalog'
+
+describe('LAYER_CATALOG', () => {
+  it.each(LAYER_CATALOG.map((def) => [def.key, def]))('%s ist vollständig beschrieben', (_key, def) => {
+    expect(GROUP_IDS).toContain(def.group)
+    expect(def.label.length).toBeGreaterThan(0)
+    expect(def.description.length).toBeGreaterThan(20)
+    expect(def.source.length).toBeGreaterThan(0)
+    expect(def.legend.length).toBeGreaterThan(0)
+    expect(def.layerIds.length).toBeGreaterThan(0)
+    for (const entry of def.legend) {
+      expect(entry.color).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(['circle', 'square', 'line']).toContain(entry.shape)
+      expect(entry.label.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('hat eindeutige Keys, und jeder Key steht im Katalog', () => {
+    const keys = LAYER_CATALOG.map((def) => def.key)
+    expect(new Set(keys).size).toBe(keys.length)
+    expect([...keys].sort()).toEqual([...LAYER_KEYS].sort())
+  })
+
+  it('belegt jede Gruppe und benennt sie', () => {
+    for (const group of GROUP_IDS) {
+      expect(layersOfGroup(group).length).toBeGreaterThan(0)
+      expect(GROUP_LABELS[group].length).toBeGreaterThan(0)
+    }
+  })
+
+  it('übernimmt Farben und Namen der Händlerstandorte', () => {
+    const competitor = layerDef('competitor')
+    expect(competitor.label).toBe(CATEGORY_STYLE.competitor.label)
+    expect(competitor.legend[0].color).toBe(CATEGORY_STYLE.competitor.color)
+    expect(competitor.locationCategory).toBe('competitor')
+    expect(layerDef('johnDeere').layerIds).toContain('ticket19-sites-points')
+  })
+
+  it('kennzeichnet Beispieldaten', () => {
+    expect(layerDef('customers').sampleData).toBe(true)
+    expect(layerDef('johnDeere').sampleData).toBe(true)
+    expect(layerDef('leads').sampleData).toBeFalsy()
+  })
+
+  it('erklärt die Marktlücken fachlich', () => {
+    expect(layerDef('whiteSpots').description).toContain('Potenzial-Score ab 60')
+  })
+
+  it('wirft bei unbekanntem Key', () => {
+    expect(() => layerDef('gibtsnicht' as never)).toThrow('Unbekannte Kartenebene')
+  })
+})
