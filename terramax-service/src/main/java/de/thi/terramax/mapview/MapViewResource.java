@@ -12,7 +12,9 @@ import de.thi.terramax.security.CurrentUser;
 import de.thi.terramax.security.Roles;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
+import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -36,6 +38,7 @@ import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.hibernate.exception.ConstraintViolationException;
 import org.jboss.logging.Logger;
 
 /**
@@ -53,6 +56,9 @@ import org.jboss.logging.Logger;
 public class MapViewResource {
 
     private static final Logger LOG = Logger.getLogger(MapViewResource.class);
+
+    /** Unique-Constraint (owner_sub, name) aus V10__map_view.sql. */
+    static final String UNIQUE_NAME_CONSTRAINT = "uk_map_view_owner_name";
 
     private static final String EXAMPLE = """
             {"id": 7, "name": "Abdeckung Gebiet Nord", "description": "Vertriebsgebiete, Kunden und Fahrzeit 60 Min.",
@@ -122,7 +128,7 @@ public class MapViewResource {
         view.dealerId = dealerId;
         view.ownerSub = sub;
         view.ownerName = user.displayName();
-        view.persist();
+        saveChecked(view, view::persistAndFlush);
 
         LOG.infof("Kartenansicht %d gespeichert (%s, empfohlen: %s)", view.id, view.visibility, view.recommended);
         return Response.created(uriInfo.getAbsolutePathBuilder().path(String.valueOf(view.id)).build())
@@ -164,7 +170,8 @@ public class MapViewResource {
         view.visibility = visibility;
         view.config = config;
         view.recommended = recommended;
-        view.flush();
+        // Lambda statt Methodenreferenz: MapView::flush träfe PanacheEntityBase.flush statt der erzeugten Methode
+        saveChecked(view, () -> MapView.flush()); // NOSONAR java:S1612
         return toDto(view, sub);
     }
 
@@ -203,8 +210,38 @@ public class MapViewResource {
 
     private static void requireFreeName(String sub, String name, Long exceptId) {
         if (MapView.nameTaken(sub, name, exceptId)) {
-            throw ApiErrors.conflict("Es gibt schon eine Ansicht mit dem Namen „" + name + "“");
+            throw nameConflict(name);
         }
+    }
+
+    private static ClientErrorException nameConflict(String name) {
+        return ApiErrors.conflict("Es gibt schon eine Ansicht mit dem Namen „" + name + "“");
+    }
+
+    /**
+     * Schreibt sofort, damit ein doppelter Name aus einer gleichzeitigen Anfrage desselben Nutzers (die Vorab-Prüfung
+     * sah ihn noch nicht) als 409 statt 500 endet. Andere Datenbankfehler gehen unverändert weiter.
+     */
+    private static void saveChecked(MapView view, Runnable write) {
+        try {
+            write.run();
+        } catch (PersistenceException e) {
+            if (isNameConflict(e)) {
+                throw nameConflict(view.name);
+            }
+            throw e;
+        }
+    }
+
+    /** true, wenn in der Ursachenkette der Unique-Constraint auf (owner_sub, name) verletzt ist. */
+    static boolean isNameConflict(Throwable error) {
+        for (Throwable t = error; t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException violation
+                    && UNIQUE_NAME_CONSTRAINT.equalsIgnoreCase(violation.getConstraintName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static jakarta.ws.rs.NotFoundException notFound(long id) {

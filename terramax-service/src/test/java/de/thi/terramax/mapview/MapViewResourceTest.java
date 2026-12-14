@@ -17,6 +17,14 @@ import io.quarkus.test.security.TestSecurity;
 import io.quarkus.test.security.oidc.Claim;
 import io.quarkus.test.security.oidc.OidcSecurity;
 import jakarta.inject.Inject;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -153,6 +161,37 @@ class MapViewResourceTest {
         // den eigenen Namen behalten ist kein Konflikt
         given().contentType("application/json").body("{\"name\": \"Andere\"}").when().put("/map-views/" + other)
                 .then().statusCode(200);
+    }
+
+    /**
+     * Gleichzeitige Anfragen mit demselben Namen: Die Vorab-Prüfung sieht die anderen noch nicht, dann greift der
+     * Unique-Constraint. Erwartet: genau eine 201, sonst 409, nie 500.
+     */
+    @Test
+    void concurrentRequestsWithTheSameNameGiveOneCreatedAndOtherwiseConflict() throws Exception {
+        int requests = 8;
+        CyclicBarrier start = new CyclicBarrier(requests);
+        ExecutorService pool = Executors.newFixedThreadPool(requests);
+        try {
+            List<Future<Integer>> results = new ArrayList<>();
+            for (int i = 0; i < requests; i++) {
+                results.add(pool.submit(() -> {
+                    start.await(10, TimeUnit.SECONDS);
+                    return given().contentType("application/json").body("""
+                            {"name": "Gleichzeitig", "config": {"version": 1}}""").when().post("/map-views").then()
+                            .extract().statusCode();
+                }));
+            }
+            List<Integer> codes = new ArrayList<>();
+            for (Future<Integer> result : results) {
+                codes.add(result.get(30, TimeUnit.SECONDS));
+            }
+            assertThat(codes.toString(), Collections.frequency(codes, 201), is(1));
+            assertThat(codes.toString(), Collections.frequency(codes, 409), is(requests - 1));
+        } finally {
+            pool.shutdownNow();
+        }
+        given().when().get("/map-views").then().body("$", hasSize(1));
     }
 
     @Test
