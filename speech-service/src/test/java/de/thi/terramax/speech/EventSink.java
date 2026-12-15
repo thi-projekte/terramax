@@ -3,7 +3,7 @@ package de.thi.terramax.speech;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import io.smallrye.reactive.messaging.kafka.api.OutgoingKafkaRecordMetadata;
-import io.smallrye.reactive.messaging.memory.InMemorySink;
+import io.smallrye.reactive.messaging.memory.TestOutgoing;
 import io.smallrye.reactive.messaging.memory.TestingConnector;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -19,13 +19,13 @@ import java.util.List;
 public class EventSink {
 
     @Inject
-    @Connector("smallrye-in-memory")
+    @Connector(TestingConnector.CONNECTOR)
     TestingConnector connector;
 
     @Inject
     ObjectMapper objectMapper;
 
-    private InMemorySink<String> sink() {
+    private TestOutgoing<String> sink() {
         return connector.sink(SpeechEvents.CHANNEL);
     }
 
@@ -40,11 +40,11 @@ public class EventSink {
     }
 
     List<JsonNode> events() {
-        return sink().received().stream().map(this::json).toList();
+        return sink().sent().stream().map(this::json).toList();
     }
 
     List<Object> keys() {
-        return sink().received().stream()
+        return sink().sent().stream()
                 .map(m -> m.getMetadata(OutgoingKafkaRecordMetadata.class).orElseThrow().getKey())
                 .map(Object.class::cast)
                 .toList();
