@@ -17,7 +17,7 @@ export function faelligeFollowUps(protocols: Protocol[]): { faellig: number; ueb
   let faellig = 0
   let ueberfaellig = 0
   for (const p of protocols) {
-    if (!p.followUpDate) continue
+    if (!p.followUpDate || p.followUpDoneAt) continue
     const t = new Date(p.followUpDate).getTime()
     if (t < start) ueberfaellig++
     if (t < start + 7 * TAG_MS) faellig++
