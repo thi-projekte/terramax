@@ -19,6 +19,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import java.time.OffsetDateTime;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.ExampleObject;
@@ -100,6 +101,32 @@ public class ProtocolResource {
         moveToCustomer(protocol, request.customerId());
         request.mergeInto(protocol);
         LOG.infof("Protokoll %d geändert", protocol.id);
+        return ProtocolDto.from(protocol);
+    }
+
+    @PUT
+    @Path("/follow-up")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Transactional
+    @Operation(summary = "Follow-up erledigen oder verschieben", description = "done = true: erledigt, "
+            + "done = false: wieder offen. Ein neues followUpDate verschiebt das Follow-up und öffnet es wieder.")
+    @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = FollowUpRequest.class), examples = {
+            @ExampleObject(name = "Erledigt", value = "{\"done\": true}"),
+            @ExampleObject(name = "Verschieben", value = "{\"followUpDate\": \"2026-12-18\"}") }))
+    @APIResponse(responseCode = "200", description = "Geändert", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ProtocolDto.class)))
+    @APIResponse(responseCode = "400", description = "Weder done noch followUpDate angegeben", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorResponse.class)))
+    public ProtocolDto followUp(@Parameter(description = "ID des Protokolls", example = "7") @PathParam("id") long id,
+            FollowUpRequest request) {
+        VisitorProtocol protocol = visibleProtocol(id);
+        requireMayEdit(protocol);
+        if (request == null || (request.done() == null && request.followUpDate() == null)) {
+            throw ApiErrors.badRequest("Angabe done oder followUpDate fehlt.");
+        }
+        if (protocol.followUpDate == null && request.followUpDate() == null) {
+            throw ApiErrors.badRequest("Das Protokoll hat kein Follow-up.");
+        }
+        request.applyTo(protocol, OffsetDateTime.now());
+        LOG.infof("Follow-up von Protokoll %d geändert", protocol.id);
         return ProtocolDto.from(protocol);
     }
 

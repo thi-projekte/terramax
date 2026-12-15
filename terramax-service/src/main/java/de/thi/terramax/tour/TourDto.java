@@ -1,7 +1,9 @@
 package de.thi.terramax.tour;
 
+import de.thi.terramax.dealer.DealerEmployee;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -20,6 +22,7 @@ public record TourDto(@Schema(example = "1") Long id,
         @Schema(description = "Grund des Abbruchs, nur bei aborted (optional)", example = "Unwetter") String abortReason,
         @Schema(description = "Zeitpunkt des Abbruchs, nur bei aborted") OffsetDateTime abortedAt,
         @Schema(description = "IDs der Mitarbeiter, die die Tour fahren", example = "[1]") List<Long> employeeIds,
+        @Schema(description = "Namen der Mitarbeiter, in derselben Reihenfolge wie employeeIds", example = "[\"Sam Sales\"]") List<String> employeeNames,
         @Schema(description = "Halte in Besuchsreihenfolge") List<Stop> customers){
 
     @Schema(name = "TourStop", description = "Halt: Kunde auf einer Tour")
@@ -53,8 +56,11 @@ public record TourDto(@Schema(example = "1") Long id,
     public static TourDto from(Tour tour) {
         Map<Long, LocalDate> lastVisits = LastVisits.byCustomer(Tour.getEntityManager(), tour.dealer.id);
         List<Stop> stops = tour.stops.stream().map(s -> Stop.from(s, lastVisits)).toList();
-        List<Long> employeeIds = tour.employees.stream().map(e -> e.id).sorted().toList();
+        List<DealerEmployee> employees = tour.employees.stream().sorted(Comparator.comparing(e -> e.id)).toList();
+        List<Long> employeeIds = employees.stream().map(e -> e.id).toList();
+        List<String> employeeNames = employees.stream().map(e -> e.name).toList();
         return new TourDto(tour.id, tour.dealer.id, tour.tourDate, tour.status.getDbValue(),
-                tour.processInstanceId, tour.createdAt, tour.abortReason, tour.abortedAt, employeeIds, stops);
+                tour.processInstanceId, tour.createdAt, tour.abortReason, tour.abortedAt, employeeIds, employeeNames,
+                stops);
     }
 }

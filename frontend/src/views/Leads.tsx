@@ -14,12 +14,17 @@ type Tab = 'leads' | 'kunden'
 
 export default function Leads() {
   const [tab, setTab] = useState<Tab>('leads')
-  const { leadFokus } = useShell()
-  // „Lead öffnen“ aus der Glocke landet immer bei den Interessenten (je Klick einmal, beim Rendern angepasst)
+  const { leadFokus, fokus } = useShell()
+  // „Lead öffnen“ aus der Glocke landet immer bei den Interessenten, „Kunden öffnen“ aus Tour oder Protokoll bei den
+  // Kunden (je Klick einmal, beim Rendern angepasst)
   const [fokusTab, setFokusTab] = useState<number | null>(null)
   if (leadFokus && leadFokus.key !== fokusTab) {
     setFokusTab(leadFokus.key)
     setTab('leads')
+  }
+  if (fokus?.art === 'kunde' && fokus.key !== fokusTab) {
+    setFokusTab(fokus.key)
+    setTab('kunden')
   }
   return (
     <section className="card">
@@ -217,8 +222,17 @@ function LeadTable() {
 
 function CustomerTable() {
   const { data, error, loading } = useApi(getCustomers)
+  const { fokus } = useShell()
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Customer | null>(null)
+
+  // „Kunden öffnen“ aus Tourdetails oder Protokoll: Drawer öffnen, je Klick einmal
+  const [fokusErledigt, setFokusErledigt] = useState<number | null>(null)
+  if (fokus?.art === 'kunde' && data && fokus.key !== fokusErledigt) {
+    setFokusErledigt(fokus.key)
+    const kunde = data.find((c) => c.id === fokus.id)
+    if (kunde) setSelected(kunde)
+  }
 
   const rows = useMemo(
     () => (data ?? []).filter((c) => matches(query, c.name, c.city, c.region, c.externalId, c.segment)),

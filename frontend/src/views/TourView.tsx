@@ -1,15 +1,18 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Besuchstour from '../tour/Besuchstour'
 import { getMyDealer, getTours } from '../api/terramaxApi'
 import { useApi } from '../api/useApi'
+import { useShell } from '../shell/shellContext'
 import { basisVon, halteAusTour, type RouteAnsicht } from '../tour/route'
+import TourDetail from '../tour/TourDetail'
 import { TourRoute } from '../tour/TourRoute'
 import { Card, Loading, Section } from '../ui/components'
-import { TOUR_STATUS_LABEL, datum } from '../ui/format'
+import { TOUR_STATUS_LABEL, TOUR_STATUS_TAG, datum } from '../ui/format'
 
 // Besuchstour (Prototyp: viewTour). Links der geführte BPMN-Ablauf (was jetzt zu tun ist, mit Schrittanzeige),
 // rechts der Kontext: Route und Historie. Die Tourroute zeigt den
 // Entwurf beim Planen, während der Tour den Fortschritt und ohne laufende Tour die in der Historie gewählte Tour.
+// Ein Klick auf eine Zeile der Historie öffnet darunter die Tourdetails mit allen Halten und Protokollen (#182).
 
 export default function TourView() {
   const tours = useApi(getTours)
@@ -17,6 +20,21 @@ export default function TourView() {
   const basis = basisVon(dealer.data)
   const [aktiveRoute, setAktiveRoute] = useState<RouteAnsicht | null>(null)
   const [gewaehlt, setGewaehlt] = useState<number | null>(null)
+  const detailRef = useRef<HTMLDivElement>(null)
+  const waehle = (tourId: number) => {
+    setGewaehlt(tourId)
+    // Details liegen unter der Historie: hinscrollen, sobald sie gerendert sind
+    requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  // „Tour öffnen“ aus einem Protokoll (#183): diese Tour wählen, je Klick einmal
+  const { fokus } = useShell()
+  const [fokusErledigt, setFokusErledigt] = useState<number | null>(null)
+  if (fokus?.art === 'tour' && fokus.key !== fokusErledigt) {
+    setFokusErledigt(fokus.key)
+    setGewaehlt(fokus.id)
+  }
+
   const sorted = [...(tours.data ?? [])].sort((a, b) => b.tourDate.localeCompare(a.tourDate) || b.id - a.id)
 
   // Ohne laufende Tour: gewählte Tour aus der Historie, sonst die neueste
@@ -55,7 +73,7 @@ export default function TourView() {
 
         <Section
           title="Tourhistorie"
-          sub={aktiveRoute ? undefined : 'Zeile anklicken, um die Route der Tour zu sehen'}
+          sub="Zeile anklicken für Details und Route der Tour"
           defaultOpen
           pad={false}
         >
@@ -79,22 +97,22 @@ export default function TourView() {
                   {sorted.map((t) => (
                     <tr
                       key={t.id}
-                      className={`click ${!aktiveRoute && t.id === historienTour?.id ? 'sel' : ''}`}
+                      className={`click ${t.id === historienTour?.id ? 'sel' : ''}`}
                       tabIndex={0}
-                      aria-selected={!aktiveRoute && t.id === historienTour?.id}
-                      title="Route dieser Tour anzeigen"
-                      onClick={() => setGewaehlt(t.id)}
+                      aria-selected={t.id === historienTour?.id}
+                      title="Details und Route dieser Tour anzeigen"
+                      onClick={() => waehle(t.id)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault()
-                          setGewaehlt(t.id)
+                          waehle(t.id)
                         }
                       }}
                     >
                       <td className="strong">T-{t.id}</td>
                       <td>{datum(t.tourDate)}</td>
                       <td>
-                        <span className={`tag ${t.status === 'completed' ? 'good' : t.status === 'aborted' ? 'crit' : 'info'}`}>
+                        <span className={`tag ${TOUR_STATUS_TAG[t.status] ?? ''}`}>
                           {TOUR_STATUS_LABEL[t.status] ?? t.status}
                         </span>
                       </td>
@@ -109,6 +127,17 @@ export default function TourView() {
             </div>
           )}
         </Section>
+
+        {historienTour && (
+          <div ref={detailRef}>
+            <Card
+              title={`Tour T-${historienTour.id}`}
+              sub={`${datum(historienTour.tourDate)} · ${TOUR_STATUS_LABEL[historienTour.status] ?? historienTour.status}`}
+            >
+              <TourDetail key={`${historienTour.id}:${historienTour.status}`} tour={historienTour} />
+            </Card>
+          </div>
+        )}
       </div>
     </div>
   )
