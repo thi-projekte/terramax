@@ -1,10 +1,10 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.smallrye.reactive.messaging.kafka.api.OutgoingKafkaRecordMetadata;
-import io.smallrye.reactive.messaging.memory.InMemoryConnector;
 import io.smallrye.reactive.messaging.memory.InMemorySink;
+import io.smallrye.reactive.messaging.memory.TestingConnector;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.reactive.messaging.Message;
@@ -20,7 +20,7 @@ public class EventSink {
 
     @Inject
     @Connector("smallrye-in-memory")
-    InMemoryConnector connector;
+    TestingConnector connector;
 
     @Inject
     ObjectMapper objectMapper;
@@ -35,7 +35,7 @@ public class EventSink {
 
     /** Typen ohne Präfix, z. B. "transcription.completed". */
     List<String> types() {
-        return events().stream().map(e -> e.get("type").asText().substring(SpeechEvents.TYPE_PREFIX.length()))
+        return events().stream().map(e -> e.get("type").asString().substring(SpeechEvents.TYPE_PREFIX.length()))
                 .toList();
     }
 

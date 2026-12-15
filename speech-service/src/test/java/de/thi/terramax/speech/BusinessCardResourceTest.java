@@ -1,6 +1,6 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import de.thi.terramax.speech.ProtocolGenerationException.Reason;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -72,8 +72,8 @@ class BusinessCardResourceTest {
         assertEquals(List.of("business-card.read"), events.types());
         assertEquals(List.of("lead:abc"), events.keys());
         JsonNode event = events.events().getFirst();
-        assertEquals("lead:abc", event.get("subject").asText());
-        assertEquals("lead:abc", event.get("data").get("captureId").asText());
+        assertEquals("lead:abc", event.get("subject").asString());
+        assertEquals("lead:abc", event.get("data").get("captureId").asString());
         assertFalse(event.toString().contains("Maier"), "keine Kontaktdaten im Event");
     }
 
