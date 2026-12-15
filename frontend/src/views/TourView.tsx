@@ -48,7 +48,7 @@ export default function TourView() {
             <TourRoute ansicht={ansicht} basis={basis} />
           ) : (
             <p className="empty">
-              {tours.loading ? 'Route wird geladen …' : 'Noch keine Tour: Starte links eine Besuchstour, die Route erscheint hier.'}
+              {tours.loading ? 'Route wird geladen …' : 'Noch keine Tour: Starte eine Besuchstour, die Route erscheint dann hier.'}
             </p>
           )}
         </Card>
@@ -64,7 +64,7 @@ export default function TourView() {
           </div>
           {tours.data && (
             <div className="tbl-wrap">
-              <table className="tbl">
+              <table className="tbl cards-sm">
                 <thead>
                   <tr>
                     <th>Tour</th>
@@ -91,16 +91,24 @@ export default function TourView() {
                         }
                       }}
                     >
-                      <td className="strong">T-{t.id}</td>
-                      <td>{datum(t.tourDate)}</td>
-                      <td>
+                      <td className="strong card-title">
+                        T-{t.id} <span className="muted only-cards">· {datum(t.tourDate)}</span>
+                      </td>
+                      <td className="hide-cards">{datum(t.tourDate)}</td>
+                      <td className="card-status">
                         <span className={`tag ${t.status === 'completed' ? 'good' : t.status === 'aborted' ? 'crit' : 'info'}`}>
                           {TOUR_STATUS_LABEL[t.status] ?? t.status}
                         </span>
                       </td>
-                      <td className="num">{t.customers.length}</td>
-                      <td className="num">{t.customers.filter((s) => s.status === 'DOKUMENTIERT').length}</td>
-                      <td className="num">{t.customers.filter((s) => s.status === 'UEBERSPRUNGEN').length}</td>
+                      <td className="num" data-label="Halte">
+                        {t.customers.length}
+                      </td>
+                      <td className="num" data-label="Dokumentiert">
+                        {t.customers.filter((s) => s.status === 'DOKUMENTIERT').length}
+                      </td>
+                      <td className="num" data-label="Übersprungen">
+                        {t.customers.filter((s) => s.status === 'UEBERSPRUNGEN').length}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import './mapFullscreen.css'
+import { GESTEN_LOCALE, istTouchGeraet } from './kooperativeGesten'
 import {
   getLocationAt,
   loadLocationLayers,
@@ -542,6 +543,11 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
     return () => observer.disconnect()
   }, [mapInstance])
 
+  // Im Vollbild gibt es keine Seite zum Scrollen: dort verschiebt wieder ein Finger die Karte
+  useEffect(() => {
+    mapInstance?.setCooperativeGestures(istTouchGeraet() && !fullscreen)
+  }, [mapInstance, fullscreen])
+
   const [locations, setLocations] = useState<LocationState>({
     status: 'loading'
   })
@@ -777,6 +783,9 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
       pitch: start.kamera.pitch,
       bearing: start.kamera.bearing,
       antialias: true,
+      // Touch: ein Finger scrollt die Seite, zwei verschieben die Karte (im Vollbild wieder aus, siehe unten)
+      cooperativeGestures: istTouchGeraet(),
+      locale: GESTEN_LOCALE,
       // ODbL verlangt die Nennung; steht so immer sichtbar in der Attribution
       customAttribution: 'Datenquellen: OpenStreetMap-Mitwirkende (ODbL), Firmenwebseiten'
     })

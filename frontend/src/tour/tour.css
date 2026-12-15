@@ -852,3 +852,29 @@
   background: var(--panel);
   border: 1px solid var(--brand-ring);
 }
+/* ---------- Handy ---------- */
+@media (max-width: 560px) {
+  /* Aktionen: Nebenaktionen teilen sich eine Zeile, die Hauptaktion steht darunter über die volle Breite */
+  .tour-actions > button {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+
+  .tour-actions > button.primary {
+    flex-basis: 100%;
+  }
+
+  .tour-plan-name {
+    width: 100%;
+  }
+
+  .tour-kunde {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .tour-kunde dd {
+    margin-bottom: 6px;
+    overflow-wrap: anywhere;
+  }
+}
