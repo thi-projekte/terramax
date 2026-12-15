@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { KiHinweis } from '../ki/KiHinweis'
 import { generateProtocol } from '../speech/protocol'
 import { toProtokoll } from '../speech/tourProtocol'
 import { transcribe } from '../speech/transcribe'
 import { MAX_RECORDING_SECONDS, useVoiceRecorder } from '../speech/useVoiceRecorder'
-import type { Kunde, Protokoll, Touruebersicht } from './engineApi'
+import type { Kunde, Protokoll } from './engineApi'
+import { useGemerkt } from './gemerkt'
 import { LeadHinzufuegen, LeadTag } from './LeadHinzufuegen'
 import { PlanAlternativen, PlanBegruendung } from './PlanEmpfehlungen'
 import { formatKm, gleicheReihenfolge, laengeKm, optimieren, hatKoordinaten, type Punkt } from './route'
@@ -12,8 +13,11 @@ import { empfehlungFuer, usePlanEmpfehlungen } from './usePlanEmpfehlungen'
 
 // Je Aufgabe (User Task) im BPMN-Modell "Besuchstour" ein Bildschirm.
 // Die Komponenten zeigen nur an und melden Eingaben über onSubmit; die Engine-Aufrufe macht Besuchstour.tsx.
+// Eingaben merken sie sich je Aufgabe (aufgabe = Task-ID), damit sie beim Zurückgehen nicht verloren gehen (#180).
 
 type Busy = { readonly busy: boolean }
+/** ID der User Task, unter der die Eingaben gemerkt werden */
+type Aufgabe = { readonly aufgabe: string }
 
 function heute(): string {
   const now = new Date()
@@ -26,7 +30,7 @@ function datum(iso: string | null | undefined): string {
   return `${d}.${m}.${y}`
 }
 
-function KundeInfo({ kunde }: Readonly<{ kunde: Kunde }>) {
+export function KundeInfo({ kunde }: Readonly<{ kunde: Kunde }>) {
   return (
     <dl className="tour-kunde">
       <dt>Kunde</dt>
@@ -60,7 +64,7 @@ export function TourStarten({ onSubmit, busy }: Readonly<{ onSubmit: (tourDatum:
       }}
     >
       <h3>Neue Besuchstour</h3>
-      <p>TerraMax schlägt dir für den gewählten Tag Kunden in fester Reihenfolge vor.</p>
+      <p>TerraMax schlägt dir für den gewählten Tag Kunden und eine Reihenfolge vor.</p>
       <label>
         <span>Tag der Tour</span>
         <input type="date" required value={tourDatum} onChange={(e) => setTourDatum(e.target.value)} />
@@ -77,6 +81,7 @@ export function TourStarten({ onSubmit, busy }: Readonly<{ onSubmit: (tourDatum:
 // --- Besuchsplan prüfen (terramax:besuchsplan-pruefen) ---
 
 export function BesuchsplanPruefen({
+  aufgabe,
   besuchsplan,
   tourId,
   basis,
@@ -90,16 +95,17 @@ export function BesuchsplanPruefen({
     tourId?: number
     /** Standort des Händlers: Start und Ende der Route */
     basis: Punkt | null
-    /** Meldet jede Änderung, damit die Tourroute den Entwurf zeigt */
-    onPlanChange?: (plan: Kunde[]) => void
+    /** Meldet den Plan beim Öffnen und bei jeder Änderung, damit die Tourroute den Entwurf zeigt */
+    onPlanChange?: (aufgabe: string, plan: Kunde[]) => void
     onSubmit: (plan: Kunde[], bestaetigt: boolean) => void
-  } & Busy
+  } & Busy &
+    Aufgabe
 >) {
-  const [plan, setPlanState] = useState(besuchsplan)
-  const setPlan = (neu: Kunde[]) => {
-    setPlanState(neu)
-    onPlanChange?.(neu)
-  }
+  const [plan, setPlan] = useGemerkt(aufgabe, 'plan', besuchsplan)
+  // Auch den gemerkten Plan melden (nach Neuladen), sonst zeigt die Tourroute noch den alten Entwurf
+  useEffect(() => {
+    onPlanChange?.(aufgabe, plan)
+  }, [onPlanChange, aufgabe, plan])
   const [gezogen, setGezogen] = useState<number | null>(null)
   const empfehlungen = usePlanEmpfehlungen(tourId)
   const bewertet = empfehlungen.status === 'da' && empfehlungen.daten.judged
@@ -225,13 +231,24 @@ export function BesuchsplanPruefen({
 // --- Besuch vorbereiten (terramax:besuch-vorbereiten) ---
 
 export function BesuchVorbereiten({
+  aufgabe,
   kunde,
   onBeginnen,
+  onSpaeter,
   onUeberspringen,
   busy,
-}: Readonly<{ kunde: Kunde; onBeginnen: () => void; onUeberspringen: (grund: string) => void } & Busy>) {
-  const [ueberspringen, setUeberspringen] = useState(false)
-  const [grund, setGrund] = useState('')
+}: Readonly<
+  {
+    kunde: Kunde
+    onBeginnen: () => void
+    /** Besuch ans Ende der Tour verschieben; fehlt beim letzten offenen Besuch */
+    onSpaeter?: () => void
+    onUeberspringen: (grund: string) => void
+  } & Busy &
+    Aufgabe
+>) {
+  const [ueberspringen, setUeberspringen] = useGemerkt(aufgabe, 'ueberspringen', false)
+  const [grund, setGrund] = useGemerkt(aufgabe, 'grund', '')
 
   return (
     <div className="tour-card">
@@ -262,6 +279,11 @@ export function BesuchVorbereiten({
           <button type="button" disabled={busy} onClick={() => setUeberspringen(true)}>
             Überspringen …
           </button>
+          {onSpaeter && (
+            <button type="button" disabled={busy} onClick={onSpaeter}>
+              Später besuchen
+            </button>
+          )}
           <button type="button" className="primary" disabled={busy} onClick={onBeginnen}>
             Besuch beginnen
           </button>
@@ -416,6 +438,7 @@ const PROTOKOLL_FELDER: { name: keyof Protokoll; label: string; mehrzeilig?: boo
 ]
 
 export function ProtokollPruefen({
+  aufgabe,
   kunde,
   entwurf,
   transkript,
@@ -427,9 +450,10 @@ export function ProtokollPruefen({
     entwurf?: Partial<Protokoll>
     transkript?: string
     onSubmit: (protokoll: Protokoll) => void
-  } & Busy
+  } & Busy &
+    Aufgabe
 >) {
-  const [protokoll, setProtokoll] = useState<Protokoll>({
+  const [protokoll, setProtokoll] = useGemerkt<Protokoll>(aufgabe, 'protokoll', {
     gespraechspartner: entwurf?.gespraechspartner ?? '',
     themen: entwurf?.themen ?? '',
     ergebnis: entwurf?.ergebnis ?? '',
@@ -458,25 +482,7 @@ export function ProtokollPruefen({
           <p className="tour-transkript">{transkript}</p>
         </details>
       )}
-      {PROTOKOLL_FELDER.map((feld) => (
-        <label key={feld.name}>
-          {feld.label}
-          {feld.mehrzeilig ? (
-            <textarea
-              rows={2}
-              value={protokoll[feld.name]}
-              onChange={(e) => setProtokoll({ ...protokoll, [feld.name]: e.target.value })}
-            />
-          ) : (
-            <input
-              type={feld.typ ?? 'text'}
-              required={feld.name === 'gespraechspartner'}
-              value={protokoll[feld.name]}
-              onChange={(e) => setProtokoll({ ...protokoll, [feld.name]: e.target.value })}
-            />
-          )}
-        </label>
-      ))}
+      <ProtokollFelder protokoll={protokoll} onChange={setProtokoll} />
       <div className="tour-actions">
         <button type="submit" className="primary" disabled={busy}>
           Protokoll bestätigen
@@ -486,42 +492,28 @@ export function ProtokollPruefen({
   )
 }
 
-// --- Tour abschließen (terramax:tour-uebersicht) ---
-
-const STATUS_TEXT = { DOKUMENTIERT: 'dokumentiert', UEBERSPRUNGEN: 'übersprungen', OFFEN: 'offen' } as const
-
-export function TourAbschliessen({
-  uebersicht,
-  onSubmit,
-  busy,
-}: Readonly<{ uebersicht: Touruebersicht; onSubmit: () => void } & Busy>) {
-  return (
-    <div className="tour-card">
-      <h3>Tourübersicht {datum(uebersicht.tourDatum)}</h3>
-      <p>
-        {uebersicht.anzahlDokumentiert} dokumentiert · {uebersicht.anzahlUebersprungen} übersprungen ·{' '}
-        {uebersicht.anzahlOffen} offen
-      </p>
-      <ol className="tour-plan">
-        {uebersicht.besuche.map((besuch) => (
-          <li key={besuch.kundeId}>
-            <span className="tour-plan-name">
-              <span>
-                <strong>{besuch.name}</strong>
-                {besuch.ort && <> · {besuch.ort}</>} <LeadTag lead={besuch.lead} />
-              </span>
-              {besuch.grund && <small>Grund: {besuch.grund}</small>}
-              {besuch.protokollIds.length > 0 && <small>Protokoll gespeichert</small>}
-            </span>
-            <span className={`tour-status ${besuch.status.toLowerCase()}`}>{STATUS_TEXT[besuch.status]}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="tour-actions">
-        <button type="button" className="primary" disabled={busy} onClick={onSubmit}>
-          Tour abschließen
-        </button>
-      </div>
-    </div>
-  )
+/** Eingabefelder eines Protokolls, beim Bestätigen und beim nachträglichen Bearbeiten im Tourabschluss (#180). */
+export function ProtokollFelder({
+  protokoll,
+  onChange,
+}: Readonly<{ protokoll: Protokoll; onChange: (protokoll: Protokoll) => void }>) {
+  return PROTOKOLL_FELDER.map((feld) => (
+    <label key={feld.name}>
+      {feld.label}
+      {feld.mehrzeilig ? (
+        <textarea
+          rows={2}
+          value={protokoll[feld.name]}
+          onChange={(e) => onChange({ ...protokoll, [feld.name]: e.target.value })}
+        />
+      ) : (
+        <input
+          type={feld.typ ?? 'text'}
+          required={feld.name === 'gespraechspartner'}
+          value={protokoll[feld.name]}
+          onChange={(e) => onChange({ ...protokoll, [feld.name]: e.target.value })}
+        />
+      )}
+    </label>
+  ))
 }
