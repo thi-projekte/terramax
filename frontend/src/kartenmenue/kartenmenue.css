@@ -1,0 +1,208 @@
+/*
+ * Kartenmenü (#185): Desktop Icon-Leiste links mit aufklappbarem Bereich,
+ * bis 640 px (wie shell/shell.css) Tab-Leiste unter der Karte mit Bottom Sheet.
+ *
+ * Eigenes dunkles Design, weil die Karte immer dunkel ist (Satellit): Tannengrün mit gelbgrünem Akzent.
+ * Bewusst eigene Töne, nicht das Grün/Gelb einer Landtechnik-Marke. Die Variablen gelten nur im Menü;
+ * die globalen Tokens (--panel, --ink, --brand …) werden hier überschrieben, damit .btn, .tag, .badge und .muted
+ * im Menü automatisch dunkel sind, Kopfzeile und übrige Seiten bleiben hell.
+ * Kontrast (WCAG AA, Hintergrund bei 90 % Deckkraft über schwarzer und weißer Kartenstelle geprüft):
+ * Text 10.0:1, Sekundärtext 6.2:1, Akzent als Text 7.7:1, Badge 10.4:1, Feldrand 3.2:1.
+ */
+
+.km {
+  --km-bg-solid: #12291f;
+  --km-bg: rgba(18, 41, 31, 0.9);
+  --km-surface: #24432f;      /* Hover, aktive Flächen */
+  --km-inset: #0d2119;        /* Info-Kästen */
+  --km-field-bg: #0b1c15;
+  --km-field-border: #6f8f78;
+  --km-ink: #f3f0e6;          /* fast weiß, leicht warm */
+  --km-muted: #b3c4b3;
+  --km-line: #2f4d3d;         /* Trennlinien, leicht grünlich */
+  --km-accent: #c5e04a;       /* Gelbgrün */
+  --km-on-accent: #12291f;
+  --km-accent-soft: rgba(197, 224, 74, 0.14);
+  --km-glow: 0 0 0 1px var(--km-accent), 0 0 14px rgba(197, 224, 74, 0.22), 0 10px 30px rgba(0, 0, 0, 0.45);
+  --km-ok-bg: #1a3524;
+  --km-ok-border: rgba(197, 224, 74, 0.45);
+  --km-ok-ink: #dcef8a;
+  --km-error: #ffaaa0;
+  /* Symbole im Menü: heller Ring, damit grüne und sehr helle Farben auf Grün erkennbar sind */
+  --km-chip-ring: 0 0 0 1.5px var(--km-field-bg), 0 0 0 2.5px rgba(243, 240, 230, 0.9);
+
+  /* globale Tokens im Menü */
+  --panel: var(--km-bg);
+  --panel-2: var(--km-surface);
+  --bg: var(--km-inset);
+  --ink: var(--km-ink);
+  --ink-2: var(--km-ink);
+  --muted: var(--km-muted);
+  --line: var(--km-line);
+  --line-2: var(--km-field-border);
+  --brand: var(--km-accent);
+  --brand-2: var(--km-accent);
+  --brand-bg: var(--km-accent-soft);
+}
+
+.km-host { position: relative; width: 100%; }
+
+.km { position: absolute; inset: 0; z-index: 3; pointer-events: none; font-size: 12px; color: var(--ink); text-align: left; }
+.km-rail, .km-panel, .km-toast { pointer-events: auto; }
+
+/* Fläche: Tannengrün, leicht durchscheinend mit Unschärfe, gelbgrüne Kante mit leichtem Schein */
+.km-rail, .km-panel, .km-toast {
+  background: var(--km-bg-solid);
+  color: var(--km-ink);
+  box-shadow: var(--km-glow);
+  color-scheme: dark;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .km-rail, .km-panel, .km-toast {
+    background: var(--km-bg);
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    backdrop-filter: blur(10px) saturate(1.2);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .km-rail, .km-panel, .km-toast { background: var(--km-bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+.km-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Leiste ---------- */
+.km-rail {
+  position: absolute; top: 12px; left: 12px; width: 48px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0;
+  border-radius: 12px;
+}
+.km-tab {
+  position: relative; width: 40px; height: 40px; border: 0; border-radius: 9px; background: none;
+  display: grid; place-items: center; color: var(--ink-2, var(--ink)); cursor: pointer; padding: 0;
+}
+.km-tab:hover { background: var(--km-surface); color: var(--km-ink); }
+.km-tab[aria-pressed='true'] { background: var(--km-surface); color: var(--km-accent); box-shadow: inset 0 0 0 1.5px var(--km-accent); }
+.km-tab:active { background: var(--km-accent-soft); }
+.km-icon { font-size: 18px; line-height: 1; }
+.km-tab-label { display: none; }
+.km-reset-rail { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 9px 9px; }
+.km-badge { position: absolute; top: -2px; right: -4px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; background: var(--km-accent); color: var(--km-on-accent); box-shadow: 0 0 0 2px var(--km-bg-solid); }
+.km-dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--km-accent); box-shadow: 0 0 0 2px var(--km-bg-solid); }
+
+.km button:focus-visible, .km input:focus-visible, .km select:focus-visible, .km summary:focus-visible {
+  outline: 2px solid var(--km-accent); outline-offset: 2px;
+}
+.km input[type='checkbox'], .km input[type='radio'] { accent-color: var(--km-accent); }
+
+/* Bedienelemente aus anderen Komponenten (Analyse, Empfehlungen, Fahrzeit) im dunklen Bereich */
+.km select { background: var(--km-field-bg); color: var(--km-ink); border-color: var(--km-field-border); }
+.km select:hover:not(:disabled) { border-color: var(--km-accent); }
+.km select:disabled, .km button:disabled { opacity: 0.5; cursor: not-allowed; }
+.km .btn:hover:not(:disabled) { background: var(--km-surface); }
+.km .btn.on { background: var(--km-accent); border-color: var(--km-accent); color: var(--km-on-accent); }
+.km .btn.primary { color: var(--km-on-accent); box-shadow: none; }
+.km .tag { background: var(--km-line); color: var(--km-ink); }
+
+/* ---------- Bereich ---------- */
+.km-panel {
+  position: absolute; top: 12px; left: 68px; bottom: 36px; width: 300px; max-width: calc(100% - 80px);
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 12px;
+}
+.km-panel[hidden] { display: none; }
+.km-panel-h { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.km-panel-h h2 { flex: 1; margin: 0; font-size: 14px; font-weight: 700; }
+.km-panel-b { flex: 1; overflow-y: auto; padding: 12px; overscroll-behavior: contain; }
+.km-link { border: 0; background: none; padding: 2px 0; color: var(--brand); font-size: 12px; font-weight: 600; cursor: pointer; }
+.km-link:hover { text-decoration: underline; }
+.km-close { border: 0; background: none; width: 28px; height: 28px; border-radius: 7px; color: var(--muted); font-size: 14px; cursor: pointer; }
+.km-close:hover { background: var(--km-surface); color: var(--km-ink); }
+.km-grip, .km-panel-f { display: none; }
+
+/* ---------- Ebenen ---------- */
+.km-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.km-presets .btn { white-space: normal; text-align: left; }
+.km-group { border-top: 1px solid var(--line); }
+.km-group-h {
+  width: 100%; display: flex; align-items: center; gap: 6px; padding: 8px 2px;
+  border: 0; background: none; font-weight: 650; font-size: 12.5px; color: var(--ink); text-align: left; cursor: pointer;
+}
+.km-chev { width: 12px; color: var(--muted); }
+.km-layers { list-style: none; margin: 0 0 6px; padding: 0 0 0 16px; }
+.km-row { display: flex; align-items: center; gap: 6px; min-height: 30px; }
+.km-row label { flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.km-row input { margin: 0; }
+.km-info-btn { border: 0; background: none; width: 26px; height: 26px; border-radius: 50%; color: var(--muted); font-size: 14px; cursor: pointer; }
+.km-info-btn:hover { color: var(--km-ink); background: var(--km-surface); }
+.km-info-btn[aria-expanded='true'] { color: var(--km-accent); background: var(--km-surface); }
+.km-group-h:hover, .km-row label:hover { color: var(--km-accent); }
+.km-info { margin: 2px 0 8px 22px; padding: 8px 10px; border-radius: 8px; background: var(--km-inset); border: 1px solid var(--km-line); line-height: 1.45; }
+.km-info p { margin: 0 0 6px; }
+.km-legend { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
+.km-legend li { display: flex; align-items: center; gap: 8px; }
+.km-source { color: var(--muted); font-size: 11px; }
+.km-source .tag { margin-right: 4px; }
+.km-attribution { margin: 10px 0 0; color: var(--muted); font-size: 10px; }
+
+.km-swatch { display: inline-block; flex: none; width: 12px; height: 12px; box-shadow: var(--km-chip-ring); border: 0; box-sizing: border-box; }
+.km-swatch.circle { border-radius: 50%; }
+.km-swatch.square { border-radius: 2px; }
+.km-swatch.line { height: 4px; border: 0; box-shadow: 0 0 0 1px rgba(243, 240, 230, 0.75); border-radius: 2px; }
+.km-swatch.multi { border-radius: 2px; }
+/* wie die Beschriftung der Gebiete auf der Karte: weiße Schrift mit dunklem Rand */
+.km-swatch.text {
+  width: auto; height: auto; border: 0; box-shadow: none; font-size: 10px; font-weight: 700; line-height: 1;
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+}
+
+/* ---------- Hinweis „Rückgängig“ ---------- */
+.km-toast {
+  position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%);
+  padding: 8px 14px; border-radius: 10px; white-space: nowrap;
+}
+
+/* ---------- Handy: Tab-Leiste unten, Bottom Sheet ---------- */
+@media (max-width: 640px) {
+  .km { position: static; }
+  .km-rail {
+    position: relative; top: auto; left: auto; width: 100%; height: 56px;
+    flex-direction: row; justify-content: space-around; padding: 4px 6px;
+    border-radius: 0; box-shadow: 0 -1px 0 var(--km-accent);
+  }
+  .km-tab { width: auto; min-width: 56px; height: 48px; grid-template-rows: 1fr auto; gap: 1px; padding: 2px 6px; }
+  .km-tab-label { display: block; font-size: 10.5px; font-weight: 600; }
+  .km-reset-rail { display: none; }
+  .km-badge { top: 0; right: 2px; }
+
+  .km-panel {
+    top: auto; left: 0; right: 0; bottom: 56px; width: auto; max-width: none; height: 50%;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 0 0 1px var(--km-accent), 0 -8px 30px rgba(0, 0, 0, 0.45);
+    animation: km-slide 0.2s ease-out;
+  }
+  .km-panel[data-size='full'] { height: auto; top: 8px; }
+  .km-grip { display: grid; place-items: center; width: 100%; height: 22px; border: 0; background: none; touch-action: none; cursor: grab; }
+  .km-grip span { width: 40px; height: 5px; border-radius: 3px; background: var(--km-accent); }
+  .km-panel-h { padding-top: 2px; }
+  .km-clear-section { min-height: 44px; padding: 0 8px; }
+  /* Globales „Alle aus“ am Fuß des Sheets, deutlich getrennt vom Bereichs-Link oben */
+  .km-panel-f { display: block; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+  .km-clear-all { width: 100%; min-height: 44px; justify-content: center; gap: 8px; font-weight: 600; }
+  .km-close, .km-info-btn { width: 44px; height: 44px; }
+  .km-row { min-height: 44px; }
+  .km-group-h { min-height: 44px; }
+  .km-toast { bottom: 64px; }
+
+  /* Mapbox-Logo und -Attribution über das halbe Sheet heben, damit sie sichtbar bleiben */
+  .km-host:has(.km-panel[data-size='half']:not([hidden])) .mapboxgl-ctrl-bottom-left,
+  .km-host:has(.km-panel[data-size='half']:not([hidden])) .mapboxgl-ctrl-bottom-right { bottom: calc(50% + 28px); }
+}
+
+@keyframes km-slide {
+  from { transform: translateY(40%); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .km-panel { animation: none; }
+}

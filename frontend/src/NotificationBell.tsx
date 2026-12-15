@@ -3,6 +3,7 @@ import { fetchWeeklyAlerts, getLastDeliveryDate, isoDate, type Alert, type Weekl
 import { EmpfehlungKonfidenz } from './empfehlung/EmpfehlungKonfidenz'
 import { anzahl } from './empfehlung/empfehlung'
 import { crmLink, type KartenFokus } from './kartenFokus'
+import { ebeneFuerBetrieb } from './kartenmenue/fokusEbene'
 import { KonfidenzBalken } from './konfidenz/Konfidenz'
 import { balkenFuer } from './konfidenz/datenquellen'
 import { TerraMaxError } from './terramaxApi'
@@ -131,6 +132,8 @@ function NotificationBell({ deliveryDay, onZeigeAufKarte, onOeffneLead }: Props)
                   latitude: alert.latitude,
                   longitude: alert.longitude,
                   crmUrl: alert.crmUrl,
+                  // Kunden stehen nicht sicher in der Kunden-Ebene (CRM-Export, andere IDs), dann keine Ebene
+                  ebene: ebeneFuerBetrieb({ lead: alert.lead }),
               })
           }
         : undefined
