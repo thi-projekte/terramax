@@ -5,24 +5,20 @@
     "title": "TerraMax System Architecture",
     "locale": "en",
     "quality_profile": "showcase",
-    "viewBox": [
-      1330,
-      700
-    ],
     "views": [
       {
-        "id": "auth",
+        "id": "identity",
         "label": "Identity & access",
         "focus": [
           "spa",
           "keycloak",
-          "cib",
+          "engine",
           "terramax",
-          "geo",
           "speech",
-          "notif"
+          "notif",
+          "geo"
         ],
-        "note": "SPA logs in via OIDC; every backend validates the Keycloak JWT."
+        "note": "SPA logs in via keycloak-js; backends fetch realm signing keys and verify JWTs locally."
       },
       {
         "id": "core",
@@ -30,24 +26,25 @@
         "focus": [
           "spa",
           "terramax",
-          "pg",
+          "terramaxdb",
           "geo",
           "postgis",
           "mapbox"
         ],
-        "note": "Market data in TerraMax/PostgreSQL; geo data + metadata in geo/PostGIS; tiles from Mapbox."
+        "note": "Dealer, customer, tour and protocol data in terramax-db; geo data in PostGIS."
       },
       {
         "id": "events",
         "label": "Process & events",
         "focus": [
-          "cib",
-          "kafka",
-          "notif",
+          "spa",
+          "engine",
+          "enginedb",
           "speech",
-          "spa"
+          "kafka",
+          "notif"
         ],
-        "note": "CIB Seven and Speech publish to Kafka; notifications consumes and pushes to the SPA."
+        "note": "Engine and speech publish to Kafka; notification-service streams events to the SPA."
       },
       {
         "id": "ai",
@@ -58,8 +55,12 @@
           "terramax",
           "openai"
         ],
-        "note": "Voice via Speech (REST + WS) → OpenAI Whisper; TerraMax calls the OpenAI LLM API."
+        "note": "Transcription and visit protocols via OpenAI; confirmed protocols go to terramax-service."
       }
+    ],
+    "viewBox": [
+      1300,
+      550
     ]
   },
   "components": [
@@ -67,10 +68,25 @@
       "id": "keycloak",
       "type": "security",
       "label": "Keycloak",
-      "sublabel": "IdP · OIDC realm",
+      "sublabel": "realm terramax \u00b7 OIDC",
+      "tag": "external stack",
       "pos": [
-        580,
-        20
+        60,
+        70
+      ],
+      "size": [
+        170,
+        56
+      ]
+    },
+    {
+      "id": "spa",
+      "type": "frontend",
+      "label": "Frontend SPA",
+      "sublabel": "React 19 \u00b7 nginx",
+      "pos": [
+        60,
+        246
       ],
       "size": [
         170,
@@ -81,24 +97,10 @@
       "id": "mapbox",
       "type": "external",
       "label": "Mapbox",
-      "sublabel": "map tiles · geocoding",
+      "sublabel": "map tiles",
       "pos": [
-        30,
-        320
-      ],
-      "size": [
-        150,
-        56
-      ]
-    },
-    {
-      "id": "spa",
-      "type": "frontend",
-      "label": "SPA",
-      "sublabel": "React web app",
-      "pos": [
-        220,
-        320
+        60,
+        454
       ],
       "size": [
         170,
@@ -106,16 +108,102 @@
       ]
     },
     {
-      "id": "cib",
+      "id": "engine",
       "type": "backend",
-      "label": "CIB Seven",
-      "sublabel": "BPMN process engine",
+      "label": "process-engine",
+      "sublabel": "CIB seven \u00b7 Spring",
       "pos": [
-        580,
-        120
+        480,
+        70
       ],
       "size": [
-        170,
+        190,
+        56
+      ]
+    },
+    {
+      "id": "terramax",
+      "type": "backend",
+      "label": "terramax-service",
+      "sublabel": "core domain \u00b7 Quarkus",
+      "pos": [
+        480,
+        166
+      ],
+      "size": [
+        190,
+        56
+      ]
+    },
+    {
+      "id": "speech",
+      "type": "backend",
+      "label": "speech-service",
+      "sublabel": "voice \u00b7 Quarkus",
+      "pos": [
+        480,
+        262
+      ],
+      "size": [
+        190,
+        56
+      ]
+    },
+    {
+      "id": "notif",
+      "type": "backend",
+      "label": "notification-service",
+      "sublabel": "SSE \u00b7 Quarkus",
+      "pos": [
+        480,
+        358
+      ],
+      "size": [
+        190,
+        56
+      ]
+    },
+    {
+      "id": "geo",
+      "type": "backend",
+      "label": "geo-service",
+      "sublabel": "geo data \u00b7 Quarkus",
+      "pos": [
+        480,
+        454
+      ],
+      "size": [
+        190,
+        56
+      ]
+    },
+    {
+      "id": "enginedb",
+      "type": "database",
+      "label": "process-engine-db",
+      "sublabel": "PostgreSQL 17",
+      "brand": "postgresql",
+      "pos": [
+        860,
+        70
+      ],
+      "size": [
+        180,
+        56
+      ]
+    },
+    {
+      "id": "terramaxdb",
+      "type": "database",
+      "label": "terramax-db",
+      "sublabel": "PostgreSQL 17",
+      "brand": "postgresql",
+      "pos": [
+        860,
+        166
+      ],
+      "size": [
+        180,
         56
       ]
     },
@@ -123,100 +211,29 @@
       "id": "kafka",
       "type": "messagebus",
       "label": "Kafka",
-      "sublabel": "event bus",
+      "sublabel": "KRaft \u00b7 2 topics",
       "brand": "apache-kafka",
       "pos": [
-        1150,
-        320
-      ],
-      "size": [
-        150,
-        56
-      ]
-    },
-    {
-      "id": "terramax",
-      "type": "backend",
-      "label": "TerraMax",
-      "sublabel": "core service · Quarkus",
-      "pos": [
-        580,
-        220
-      ],
-      "size": [
-        170,
-        160
-      ]
-    },
-    {
-      "id": "geo",
-      "type": "backend",
-      "label": "geo",
-      "sublabel": "geo + metadata · Quarkus",
-      "pos": [
-        580,
-        620
-      ],
-      "size": [
-        170,
-        56
-      ]
-    },
-    {
-      "id": "speech",
-      "type": "backend",
-      "label": "Speech",
-      "sublabel": "voice input · Quarkus",
-      "pos": [
-        580,
-        420
-      ],
-      "size": [
-        170,
-        56
-      ]
-    },
-    {
-      "id": "notif",
-      "type": "backend",
-      "label": "notifications",
-      "sublabel": "event → user · Quarkus",
-      "pos": [
-        580,
-        520
-      ],
-      "size": [
-        170,
-        56
-      ]
-    },
-    {
-      "id": "pg",
-      "type": "database",
-      "label": "PostgreSQL",
-      "sublabel": "TerraMax data",
-      "brand": "postgresql",
-      "pos": [
         860,
-        220
+        358
       ],
       "size": [
-        170,
+        180,
         56
       ]
     },
     {
       "id": "postgis",
       "type": "database",
-      "label": "PostGIS",
-      "sublabel": "geo + metadata",
+      "label": "geo-db",
+      "sublabel": "PostGIS 16",
       "brand": "postgresql",
       "pos": [
         860,
-        620
+        454
       ],
       "size": [
-        170,
+        180,
         56
       ]
     },
@@ -224,14 +241,14 @@
       "id": "openai",
       "type": "external",
       "label": "OpenAI",
-      "sublabel": "LLM · Whisper",
+      "sublabel": "transcribe \u00b7 LLM",
       "brand": "openai",
       "pos": [
-        860,
-        324
+        1110,
+        262
       ],
       "size": [
-        170,
+        180,
         56
       ]
     }
@@ -239,60 +256,41 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "Browser",
+      "label": "Portainer stack \u00b7 Nginx Proxy Manager",
       "wraps": [
-        "spa"
+        "engine",
+        "terramax",
+        "speech",
+        "notif",
+        "geo",
+        "enginedb",
+        "terramaxdb",
+        "kafka",
+        "postgis"
       ],
-      "pad": 14
-    },
-    {
-      "kind": "region",
-      "label": "SaaS",
-      "wraps": [
-        "mapbox"
-      ],
-      "pad": 14
-    },
-    {
-      "kind": "region",
-      "label": "SaaS",
-      "wraps": [
-        "openai"
-      ],
-      "pad": 14
+      "pad": 24
     }
   ],
   "connections": [
     {
+      "id": "login",
       "from": "spa",
       "to": "keycloak",
       "label": "OIDC login",
       "variant": "security",
-      "labelSegment": 2
+      "fromSide": "top",
+      "toSide": "bottom"
     },
     {
-      "from": "keycloak",
-      "to": "cib",
-      "label": "JWT",
-      "variant": "security",
-      "labelAt": [
-        695,
-        98
-      ]
-    },
-    {
+      "id": "spa-engine",
       "from": "spa",
-      "to": "mapbox",
-      "label": "REST"
-    },
-    {
-      "from": "spa",
-      "to": "cib",
-      "label": "REST",
+      "to": "engine",
+      "label": "engine-rest",
       "variant": "emphasis",
       "labelSegment": 2
     },
     {
+      "id": "spa-terramax",
       "from": "spa",
       "to": "terramax",
       "label": "REST",
@@ -300,112 +298,141 @@
       "labelSegment": 2
     },
     {
+      "id": "spa-speech",
+      "from": "spa",
+      "to": "speech",
+      "label": "REST \u00b7 WS",
+      "variant": "emphasis",
+      "labelSegment": 2
+    },
+    {
+      "id": "spa-notif",
+      "from": "spa",
+      "to": "notif",
+      "label": "SSE stream",
+      "labelSegment": 2
+    },
+    {
+      "id": "spa-geo",
       "from": "spa",
       "to": "geo",
       "label": "REST",
-      "variant": "emphasis",
       "labelSegment": 2
     },
     {
+      "id": "spa-mapbox",
       "from": "spa",
-      "to": "speech",
-      "label": "REST · WS",
-      "variant": "emphasis",
-      "labelSegment": 2
+      "to": "mapbox",
+      "label": "tiles",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        145,
+        378
+      ]
     },
     {
-      "from": "spa",
-      "to": "notif",
-      "label": "REST",
-      "labelSegment": 2,
-      "labelDy": 14
+      "id": "engine-terramax",
+      "from": "engine",
+      "to": "terramax",
+      "label": "tour data",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        575,
+        146
+      ]
     },
     {
-      "from": "notif",
-      "to": "spa",
-      "label": "push (SSE/WS)",
-      "variant": "dashed",
-      "labelSegment": 0,
-      "labelDy": -14
-    },
-    {
-      "from": "terramax",
-      "to": "cib",
-      "label": "REST"
-    },
-    {
-      "from": "cib",
-      "to": "kafka",
-      "label": "pub",
-      "variant": "dashed",
-      "labelSegment": 0
-    },
-    {
-      "from": "speech",
-      "to": "kafka",
-      "label": "pub",
-      "variant": "dashed",
-      "labelSegment": 0
-    },
-    {
-      "from": "kafka",
-      "to": "notif",
-      "label": "sub",
-      "variant": "dashed",
-      "labelSegment": 2
-    },
-    {
+      "id": "speech-terramax",
       "from": "speech",
       "to": "terramax",
-      "label": "REST"
+      "label": "protocols",
+      "fromSide": "top",
+      "toSide": "bottom"
     },
     {
+      "id": "engine-db",
+      "from": "engine",
+      "to": "enginedb",
+      "label": "JDBC"
+    },
+    {
+      "id": "terramax-db",
       "from": "terramax",
-      "to": "pg",
-      "label": "SQL"
+      "to": "terramaxdb",
+      "label": "JDBC"
     },
     {
+      "id": "geo-db",
       "from": "geo",
       "to": "postgis",
-      "label": "SQL"
+      "label": "JDBC"
     },
     {
-      "from": "terramax",
-      "to": "openai",
-      "label": "REST"
-    },
-    {
+      "id": "speech-openai",
       "from": "speech",
       "to": "openai",
-      "label": "Whisper"
+      "label": "transcribe"
+    },
+    {
+      "id": "speech-kafka",
+      "from": "speech",
+      "to": "kafka",
+      "label": "speech.events",
+      "variant": "dashed"
+    },
+    {
+      "id": "kafka-notif",
+      "from": "kafka",
+      "to": "notif",
+      "label": "consume",
+      "variant": "dashed",
+      "labelDx": -45
+    },
+    {
+      "id": "jwks",
+      "from": "engine",
+      "to": "keycloak",
+      "label": "signing keys \u00b7 all services",
+      "variant": "security",
+      "fromSide": "top",
+      "toSide": "top",
+      "via": [
+        [
+          575,
+          18
+        ],
+        [
+          145,
+          18
+        ]
+      ]
     }
   ],
   "cards": [
     {
-      "dot": "cyan",
-      "title": "From the whiteboard",
+      "dot": "rose",
+      "title": "Identity",
       "items": [
-        "SPA (React) is the hub: REST to TerraMax, geo, CIB Seven, notifications, Speech (REST + WS)",
-        "CIB Seven and Speech publish to Kafka; notifications subscribes",
-        "SaaS: Mapbox (SPA), OpenAI LLM (TerraMax) and Whisper (Speech)"
+        "Keycloak runs in its own stack (terramax-keycloak.winfprojekt.de)",
+        "Backends fetch the signing keys (JWKS) and verify JWTs locally"
       ]
     },
     {
-      "dot": "rose",
-      "title": "Added for clarity",
+      "dot": "emerald",
+      "title": "Services",
       "items": [
-        "OIDC login SPA → Keycloak; services validate the JWT",
-        "notifications must push back to the SPA (SSE/WebSocket)",
-        "Browser and SaaS boundaries (everything else is self-hosted)"
+        "Engine \u2192 terramax-service only, never reverse",
+        "process-engine also publishes terramax.process.events"
       ]
     },
     {
       "dot": "amber",
-      "title": "Open decisions",
+      "title": "Ops",
       "items": [
-        "Ingress / API gateway in front of the services?",
-        "Database for CIB Seven (history, runtime)",
-        "Kafka topic names & event schemas; TerraMax ↔ CIB call direction"
+        "DBs backed up via Databasus; kafka-ui for devs",
+        "tour-service exists but is not deployed"
       ]
     }
   ]
