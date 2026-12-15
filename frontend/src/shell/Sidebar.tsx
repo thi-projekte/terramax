@@ -1,6 +1,12 @@
 import { MODE_LABEL, NAV, SECTION_LABEL, type Mode, type ViewId } from './navigation'
 
 type Props = {
+  /** Nur auf dem Handy relevant: Menü als Schublade ausgeklappt */
+  open?: boolean
+  /** Ab Tablet-Breite: Seitenleiste als schmale Icon-Leiste */
+  collapsed?: boolean
+  /** Ab Tablet-Breite: Seitenleiste ein- oder ausklappen */
+  onToggleCollapse?: () => void
   modes: Mode[]
   mode: Mode
   view: ViewId
@@ -22,7 +28,7 @@ function Logo() {
   )
 }
 
-export default function Sidebar({ modes, mode, view, displayName, onMode, onView, onSignOut, badges }: Props) {
+export default function Sidebar({ open = false, collapsed = false, onToggleCollapse, modes, mode, view, displayName, onMode, onView, onSignOut, badges }: Props) {
   const entries = NAV.filter((n) => n.mode === mode)
   const shared = NAV.filter((n) => n.mode === null)
 
@@ -32,12 +38,13 @@ export default function Sidebar({ modes, mode, view, displayName, onMode, onView
       type="button"
       className={view === id ? 'on' : ''}
       aria-current={view === id ? 'page' : undefined}
+      title={collapsed ? label : undefined}
       onClick={() => onView(id)}
     >
       <span className="ico" aria-hidden="true">
         {icon}
       </span>
-      {label}
+      <span className="lbl">{label}</span>
       {!!badges?.[id] && (
         <span className="badge" aria-label={`${badges[id]} neu`}>
           {badges[id]}
@@ -47,20 +54,46 @@ export default function Sidebar({ modes, mode, view, displayName, onMode, onView
   )
 
   return (
-    <aside className="sidebar">
+    <aside id="app-sidebar" className={`sidebar${open ? ' open' : ''}${collapsed ? ' collapsed' : ''}`}>
       <div className="brand">
         <Logo />
-        <div>
+        <div className="brand-text">
           <div className="brand-name">TerraMax</div>
           <div className="brand-sub">Vertrieb &amp; Marktentwicklung</div>
         </div>
+        {onToggleCollapse && (
+          <button
+            type="button"
+            className="side-collapse"
+            aria-label={collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
+            aria-expanded={!collapsed}
+            aria-controls="app-sidebar"
+            title={collapsed ? 'Ausklappen' : 'Einklappen'}
+            onClick={onToggleCollapse}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m11 17-5-5 5-5" />
+              <path d="m18 17-5-5 5-5" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {modes.length > 1 && (
         <div className="role-switch" role="group" aria-label="Rolle">
           {modes.map((m) => (
-            <button key={m} type="button" className={m === mode ? 'on' : ''} onClick={() => onMode(m)}>
-              {MODE_LABEL[m]}
+            <button
+              key={m}
+              type="button"
+              className={m === mode ? 'on' : ''}
+              title={collapsed ? MODE_LABEL[m] : undefined}
+              aria-label={MODE_LABEL[m]}
+              onClick={() => onMode(m)}
+            >
+              <span className="lbl">{MODE_LABEL[m]}</span>
+              <span className="short" aria-hidden="true">
+                {m === 'sales' ? 'SP' : 'DP'}
+              </span>
             </button>
           ))}
         </div>
@@ -80,8 +113,9 @@ export default function Sidebar({ modes, mode, view, displayName, onMode, onView
           <span className="who-label">Angemeldet als</span>
           <span className="who-name">{displayName}</span>
         </div>
-        <button type="button" onClick={onSignOut}>
-          ⎋ Abmelden
+        <button type="button" title={collapsed ? 'Abmelden' : undefined} aria-label="Abmelden" onClick={onSignOut}>
+          <span aria-hidden="true">⎋</span>
+          <span className="lbl"> Abmelden</span>
         </button>
       </div>
     </aside>

@@ -57,7 +57,7 @@ export default function Protokolle() {
             <Loading error={error} loading={loading} />
             {data && (
               <div className="tbl-wrap">
-                <table className="tbl">
+                <table className="tbl cards-sm">
                   <thead>
                     <tr>
                       <th>Protokoll</th>
@@ -74,11 +74,13 @@ export default function Protokolle() {
                         className={`click ${selected?.id === p.id ? 'sel' : ''}`}
                         onClick={() => setSelectedId(p.id)}
                       >
-                        <td className="strong">P-{p.id}</td>
-                        <td>{datum(p.createdAt)}</td>
-                        <td>{name(p)}</td>
-                        <td className="small">{p.outcome ?? '–'}</td>
-                        <td>{datum(p.followUpDate)}</td>
+                        <td className="strong card-title">P-{p.id}</td>
+                        <td className="card-status muted">{datum(p.createdAt)}</td>
+                        <td data-label="Betrieb">{name(p)}</td>
+                        <td className="small card-wide" data-label="Ergebnis">
+                          {p.outcome ?? '–'}
+                        </td>
+                        <td data-label="Follow-up">{datum(p.followUpDate)}</td>
                       </tr>
                     ))}
                   </tbody>

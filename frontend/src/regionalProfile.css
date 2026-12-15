@@ -6,8 +6,8 @@ dialog.mp-drawer {
   position: fixed;
   inset: 0 0 0 auto;
   margin: 0;
-  width: min(520px, 100vw);
-  max-width: 100vw;
+  width: min(520px, 100%);
+  max-width: 100%;
   height: 100dvh;
   max-height: 100dvh;
   box-sizing: border-box;
@@ -291,8 +291,8 @@ dialog.mp-drawer::backdrop {
 
 dialog.mp-drawer.mp-fullscreen {
   inset: 0;
-  width: 100vw;
-  max-width: 100vw;
+  width: 100%;
+  max-width: 100%;
   height: 100dvh;
   max-height: 100dvh;
   margin: 0;

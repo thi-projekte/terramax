@@ -15,7 +15,7 @@ export default function RegionTable({ customers, error, loading }: RegionTablePr
   return (
     <div className="stack">
       <div className="tbl-wrap">
-        <table className="tbl">
+        <table className="tbl cards-sm">
           <thead>
             <tr>
               <th>Region</th>
@@ -27,10 +27,16 @@ export default function RegionTable({ customers, error, loading }: RegionTablePr
           <tbody>
             {rows.map(([region, n]) => (
               <tr key={region}>
-                <td className="strong">{region}</td>
-                <td className="num">{n}</td>
-                <td className="muted">–</td>
-                <td className="muted">–</td>
+                <td className="strong card-title">{region}</td>
+                <td className="num card-status">
+                  <span className="tag">{n} Kunden</span>
+                </td>
+                <td className="muted" data-label="Priorität Ø">
+                  –
+                </td>
+                <td className="muted" data-label="White Spots">
+                  –
+                </td>
               </tr>
             ))}
           </tbody>
