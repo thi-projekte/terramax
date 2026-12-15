@@ -4,7 +4,7 @@ import { zeitpunkt, type Mitteilung } from './mitteilungen'
 
 type Props = {
   eintraege: Mitteilung[]
-  /** Öffnet den Lead in der Leads-Ansicht; ohne Funktion kein Knopf */
+  /** Öffnet den Lead in der Leads-Ansicht, ist er inzwischen Kunde, den Kunden (#192); ohne Funktion kein Knopf */
   onOeffneLead?: (customerId: number) => void
 }
 
@@ -35,9 +35,9 @@ export default function MitteilungsListe({ eintraege, onOeffneLead }: Props) {
               {!m.lead && ' · nicht mehr in der Leadliste'}
             </div>
           </div>
-          {onOeffneLead && m.lead && (
+          {onOeffneLead && (
             <button type="button" className="btn sm" onClick={() => onOeffneLead(m.customerId)}>
-              Lead öffnen
+              {m.lead ? 'Lead öffnen' : 'Kunde öffnen'}
             </button>
           )}
         </li>

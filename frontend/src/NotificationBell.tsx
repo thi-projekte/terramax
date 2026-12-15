@@ -121,10 +121,10 @@ function NeuerLead({ mitteilung, nummer, onOeffneLead }: NeuerLeadProps) {
                     Quelle: {quelle ? (QUELLE_LABEL[quelle] ?? quelle) : 'unbekannt'}
                     {veranstaltung && ` (${veranstaltung})`} · {zeitpunkt(mitteilung.time)}
                 </p>
-                {onOeffneLead && lead && (
+                {onOeffneLead && (
                     <div className="bell-actions">
                         <button type="button" className="bell-action" onClick={() => onOeffneLead(mitteilung.customerId)}>
-                            Lead öffnen
+                            {lead ? 'Lead öffnen' : 'Kunde öffnen'}
                         </button>
                     </div>
                 )}
