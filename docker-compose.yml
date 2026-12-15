@@ -78,6 +78,7 @@ services:
       retries: 10
     networks:
       - terramax-intern       # nur intern, kein Port nach außen
+      - databasus             # Backups über Databasus
 
   # --- Spracherkennung (speech-service/README.md) ---
 
@@ -189,6 +190,7 @@ services:
       retries: 10
     networks:
       - process-engine-intern # nur intern
+      - databasus             # Backups über Databasus
 
   # --- Kafka-Event-Bus (Topics, Schemas und Betrieb: docs/kafka/README.md) ---
   # Single Node im KRaft-Modus (Broker und Controller in einem Prozess, kein ZooKeeper).
@@ -308,6 +310,7 @@ services:
       retries: 10
     networks:
       - geo-intern
+      - databasus             # Backups über Databasus
 
 networks:
   nginx-proxy-manager:
@@ -322,6 +325,8 @@ networks:
 
   geo-intern:
     driver: bridge
+  databasus:
+    external: true            # existiert bereits auf dem Host (Databasus-Stack)
 
 volumes:
   kafka_data:
