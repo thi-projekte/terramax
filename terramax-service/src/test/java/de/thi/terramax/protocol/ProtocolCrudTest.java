@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
 import de.thi.terramax.TestData;
@@ -74,6 +75,21 @@ class ProtocolCrudTest {
     @TestSecurity(user = "sales", roles = Roles.SALES_PROFESSIONAL)
     @OidcSecurity(claims = { @Claim(key = "sub", value = TestData.SALES_SUB),
             @Claim(key = "dealer_id", value = TestData.DEALER) })
+    void creatorMarksFollowUpDoneAndReschedulesIt() {
+        given().contentType("application/json").body(Map.of("done", true)).when()
+                .put("/protocols/{id}/follow-up", f.ownProtocol()).then().statusCode(200)
+                .body("followUpDoneAt", notNullValue()).body("followUpDate", is("2026-11-27"));
+        given().contentType("application/json").body(Map.of("followUpDate", "2026-12-18")).when()
+                .put("/protocols/{id}/follow-up", f.ownProtocol()).then().statusCode(200)
+                .body("followUpDoneAt", nullValue()).body("followUpDate", is("2026-12-18"));
+        given().contentType("application/json").body(Map.of()).when()
+                .put("/protocols/{id}/follow-up", f.ownProtocol()).then().statusCode(400);
+    }
+
+    @Test
+    @TestSecurity(user = "sales", roles = Roles.SALES_PROFESSIONAL)
+    @OidcSecurity(claims = { @Claim(key = "sub", value = TestData.SALES_SUB),
+            @Claim(key = "dealer_id", value = TestData.DEALER) })
     void protocolMayMoveToOtherCustomerOfSameTourOnly() {
         given().contentType("application/json").body(Map.of("customerId", f.maier())).when()
                 .patch("/protocols/{id}", f.ownProtocol()).then().statusCode(200)
@@ -102,6 +118,8 @@ class ProtocolCrudTest {
                 .put("/protocols/{id}", f.colleagueProtocol()).then().statusCode(403);
         given().contentType("application/json").body(Map.of("outcome", "x")).when()
                 .patch("/protocols/{id}", f.colleagueProtocol()).then().statusCode(403);
+        given().contentType("application/json").body(Map.of("done", true)).when()
+                .put("/protocols/{id}/follow-up", f.colleagueProtocol()).then().statusCode(403);
         given().when().delete("/protocols/{id}", f.colleagueProtocol()).then().statusCode(403);
     }
 
