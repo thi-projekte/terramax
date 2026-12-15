@@ -25,7 +25,7 @@ export default function Marktkarte() {
           }
           flush
         >
-          <AustriaMap height="calc(100vh - 230px)" showCoverage={false} fokus={kartenFokus} />
+          <AustriaMap showCoverage={false} fokus={kartenFokus} />
         </Card>
 
         <div className="stack">
