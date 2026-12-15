@@ -161,7 +161,13 @@ export default function AppShell() {
                 + Aufgabe zuweisen
               </button>
             )}
-            <NotificationBell deliveryDay={deliveryDay} onZeigeAufKarte={zeigeAufKarte} onOeffneLead={oeffneLead} />
+            <NotificationBell
+              deliveryDay={deliveryDay}
+              onZeigeAufKarte={zeigeAufKarte}
+              onOeffneLead={oeffneLead}
+              mitteilungen={modes.includes('dealer') ? mitteilungen : undefined}
+              onAlleMitteilungen={() => goto('mitteilungen')}
+            />
             <SettingsMenu
               deliveryDay={deliveryDay}
               onDeliveryDayChange={(day) => {

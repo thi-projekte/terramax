@@ -7,6 +7,8 @@ import { ebeneFuerBetrieb } from './kartenmenue/fokusEbene'
 import { KonfidenzBalken } from './konfidenz/Konfidenz'
 import { balkenFuer } from './konfidenz/datenquellen'
 import { TerraMaxError } from './terramaxApi'
+import { zeitpunkt, type Mitteilung, type MitteilungenState } from './mitteilungen/mitteilungen'
+import { QUELLE_LABEL } from './ui/format'
 import './NotificationBell.css'
 
 type Props = {
@@ -15,6 +17,10 @@ type Props = {
     onZeigeAufKarte?: (ziel: Omit<KartenFokus, 'key'>) => void
     /** „Lead öffnen“: wechselt zu den Leads und öffnet das Detail (ohne: kein Knopf) */
     onOeffneLead?: (customerId: number) => void
+    /** Neue Leads für den Dealer Principal (#190); ohne: kein Abschnitt „Neue Leads“ */
+    mitteilungen?: MitteilungenState
+    /** „Alle Mitteilungen anzeigen“: wechselt zur Ansicht Mitteilungen */
+    onAlleMitteilungen?: () => void
 }
 
 type Stand =
@@ -90,9 +96,51 @@ function Hinweis({ alert, nummer, offen, onUmschalten, onZeigeAufKarte, onOeffne
     )
 }
 
+type NeuerLeadProps = Readonly<{
+    mitteilung: Mitteilung
+    nummer: number
+    onOeffneLead?: (customerId: number) => void
+}>
+
+// Ein neuer Lead (#190), gestaltet wie ein Hinweis der Woche: Nummer, Kunde, wer ihn wann über welche Quelle erfasst
+// hat, dazu „Lead öffnen“.
+function NeuerLead({ mitteilung, nummer, onOeffneLead }: NeuerLeadProps) {
+    const { lead } = mitteilung
+    const quelle = lead?.note?.source ?? lead?.source
+    const veranstaltung = lead?.note?.eventName
+    return (
+        <li className="bell-item">
+            <span className="bell-rank">{nummer}</span>
+            <div className="bell-body">
+                <p className="bell-reason">
+                    {mitteilung.ungelesen && <span className="badge">neu</span>} Neuer Lead:{' '}
+                    {lead?.name ?? `Kunde ${mitteilung.customerId}`}
+                    {lead?.city && `, ${lead.city}`}
+                </p>
+                <p className="bell-meta">Erfasst von {lead?.note?.createdByName ?? 'unbekannt'}</p>
+                <p className="bell-meta">
+                    Quelle: {quelle ? (QUELLE_LABEL[quelle] ?? quelle) : 'unbekannt'}
+                    {veranstaltung && ` (${veranstaltung})`} · {zeitpunkt(mitteilung.time)}
+                </p>
+                {onOeffneLead && lead && (
+                    <div className="bell-actions">
+                        <button type="button" className="bell-action" onClick={() => onOeffneLead(mitteilung.customerId)}>
+                            Lead öffnen
+                        </button>
+                    </div>
+                )}
+            </div>
+        </li>
+    )
+}
+
+/** Höchstens so viele neue Leads zeigt die Glocke; alle stehen in der Ansicht Mitteilungen (#190) */
+const MAX_NEUE_LEADS = 5
+
 // Glocke mit den Hinweisen der Woche (#24). Geladen wird erst beim Öffnen: Der Service erzeugt die Liste beim ersten
 // Abruf der Woche und lässt sie dabei bewerten (#131), das soll nicht schon beim Start der App passieren.
-function NotificationBell({ deliveryDay, onZeigeAufKarte, onOeffneLead }: Props) {
+// Dealer Principals sehen darüber die neuesten Leads ihres Vertriebs (#190).
+function NotificationBell({ deliveryDay, onZeigeAufKarte, onOeffneLead, mitteilungen, onAlleMitteilungen }: Props) {
     const [open, setOpen] = useState(false)
     const [mehr, setMehr] = useState(false)
     // höchstens ein Hinweis aufgeklappt, damit die Liste kurz bleibt
@@ -147,6 +195,17 @@ function NotificationBell({ deliveryDay, onZeigeAufKarte, onOeffneLead }: Props)
     const aktuell = stand?.key === key ? stand : null
     const daten = aktuell?.status === 'da' ? aktuell.daten : null
     const leer = daten !== null && daten.alerts.length === 0 && daten.more.length === 0
+    // Neue Leads für den Dealer Principal (#190); für Sales Professionals immer 0
+    const neueLeads = mitteilungen?.ungelesen ?? 0
+
+    // Wer die Glocke geöffnet hatte, hat die neuen Leads gesehen: beim Schließen als gelesen markieren
+    // (wie beim Verlassen der Ansicht Mitteilungen)
+    const alleGelesen = mitteilungen?.alleGelesen
+    const warOffen = useRef(false)
+    useEffect(() => {
+        if (warOffen.current && !open) alleGelesen?.()
+        warOffen.current = open
+    }, [open, alleGelesen])
 
     return (
         <div className="bell">
@@ -156,10 +215,55 @@ function NotificationBell({ deliveryDay, onZeigeAufKarte, onOeffneLead }: Props)
                     <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
                 </svg>
                 <span>Notifications</span>
+                {neueLeads > 0 && (
+                    <span className="badge" aria-label={`${neueLeads} neue Leads`}>
+                        {neueLeads}
+                    </span>
+                )}
             </button>
 
             {open && (
                 <div className="bell-panel">
+                    {mitteilungen?.eintraege && (
+                        <div className="bell-more">
+                            <div className="bell-header">
+                                <span className="bell-heading">Neue Leads</span>
+                            </div>
+                            {mitteilungen.eintraege.length === 0 ? (
+                                <p className="bell-status">Keine neuen Leads.</p>
+                            ) : (
+                                <ol className="bell-list">
+                                    {mitteilungen.eintraege.slice(0, MAX_NEUE_LEADS).map((m, index) => (
+                                        <NeuerLead
+                                            key={m.id}
+                                            mitteilung={m}
+                                            nummer={index + 1}
+                                            onOeffneLead={
+                                                onOeffneLead
+                                                    ? (customerId) => {
+                                                          setOpen(false)
+                                                          onOeffneLead(customerId)
+                                                      }
+                                                    : undefined
+                                            }
+                                        />
+                                    ))}
+                                </ol>
+                            )}
+                            {mitteilungen.eintraege.length > MAX_NEUE_LEADS && onAlleMitteilungen && (
+                                <button
+                                    type="button"
+                                    className="bell-text-button"
+                                    onClick={() => {
+                                        setOpen(false)
+                                        onAlleMitteilungen()
+                                    }}
+                                >
+                                    Alle Mitteilungen anzeigen ({mitteilungen.eintraege.length})
+                                </button>
+                            )}
+                        </div>
+                    )}
                     <div className="bell-header">
                         <span className="bell-heading">Hinweise der Woche</span>
                         <span className="bell-subheading">
