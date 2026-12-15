@@ -145,7 +145,7 @@ export type Protocol = {
   nextSteps: string[]
   followUpDate: string | null
   /** Follow-up erledigt (Zeitpunkt), null solange offen */
-  followUpDoneAt: string | null
+  followUpDoneAt?: string | null
   transcript: string | null
   createdBy: string | null
   createdAt: string | null
