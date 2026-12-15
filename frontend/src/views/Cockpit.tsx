@@ -62,7 +62,7 @@ export default function Cockpit() {
           }
           flush
         >
-          <AustriaMap height="520px" showCoverage={false} />
+          <AustriaMap showCoverage={false} />
         </Card>
         <Card title="Nächste beste Aktionen" sub="Automatisch priorisiert – Begründung jeweils aufklappbar">
           <ComingSoon title="Empfehlungen folgen">

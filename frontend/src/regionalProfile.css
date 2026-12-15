@@ -271,3 +271,224 @@ dialog.mp-drawer::backdrop {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==================================================
+   #184 – Regionales Marktprofil als Vollbild-Dashboard
+   ================================================== */
+
+.mp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mp-fullscreen-toggle {
+  min-height: 36px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+dialog.mp-drawer.mp-fullscreen {
+  inset: 0;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel);
+}
+
+.mp-fullscreen .drawer-h {
+  padding: 18px 30px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mp-fullscreen .drawer-h h2 {
+  font-size: 24px;
+  font-weight: 750;
+}
+
+.mp-fullscreen .mp-body {
+  padding: 24px 30px 32px;
+  background: var(--panel-2);
+  font-size: 14px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* Zweispaltiges Dashboard */
+.mp-fullscreen .mp-root {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 20px;
+}
+
+/* Region und Kennzahlen über die ganze Breite */
+.mp-fullscreen .mp-root > .row,
+.mp-fullscreen .mp-kpis {
+  grid-column: 1 / -1;
+}
+
+.mp-fullscreen .mp-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.mp-fullscreen .mp-kpi {
+  padding: 22px;
+  min-height: 110px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.mp-fullscreen .mp-kpi .v {
+  font-size: clamp(24px, 2.4vw, 36px);
+}
+
+.mp-fullscreen .mp-kpi .l {
+  font-size: 12px;
+}
+
+.mp-fullscreen .mp-kpi .d {
+  margin-top: 8px;
+}
+
+/* Eigenständige Dashboard-Karten */
+.mp-fullscreen .mp-section {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035);
+}
+
+.mp-fullscreen .mp-section-head {
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.mp-fullscreen .mp-section-head h3 {
+  font-size: 17px;
+}
+
+.mp-fullscreen .mp-bars {
+  gap: 12px;
+}
+
+.mp-fullscreen .mp-bar-track {
+  height: 12px;
+  border-radius: 6px;
+}
+
+.mp-fullscreen .mp-bar-row {
+  grid-template-columns: minmax(90px, 30%) minmax(0, 1fr) auto;
+}
+
+.mp-fullscreen .mp-bar-value {
+  font-size: 13px;
+}
+
+.mp-fullscreen .mp-compare {
+  margin-bottom: 20px;
+}
+
+.mp-fullscreen .mp-table {
+  font-size: 13px;
+}
+
+.mp-fullscreen .mp-table th,
+.mp-fullscreen .mp-table td {
+  padding: 11px 8px;
+}
+
+/* Größere regionale Heatmap */
+.mp-fullscreen .mp-heatmap {
+  gap: 12px;
+}
+
+.mp-fullscreen .mp-heatmap-svg {
+  max-width: 340px;
+  width: 100%;
+}
+
+.mp-fullscreen .mp-heatmap-controls select {
+  min-width: 0;
+}
+
+.mp-fullscreen .mp-next {
+  margin-top: 20px;
+}
+
+.mp-fullscreen .mp-sources {
+  padding: 12px;
+  font-size: 11px;
+}
+
+/* Tablet */
+@media (max-width: 1000px) {
+  .mp-fullscreen .mp-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mp-fullscreen .mp-body {
+    padding: 18px;
+  }
+}
+
+/* Smartphone */
+@media (max-width: 700px) {
+  .mp-fullscreen .mp-root {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .mp-fullscreen .mp-body {
+    padding: 12px;
+  }
+
+  .mp-fullscreen .drawer-h {
+    padding: 12px;
+  }
+
+  .mp-fullscreen .drawer-h h2 {
+    font-size: 17px;
+  }
+
+  .mp-fullscreen .mp-section {
+    padding: 14px;
+  }
+
+  .mp-fullscreen .mp-kpi {
+    padding: 14px;
+    min-height: 0;
+  }
+
+  .mp-fullscreen .mp-kpi .v {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 420px) {
+  .mp-fullscreen .mp-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mp-header-actions {
+    gap: 4px;
+  }
+
+  .mp-fullscreen-toggle {
+    font-size: 11px;
+  }
+
+  .mp-fullscreen .mp-bar-row {
+    grid-template-columns: minmax(70px, 30%) minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+}

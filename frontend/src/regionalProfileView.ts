@@ -430,6 +430,12 @@ export function renderRegionalProfile(
   const vergleichLaden = el('p', 'empty', 'Vergleichswerte werden geladen …')
   vergleich.append(vergleichLaden)
 
+  // Eigener Dashboard-Bereich für die Nachbarschafts-Heatmap
+  const heatmap = section(root, 'Regionale Heatmap')
+  heatmap.classList.add('mp-heatmap-section')
+  const heatmapLaden = el('p', 'empty', 'Heatmap wird geladen …')
+  heatmap.append(heatmapLaden)
+
   // Kulturstruktur
   const kultur = section(root, 'Kulturstruktur', 'INVEKOS 2024')
   if (crops.length) {
@@ -534,8 +540,8 @@ export function renderRegionalProfile(
       } else {
         vergleich.append(vergleichsBlock(POTENZIAL, pot), vergleichsBlock(FLAECHE, fl), vergleichsBlock(BETRIEBE, be))
       }
-      vergleich.append(el('p', 'cap mp-subhead', 'Heatmap: diese Zelle und ihre Nachbarn'))
-      nachbarschaftsHeatmap(vergleich, h3Index, b)
+      heatmapLaden.remove()
+      nachbarschaftsHeatmap(heatmap, h3Index, b)
 
       standortZeilen.forEach((z, i) => {
         const werte: number[] = []
@@ -550,6 +556,7 @@ export function renderRegionalProfile(
       potenzial.wert.textContent = '–'
       potenzial.zusatz.textContent = 'nicht verfügbar'
       vergleichLaden.textContent = 'Vergleichswerte konnten nicht geladen werden.'
+      heatmapLaden.textContent = 'Heatmap konnte nicht geladen werden.'
       schnittZellen.forEach(s => (s.textContent = '–'))
     })
 

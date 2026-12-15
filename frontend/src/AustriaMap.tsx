@@ -8,6 +8,7 @@ import { addRegionalDetailsButton } from './regionalPopup'
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
+import './mapFullscreen.css'
 import {
   getLocationAt,
   loadLocationLayers,
@@ -491,8 +492,26 @@ type Props = Readonly<{
   fokus?: KartenFokus | null
 }>
 
-export default function AustriaMap({ height = '600px', showCoverage = true, fokus = null }: Props) {
+export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))', showCoverage = true, fokus = null }: Props) {
   const mapContainer = useRef<HTMLDivElement>(null)
+  const [fullscreen, setFullscreen] = useState(false)
+
+  useEffect(() => {
+    if (!fullscreen) return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector('dialog[open]')
+      ) {
+        setFullscreen(false)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [fullscreen])
   const mapRef = useRef<mapboxgl.Map | null>(null)
   // Kunde aus der Glocke: Beim Intro fliegt die Karte gleich dorthin statt nach Österreich, ohne Intro startet sie
   // dort; ist die Karte schon da, fliegt sie direkt. erledigt merkt sich, welcher Klick schon angezeigt wurde.
@@ -511,6 +530,17 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
   const [leadsOhneAdresse, setLeadsOhneAdresse] = useState(0)
   // Karte für das Kartenmenü (#185); als State, damit das Menü sie bekommt, sobald sie erzeugt ist
   const [mapInstance, setMapInstance] = useState<mapboxgl.Map | null>(null)
+
+  // #184: Mapbox an Änderungen der Containergröße anpassen.
+  useEffect(() => {
+    const container = mapContainer.current
+    if (!container || !mapInstance) return
+
+    const observer = new ResizeObserver(() => mapInstance.resize())
+    observer.observe(container)
+
+    return () => observer.disconnect()
+  }, [mapInstance])
 
   const [locations, setLocations] = useState<LocationState>({
     status: 'loading'
@@ -1072,9 +1102,34 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
   }, [fokus])
 
   return (
-    <div className="km-host">
+    <div className={`km-host${fullscreen ? ' map-fullscreen' : ''}`}>
+      <button
+        type="button"
+        className="map-fullscreen-toggle"
+        aria-label={fullscreen ? 'Vollbild verlassen' : 'Karte im Vollbild anzeigen'}
+        aria-pressed={fullscreen}
+        title={fullscreen ? 'Vollbild verlassen (Esc)' : 'Vollbild'}
+        onClick={() => setFullscreen(value => !value)}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {fullscreen
+            ? <path d="M4 9h5V4 M20 9h-5V4 M4 15h5v5 M20 15h-5v5" />
+            : <path d="M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5" />}
+        </svg>
+      </button>
       <div
         ref={mapContainer}
+        className="terramax-map-canvas"
         style={{
           width: '100%',
           height,

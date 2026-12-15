@@ -49,12 +49,88 @@ export function addRegionalDetailsButton(
   close.setAttribute('aria-label', 'Schließen')
   close.onclick = () => dialog.close()
 
-  header.append(heading, close)
+  // #184: Regionales Marktprofil als Vollbild-Dashboard
+  const fullscreen = document.createElement('button')
+  fullscreen.type = 'button'
+  fullscreen.className = 'btn ghost sm mp-fullscreen-toggle'
+
+  function setFullscreen(active: boolean) {
+    dialog.classList.toggle('mp-fullscreen', active)
+
+    const label = active
+      ? 'Seitenansicht wiederherstellen'
+      : 'Dashboard im Vollbild anzeigen'
+
+    fullscreen.setAttribute('aria-label', label)
+    fullscreen.setAttribute('aria-pressed', String(active))
+    fullscreen.title = label
+    fullscreen.textContent = active ? '↙ Seitenansicht' : '⛶ Vollbild'
+  }
+
+  fullscreen.onclick = () => {
+    setFullscreen(!dialog.classList.contains('mp-fullscreen'))
+  }
+
+  setFullscreen(false)
+
+  // Escape verlässt zuerst das Dashboard-Vollbild.
+  dialog.addEventListener('cancel', event => {
+    if (dialog.classList.contains('mp-fullscreen')) {
+      event.preventDefault()
+      setFullscreen(false)
+    }
+  })
+
+  dialog.addEventListener('close', () => setFullscreen(false))
+
+  const actions = document.createElement('div')
+  actions.className = 'mp-header-actions'
+  actions.append(fullscreen, close)
+
+  header.append(heading, actions)
 
   const content = document.createElement('div')
   content.className = 'mp-body'
 
   enablePopupScrolling(content)
+
+  // #184: Dashboard mit den Pfeiltasten scrollen
+  dialog.addEventListener('keydown', event => {
+    if (!dialog.classList.contains('mp-fullscreen')) return
+
+    const target = event.target
+    if (
+      target instanceof HTMLElement &&
+      target.closest('input, select, textarea, [contenteditable="true"]')
+    ) return
+
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault()
+        content.scrollBy({ top: 100 })
+        break
+      case 'ArrowUp':
+        event.preventDefault()
+        content.scrollBy({ top: -100 })
+        break
+      case 'PageDown':
+        event.preventDefault()
+        content.scrollBy({ top: content.clientHeight * 0.9 })
+        break
+      case 'PageUp':
+        event.preventDefault()
+        content.scrollBy({ top: -content.clientHeight * 0.9 })
+        break
+      case 'Home':
+        event.preventDefault()
+        content.scrollTo({ top: 0 })
+        break
+      case 'End':
+        event.preventDefault()
+        content.scrollTo({ top: content.scrollHeight })
+        break
+    }
+  })
 
   dialog.append(header, content)
 
