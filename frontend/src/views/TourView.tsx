@@ -11,7 +11,6 @@ import { TOUR_STATUS_LABEL, datum } from '../ui/format'
 // rechts der Kontext: Route und Historie. Die Tourroute zeigt den
 // Entwurf beim Planen, während der Tour den Fortschritt und ohne laufende Tour die in der Historie gewählte Tour.
 
-
 export default function TourView() {
   const tours = useApi(getTours)
   const dealer = useApi(getMyDealer)
@@ -53,7 +52,6 @@ export default function TourView() {
             </p>
           )}
         </Card>
-
 
         <Section
           title="Tourhistorie"
