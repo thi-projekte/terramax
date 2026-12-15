@@ -218,9 +218,39 @@
     color: var(--text);
 }
 
-.bell-chevron {
-    margin-left: auto;
+/* Hinweis (#192): der Text führt zum Ziel, der Pfeil daneben klappt die Details auf */
+.bell-zeile {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.bell-toggle:disabled {
+    cursor: default;
+}
+
+.bell-toggle:not(:disabled):hover .bell-reason {
+    text-decoration: underline;
+}
+
+.bell-aufklappen {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
     font-size: 14px;
+    cursor: pointer;
+}
+
+.bell-aufklappen:hover {
+    background: var(--line);
+}
+
+.bell-aufklappen:focus-visible {
+    outline: 2px solid var(--accent);
 }
 
 .bell-details {

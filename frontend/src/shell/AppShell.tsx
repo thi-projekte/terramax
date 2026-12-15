@@ -83,16 +83,16 @@ export default function AppShell() {
     [modes, mode],
   )
 
-  // Sales Professionals landen auf der Marktkarte, reine Dealer Principals auf der strategischen Karte
+  // Im Bereich Vertrieb auf die Marktkarte, im Bereich Marktentwicklung auf die strategische Karte. Nach dem
+  // aktuellen Bereich, nicht nach den Rollen: Wer beide hat, soll nicht den Bereich wechseln (#192)
   const zeigeAufKarte = useCallback(
     (ziel: Omit<KartenFokus, 'key'>) => {
-      goto(modes.includes('sales') ? 'karte' : 'strategie')
+      goto(mode === 'sales' ? 'karte' : 'strategie')
       setKartenFokus({ ...ziel, key: Date.now() })
     },
-    [goto, modes],
+    [goto, mode],
   )
 
-  // Leads gibt es nur für Sales Professionals; ohne die Rolle zeigt die Glocke keinen Knopf
   // „Lead öffnen“ aus Glocke und Mitteilungen: für Sales Professionals und Dealer Principals (#192)
   const oeffneLead = useCallback(
     (customerId: number) => {
