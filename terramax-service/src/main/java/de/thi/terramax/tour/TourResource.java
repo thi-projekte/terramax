@@ -1,7 +1,6 @@
 package de.thi.terramax.tour;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import de.thi.terramax.common.ApiErrors;
 import de.thi.terramax.common.ErrorResponse;
 import de.thi.terramax.common.TerraMaxApplication;
@@ -49,6 +48,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.logging.Logger;
+import tools.jackson.core.JacksonException;
 
 /**
  * Besuchstouren. Sichtbarkeit siehe {@link TourAccess}. Die process-engine ruft diese Endpunkte mit dem Token des
@@ -314,7 +314,7 @@ public class TourResource {
         TourRequests.Abort request;
         try {
             request = objectMapper.readValue(body, TourRequests.Abort.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw ApiErrors.badRequest("Der Body muss leer sein oder {\"reason\": \"…\"} lauten.");
         }
         String reason = request == null ? null : blankToNull(request.reason());

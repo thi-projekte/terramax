@@ -1,7 +1,7 @@
 package de.thi.terramax.crm;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import de.thi.terramax.crm.SyntheticCrmGenerator.Activity;
 import de.thi.terramax.crm.SyntheticCrmGenerator.Profile;
 import java.io.IOException;
@@ -53,7 +53,7 @@ public final class CrmSeedFile {
         for (JsonNode a : c.path("activities")) {
             int daysAgo = a.path("daysAgo").asInt(-1);
             if (daysAgo < 0) {
-                throw new IllegalStateException(resource + ": daysAgo fehlt bei " + c.path("customerId").asText());
+                throw new IllegalStateException(resource + ": daysAgo fehlt bei " + c.path("customerId").asString());
             }
             activities.add(new Activity(CrmActivityType.valueOf(text(a, "type", resource)), daysAgo,
                     text(a, "summary", resource)));
@@ -64,7 +64,7 @@ public final class CrmSeedFile {
     }
 
     private static String text(JsonNode node, String field, String resource) {
-        String value = node.path(field).asText("");
+        String value = node.path(field).asString("");
         if (value.isBlank()) {
             throw new IllegalStateException(resource + ": Feld " + field + " fehlt");
         }

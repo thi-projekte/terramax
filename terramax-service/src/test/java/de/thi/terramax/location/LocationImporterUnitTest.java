@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.UncheckedIOException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,7 +17,7 @@ class LocationImporterUnitTest {
 
     @BeforeEach
     void setUp() {
-        importer = new LocationImporter(new ObjectMapper(), new GeoJsonFeatureParser());
+        importer = new LocationImporter(new JsonMapper(), new GeoJsonFeatureParser());
     }
 
     @Test
@@ -37,8 +37,8 @@ class LocationImporterUnitTest {
     @Test
     void johnDeereFileContainsOnlyValidPointsInAustria() {
         for (var feature : importer.readFeatures(LocationImporter.JOHN_DEERE)) {
-            String id = feature.path("properties").path("id").asText();
-            assertEquals("Point", feature.path("geometry").path("type").asText(), id);
+            String id = feature.path("properties").path("id").asString();
+            assertEquals("Point", feature.path("geometry").path("type").asString(), id);
             double lon = feature.path("geometry").path("coordinates").get(0).asDouble();
             double lat = feature.path("geometry").path("coordinates").get(1).asDouble();
             assertTrue(lon >= 9.5 && lon <= 17.2, id + ": Länge " + lon);
