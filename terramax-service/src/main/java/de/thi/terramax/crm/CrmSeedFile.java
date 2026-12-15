@@ -1,5 +1,6 @@
 package de.thi.terramax.crm;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import de.thi.terramax.crm.SyntheticCrmGenerator.Activity;
@@ -43,6 +44,8 @@ public final class CrmSeedFile {
                 profiles.put(text(c, "customerId", resource), profile(c, resource));
             }
             return profiles;
+        } catch (JacksonException e) {
+            throw new IllegalStateException(resource + " ist kein gültiges JSON", e);
         } catch (IOException e) {
             throw new UncheckedIOException("Konnte " + resource + " nicht lesen", e);
         }

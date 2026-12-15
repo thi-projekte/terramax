@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import tools.jackson.databind.json.JsonMapper;
-import java.io.UncheckedIOException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +55,9 @@ class LocationImporterUnitTest {
 
     @Test
     void failsWhenResourceIsNotValidJson() {
-        assertThrows(UncheckedIOException.class, () -> importer.readFeatures("data/test-invalid-json.geojson"));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> importer.readFeatures("data/test-invalid-json.geojson"));
+        assertTrue(e.getMessage().contains("kein gültiges JSON"));
     }
 
     @Test

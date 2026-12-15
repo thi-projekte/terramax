@@ -1,5 +1,6 @@
 package de.thi.terramax.common;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -17,9 +18,9 @@ public final class GeoJsonResources {
 
     /**
      * @throws IllegalStateException
-     *             wenn die Ressource fehlt oder kein {@code features}-Array enthält
+     *             wenn die Ressource fehlt, kein gültiges JSON ist oder kein {@code features}-Array enthält
      * @throws UncheckedIOException
-     *             wenn die Datei kein gültiges JSON ist
+     *             wenn die Ressource nicht gelesen werden kann
      */
     public static JsonNode readFeatures(ObjectMapper objectMapper, String resource) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(resource)) {
@@ -31,6 +32,8 @@ public final class GeoJsonResources {
                 throw new IllegalStateException(resource + " enthält kein features-Array");
             }
             return features;
+        } catch (JacksonException e) {
+            throw new IllegalStateException(resource + " ist kein gültiges JSON", e);
         } catch (IOException e) {
             throw new UncheckedIOException("Konnte " + resource + " nicht lesen", e);
         }
