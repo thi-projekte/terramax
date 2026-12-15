@@ -158,6 +158,16 @@
   color: var(--ink-2);
 }
 
+.tour-status.dokumentiert {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.tour-status.uebersprungen {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
 .tour-hint {
   padding: 8px 12px;
   border-radius: 8px;
@@ -678,4 +688,167 @@
   .tour-besuche .tour-plan-buttons {
     grid-column: 2;
   }
+}
+
+/* Navigation (#180): Stepper, Übersicht der Besuche, Nachlesen */
+
+/* Meldungen stehen direkt über dem Stepper */
+.tour > .tour-hint,
+.tour > .tour-error {
+  margin-bottom: 12px;
+}
+
+.tour-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.tour-stepper ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-stepper li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tour-stepper li + li::before {
+  content: '';
+  width: 10px;
+  height: 1px;
+  background: var(--line-2);
+}
+
+.tour-stepper button,
+.tour-stepper span {
+  font: inherit;
+  font-size: 0.9em;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink-2);
+}
+
+.tour-stepper button {
+  cursor: pointer;
+}
+
+.tour-stepper li.offen span {
+  border-style: dashed;
+  background: var(--panel-2);
+}
+
+.tour-stepper li.erledigt button {
+  border-color: var(--good-bg);
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.tour-stepper li.aktuell button {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+/* Was gerade zu sehen ist; schlägt die Farben von erledigt/aktuell */
+.tour-stepper li button[aria-current='step'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+
+/* Schmale Bildschirme: Der Stepper bricht um, Verbindungsstriche stünden dann am Zeilenanfang */
+@media (max-width: 480px) {
+  .tour-stepper li + li::before {
+    display: none;
+  }
+}
+
+.tour-stepper .tour-zurueck {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+}
+
+.tour-fortschritt {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+
+.tour-fortschritt span {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  transition: width 0.3s;
+}
+
+.tour-besuchsliste li.aktuell strong {
+  color: var(--brand);
+}
+
+.tour-card button.tour-link {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--brand);
+  font-size: 0.9em;
+  text-decoration: underline;
+}
+
+.tour-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.tour-card button.tour-link:disabled {
+  opacity: 0.5;
+}
+
+.tour-card .tour-details {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-size: 0.9em;
+}
+
+.tour-card p.tour-leise {
+  color: var(--ink-2);
+  font-size: 0.9em;
+}
+
+/* Tourabschluss: Protokoll lesen und bearbeiten */
+.tour-protokoll {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tour-protokoll .tour-details {
+  align-self: stretch;
+}
+
+.tour-card .tour-bearbeiten {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--brand-ring);
 }
