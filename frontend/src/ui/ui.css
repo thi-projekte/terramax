@@ -41,7 +41,8 @@
 .grid-main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
 .layout-map { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
 .layout-map.wide-side { grid-template-columns: minmax(0, 1fr) 400px; }
-.layout-tour { display: grid; grid-template-columns: minmax(380px, 520px) minmax(0, 1fr); gap: 18px; align-items: start; }
+/* Besuchstour: links der Ablauf, rechts Route und Historie, beide etwa gleich breit (#176) */
+.layout-tour { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 
 /* ---------- Buttons ---------- */
 .btn { border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); border-radius: 9px; padding: 6px 12px; font-weight: 550; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

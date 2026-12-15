@@ -32,15 +32,6 @@ import './tour.css'
 
 type Zustand = { task: Task; vars: TourVariablen } | null
 
-const SCHRITTE: Record<string, string> = {
-  Task_BesuchsplanPruefen: 'Plan prüfen',
-  Task_BesuchVorbereiten: 'Besuch vorbereiten',
-  Task_BesuchDurchfuehren: 'Besuch läuft',
-  Task_SprachnotizAufnehmen: 'Sprachnotiz',
-  Task_ProtokollPruefen: 'Protokoll',
-  Task_TourAbschliessen: 'Abschluss',
-}
-
 const jetzt = () => new Date().toISOString()
 
 /**
@@ -204,20 +195,18 @@ export default function Besuchstour({ basis = null, onRoute, onTourEnde }: Reado
 
   return (
     <section className="tour">
-      <header className="tour-header">
-        <h2>Besuchstour</h2>
-        {task && (
-          <p className="tour-step">
-            Aktueller Schritt: <strong>{SCHRITTE[task.taskDefinitionKey] ?? task.name}</strong>
+      {task && (
+        <header className="tour-header">
+          <div className="tour-header-zeile">
+            <h2>{task.taskDefinitionKey === 'Task_BesuchsplanPruefen' ? `Neue Tour${tourDatum}` : `Laufende Tour${tourDatum}`}</h2>
             {imBesuch && nummer > 0 && (
-              <>
-                {' '}
-                · Kunde {nummer} von {plan.length}
-              </>
+              <span className="tag info">
+                Kunde {nummer} von {plan.length}
+              </span>
             )}
-          </p>
-        )}
-      </header>
+          </div>
+        </header>
+      )}
 
       {fehler && (
         <p className="tour-error" role="alert">
