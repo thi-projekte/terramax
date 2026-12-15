@@ -53,6 +53,10 @@ public class VisitorProtocol extends PanacheEntityBase {
     @Column(name = "follow_up_date")
     public LocalDate followUpDate;
 
+    /** Follow-up erledigt; null, solange es offen ist. */
+    @Column(name = "follow_up_done_at")
+    public OffsetDateTime followUpDoneAt;
+
     @Column(name = "transcript")
     public String transcript;
 
