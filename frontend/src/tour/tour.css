@@ -417,7 +417,7 @@
 
 /* ---------- Layout Besuchstour (#176) ---------- */
 
-/* Kopf: Tour, Kunde x von y, Fortschritt der Besuche und Schrittanzeige */
+/* Kopf: Tour mit Datum und Kunde x von y (Schritte und Fortschritt zeigt der Stepper aus #180) */
 .tour-header {
   display: grid;
   gap: 10px;
@@ -435,87 +435,6 @@
 .tour-header-zeile h2 {
   margin: 0;
   font-size: 17px;
-}
-
-.tour-fortschritt-besuche {
-  display: grid;
-  gap: 4px;
-}
-
-.tour-fortschritt-besuche small {
-  color: var(--muted);
-}
-
-.tour-fortschritt-balken {
-  height: 8px;
-  border-radius: 4px;
-  background: #f1eff4;
-  overflow: hidden;
-}
-
-.tour-fortschritt-balken span {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--good);
-}
-
-/* Schrittanzeige: nur Anzeige, die Navigation zwischen den Schritten kommt mit #180 */
-.tour-schritte {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: schritt;
-}
-
-.tour-schritte li {
-  counter-increment: schritt;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 4px;
-  border-radius: 999px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.tour-schritte li::before {
-  content: counter(schritt);
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--line);
-  color: var(--ink-2);
-  font-size: 11px;
-}
-
-.tour-schritte li.erledigt {
-  color: var(--good);
-}
-
-.tour-schritte li.erledigt::before {
-  content: '✓';
-  background: var(--good-bg);
-  color: var(--good);
-}
-
-.tour-schritte li.jetzt {
-  background: var(--brand-bg);
-  border-color: var(--brand);
-  color: var(--brand);
-}
-
-.tour-schritte li.jetzt::before {
-  background: var(--brand);
-  color: #fff;
 }
 
 /* Kopf einer Karte: Titel mit kurzer Erklärung */
