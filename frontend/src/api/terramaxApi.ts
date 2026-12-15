@@ -120,6 +120,8 @@ export type Tour = {
   abortReason: string | null
   abortedAt: string | null
   employeeIds: number[]
+  /** Namen der Mitarbeiter, gleiche Reihenfolge wie employeeIds */
+  employeeNames: string[]
   customers: TourStop[]
 }
 
@@ -142,6 +144,8 @@ export type Protocol = {
   outcome: string | null
   nextSteps: string[]
   followUpDate: string | null
+  /** Follow-up erledigt (Zeitpunkt), null solange offen */
+  followUpDoneAt: string | null
   transcript: string | null
   createdBy: string | null
   createdAt: string | null
@@ -202,6 +206,9 @@ export async function getTours(): Promise<Tour[]> {
 }
 export const getTourProtocols = (tourId: number) => terramaxFetch<Protocol[]>(`/tours/${tourId}/protocols`)
 export const getMyDealer = () => terramaxFetch<Dealer>('/dealers/me')
+/** Follow-up erledigen (done), wieder öffnen (done: false) oder verschieben (followUpDate); nur der Ersteller. */
+export const setProtocolFollowUp = (protocolId: number, change: { done?: boolean; followUpDate?: string }) =>
+  putJson<Protocol>(`/protocols/${protocolId}/follow-up`, change)
 
 /**
  * Alle Protokolle über die Touren zusammengesucht – einen Sammel-Endpunkt GET /protocols gibt es noch nicht
