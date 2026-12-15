@@ -108,7 +108,7 @@ afterEach(() => {
 async function oeffneTour() {
   const onTourEnde = vi.fn()
   render(<Besuchstour onTourEnde={onTourEnde} />)
-  await screen.findByRole('heading', { name: 'Besuchstour' })
+  await screen.findByRole('heading', { name: /^(Neue|Laufende) Tour/ })
   return { onTourEnde, user: userEvent.setup() }
 }
 

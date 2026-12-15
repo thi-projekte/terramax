@@ -172,7 +172,7 @@ export function BesuchsListe({
   }
 
   return (
-    <ol className="tour-plan tour-besuche">
+    <ol className="tour-plan tour-besuchsliste">
       {plan.map((kunde, platz) => {
         const stand = besuchStand(kunde, kundeId)
         const erledigt = stand === 'dokumentiert' || stand === 'uebersprungen'

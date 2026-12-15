@@ -124,7 +124,7 @@ export function TourAbschliessen({
         erledigt={erledigt}
         gesamt={uebersicht.besuche.length}
       />
-      <ol className="tour-plan tour-besuche">
+      <ol className="tour-plan tour-besuchsliste">
         {uebersicht.besuche.map((besuch) => {
           const offen = aufgeklappt === besuch.kundeId
           return (
