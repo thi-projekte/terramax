@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "4f3298d6-4a72-4f2c-a3b7-29950a547b05",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/markus/git/thi/terramax/docs/architecture/terramax-architecture.json",
+  "output": "/Users/markus/git/thi/terramax/docs/architecture/terramax-architecture.html",
+  "specification": {
+    "sha256": "dde5e95e7b54c047977b8542fba9e946f0d433df55649b9fb0fa3ca1e4693c7c",
+    "bytes": 8614
+  },
+  "artifact": {
+    "sha256": "a667b6819a84d4dd74964d73c6d8ad59038b2b5692f5852dca7402cd8866fa7e",
+    "bytes": 979311
+  }
+}
