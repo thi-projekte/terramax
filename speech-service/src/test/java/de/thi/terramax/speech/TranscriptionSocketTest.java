@@ -1,7 +1,7 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -80,12 +80,12 @@ class TranscriptionSocketTest {
         List<JsonNode> messages = stream("7:5");
 
         assertEquals(2, messages.size());
-        assertEquals("progress", messages.get(0).get("type").asText());
-        assertEquals("TRANSCRIBING", messages.get(0).get("step").asText());
+        assertEquals("progress", messages.get(0).get("type").asString());
+        assertEquals("TRANSCRIBING", messages.get(0).get("step").asString());
         JsonNode result = messages.get(1);
-        assertEquals("result", result.get("type").asText());
-        assertEquals("7:5", result.get("result").get("visitId").asText());
-        assertEquals("Besuch beim Hof Maier.", result.get("result").get("transcript").asText());
+        assertEquals("result", result.get("type").asString());
+        assertEquals("7:5", result.get("result").get("visitId").asString());
+        assertEquals("Besuch beim Hof Maier.", result.get("result").get("transcript").asString());
 
         assertEquals("audio/webm", speechToText.lastMediaType());
         assertEquals(List.of("transcription.completed"), events.types());
@@ -98,9 +98,9 @@ class TranscriptionSocketTest {
 
         JsonNode error = stream("7:5").getLast();
 
-        assertEquals("error", error.get("type").asText());
+        assertEquals("error", error.get("type").asString());
         assertEquals(503, error.get("status").asInt());
-        assertEquals(SpeechToTextException.Reason.RATE_LIMITED.userMessage(), error.get("message").asText());
+        assertEquals(SpeechToTextException.Reason.RATE_LIMITED.userMessage(), error.get("message").asString());
     }
 
     @Test

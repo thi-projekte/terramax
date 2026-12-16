@@ -1,6 +1,6 @@
 package de.thi.terramax.location;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -78,7 +78,7 @@ public class GeoJsonFeatureParser {
         if (value == null || value.isNull()) {
             return null;
         }
-        String text = value.asText().strip();
+        String text = value.asString().strip();
         return text.isEmpty() ? null : text;
     }
 

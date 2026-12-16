@@ -1,0 +1,63 @@
+/* Ticket #184 – Responsive Karte und Vollbildmodus */
+
+.map-fullscreen-toggle {
+  position: absolute;
+  top: 12px;
+  right: 52px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #c5e04a;
+  border-radius: 10px;
+  background: #12291f;
+  color: #c5e04a;
+  cursor: pointer;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+.map-fullscreen-toggle:hover {
+  background: #24432f;
+}
+
+.map-fullscreen-toggle:focus-visible {
+  outline: 2px solid #c5e04a;
+  outline-offset: 3px;
+}
+
+/* Anwendungsinterner Vollbildmodus */
+.km-host.map-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: #101827;
+}
+
+.map-fullscreen > .terramax-map-canvas {
+  height: 100% !important;
+  flex: 1;
+  min-height: 0;
+}
+
+body:has(.km-host.map-fullscreen) {
+  overflow: hidden;
+}
+
+/* Mobile Kartensteuerung unterhalb der Karte erhalten */
+@media (max-width: 640px) {
+  .map-fullscreen > .km {
+    flex-shrink: 0;
+  }
+
+  .map-fullscreen-toggle {
+    top: 12px;
+    right: 52px;
+  }
+}

@@ -201,6 +201,10 @@ export async function getTours(): Promise<Tour[]> {
   return Promise.all(summaries.map((t) => getTour(t.id)))
 }
 export const getTourProtocols = (tourId: number) => terramaxFetch<Protocol[]>(`/tours/${tourId}/protocols`)
+/** Inhalt eines Protokolls für PUT /protocols/{id}; Tour, Kunde, Ersteller und Zeitpunkt bleiben. */
+export type ProtocolUpdate = Pick<Protocol, 'contactPerson' | 'topics' | 'outcome' | 'nextSteps' | 'followUpDate' | 'transcript'>
+/** Ersetzt den Inhalt eines Protokolls (nur der Ersteller darf das). Fehlende Felder würden leer, daher alle mitschicken. */
+export const updateProtocol = (id: number, update: ProtocolUpdate) => putJson<Protocol>(`/protocols/${id}`, update)
 export const getMyDealer = () => terramaxFetch<Dealer>('/dealers/me')
 
 /**

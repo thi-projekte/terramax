@@ -1,0 +1,262 @@
+import { describe, expect, it } from 'vitest'
+import { GROUP_IDS, LAYER_KEYS } from './layerCatalog'
+import {
+  activePreset,
+  applyPreset,
+  clearAll,
+  clearSection,
+  closeSection,
+  countActive,
+  defaultLayers,
+  defaultState,
+  effectiveLayers,
+  ensureLayerVisible,
+  isClearable,
+  parse,
+  PRESETS,
+  serialize,
+  setAnalysis,
+  setLayer,
+  toggleGroup,
+  toggleSection,
+  type KartenmenueState
+} from './menuState'
+
+const changed: KartenmenueState = {
+  version: 1,
+  layers: { ...defaultLayers(), whiteSpots: true, territories: false, isochrones: true },
+  analysis: { metric: 'cropCategory', crop: 'cereals', series: null },
+  openSection: 'ebenen',
+  expandedGroups: ['gebiete']
+}
+
+describe('defaultState', () => {
+  it('zeigt die Ebenen wie vor dem Kartenmenü', () => {
+    expect(defaultState().layers).toEqual({
+      territories: true,
+      customers: true,
+      leads: true,
+      leadsLost: false,
+      whiteSpots: false,
+      competitor: true,
+      mixedCompetitor: true,
+      johnDeere: true,
+      isochrones: false,
+      coverageGaps: true
+    })
+  })
+
+  it('hat keine Analyse, keinen offenen Bereich und alle Gruppen aufgeklappt', () => {
+    const state = defaultState()
+    expect(state.version).toBe(1)
+    expect(state.analysis).toBeNull()
+    expect(state.openSection).toBeNull()
+    expect(state.expandedGroups).toEqual([...GROUP_IDS])
+  })
+})
+
+describe('Presets', () => {
+  it('Marktlücken: Marktlücken, Kunden und eigene Standorte', () => {
+    const state = applyPreset(defaultState(), 'marktluecken')
+    expect(LAYER_KEYS.filter((key) => state.layers[key])).toEqual(['customers', 'whiteSpots', 'johnDeere'])
+  })
+
+  it('Abdeckung: Gebiete, Kunden, Leads, Standorte, Fahrzeitzonen und Versorgungslücken', () => {
+    const state = applyPreset(setLayer(defaultState(), 'coverageGaps', false), 'abdeckung')
+    expect(LAYER_KEYS.filter((key) => state.layers[key])).toEqual([
+      'territories', 'customers', 'leads', 'johnDeere', 'isochrones', 'coverageGaps'
+    ])
+  })
+
+  it('Wettbewerb: Gebiete und alle Händler', () => {
+    const state = applyPreset(defaultState(), 'wettbewerb')
+    expect(LAYER_KEYS.filter((key) => state.layers[key])).toEqual([
+      'territories', 'competitor', 'mixedCompetitor', 'johnDeere'
+    ])
+  })
+
+  it('ändert nur die Ebenen, nicht die Analyse', () => {
+    const state = applyPreset(changed, 'wettbewerb')
+    expect(state.analysis).toEqual(changed.analysis)
+    expect(state.openSection).toBe('ebenen')
+  })
+
+  it('Standardansicht stellt die Ebenen wie beim ersten Laden her', () => {
+    const state = applyPreset(clearAll(changed), 'standard')
+    expect(state.layers).toEqual(defaultLayers())
+    expect(PRESETS.map((p) => p.id)).toEqual(['marktluecken', 'abdeckung', 'wettbewerb', 'standard'])
+    expect(PRESETS.find((p) => p.id === 'standard')?.label).toBe('Standardansicht')
+  })
+
+  it('ignoriert unbekannte Presets', () => {
+    const state = defaultState()
+    expect(applyPreset(state, 'gibtsnicht' as never)).toBe(state)
+  })
+
+  it('erkennt das aktive Preset', () => {
+    for (const preset of PRESETS) {
+      expect(activePreset(applyPreset(defaultState(), preset.id))).toBe(preset.id)
+    }
+    expect(activePreset(defaultState())).toBe('standard')
+    expect(activePreset(changed)).toBeNull()
+  })
+})
+
+describe('Änderungen', () => {
+  it('setLayer und setAnalysis', () => {
+    const state = setAnalysis(setLayer(defaultState(), 'leadsLost', true), { metric: 'x', crop: null, series: '5ML' })
+    expect(state.layers.leadsLost).toBe(true)
+    expect(state.analysis?.series).toBe('5ML')
+  })
+
+  it('toggleSection öffnet, wechselt und schließt', () => {
+    const open = toggleSection(defaultState(), 'analyse')
+    expect(open.openSection).toBe('analyse')
+    expect(toggleSection(open, 'ebenen').openSection).toBe('ebenen')
+    expect(toggleSection(open, 'analyse').openSection).toBeNull()
+    expect(closeSection(open).openSection).toBeNull()
+  })
+
+  it('toggleGroup klappt zu und wieder auf', () => {
+    const closed = toggleGroup(defaultState(), 'gebiete')
+    expect(closed.expandedGroups).not.toContain('gebiete')
+    expect(toggleGroup(closed, 'gebiete').expandedGroups).toContain('gebiete')
+  })
+})
+
+describe('ensureLayerVisible', () => {
+  it('schaltet die Ebene ein und lässt alle anderen unverändert', () => {
+    const before = setLayer(changed, 'leads', false)
+    const { state, changed: didChange } = ensureLayerVisible(before, 'leads')
+    expect(didChange).toBe(true)
+    expect(state.layers).toEqual({ ...before.layers, leads: true })
+    expect(state.analysis).toEqual(before.analysis)
+    expect(state.openSection).toBe(before.openSection)
+  })
+
+  it('meldet keine Änderung, wenn die Ebene schon an ist', () => {
+    const result = ensureLayerVisible(changed, 'customers')
+    expect(result.changed).toBe(false)
+    expect(result.state).toBe(changed)
+  })
+})
+
+describe('effectiveLayers', () => {
+  it('schaltet Ebenen aus, die es in der Ansicht nicht gibt, ohne den Zustand zu ändern', () => {
+    const layers = defaultLayers()
+    expect(effectiveLayers(layers, ['coverageGaps']).coverageGaps).toBe(false)
+    expect(layers.coverageGaps).toBe(true)
+    expect(effectiveLayers(layers, [])).toBe(layers)
+  })
+})
+
+const visibleKeys = (state: KartenmenueState) => LAYER_KEYS.filter((key) => state.layers[key])
+
+describe('Alle aus', () => {
+  it('clearAll blendet alle Ebenen aus und leert die Analyse, offener Bereich und Gruppen bleiben', () => {
+    const state = clearAll(changed)
+    expect(visibleKeys(state)).toEqual([])
+    expect(state.analysis).toBeNull()
+    expect(state.openSection).toBe('ebenen')
+    expect(state.expandedGroups).toEqual(['gebiete'])
+  })
+
+  it('clearSection ebenen blendet alle Ebenen aus und lässt die Analyse in Ruhe', () => {
+    const state = clearSection(changed, 'ebenen')
+    expect(visibleKeys(state)).toEqual([])
+    expect(state.analysis).toEqual(changed.analysis)
+  })
+
+  it('clearSection analyse leert nur die Analyse', () => {
+    const state = clearSection(changed, 'analyse')
+    expect(state.analysis).toBeNull()
+    expect(state.layers).toEqual(changed.layers)
+  })
+
+  it('clearSection fahrzeit blendet nur Fahrzeitzonen und Versorgungslücken aus', () => {
+    const state = clearSection(changed, 'fahrzeit')
+    expect(state.layers).toEqual({ ...changed.layers, isochrones: false, coverageGaps: false })
+    expect(state.analysis).toEqual(changed.analysis)
+  })
+
+  it('Empfehlungen haben nichts zum Ausblenden', () => {
+    expect(isClearable('empfehlungen')).toBe(false)
+    expect(isClearable('ebenen')).toBe(true)
+    expect(clearSection(changed, 'empfehlungen')).toBe(changed)
+  })
+})
+
+describe('countActive', () => {
+  it('zählt die sichtbaren Ebenen des Standards', () => {
+    const visible = LAYER_KEYS.filter((key) => defaultLayers()[key]).length
+    expect(countActive(defaultState())).toEqual({ ebenen: visible, analyse: false, fahrzeit: true })
+  })
+
+  it('zeigt nach „Alle aus“ nichts mehr an', () => {
+    expect(countActive(clearAll(changed))).toEqual({ ebenen: 0, analyse: false, fahrzeit: false })
+  })
+
+  it('zählt sichtbare Ebenen, Analyse und Fahrzeit', () => {
+    const state = setAnalysis(clearAll(changed), { metric: 'x', crop: null, series: null })
+    expect(countActive(setLayer(state, 'isochrones', true))).toEqual({ ebenen: 1, analyse: true, fahrzeit: true })
+    expect(countActive(setLayer(state, 'customers', true))).toEqual({ ebenen: 1, analyse: true, fahrzeit: false })
+  })
+
+  it('Ebenen, die es in der Ansicht nicht gibt, zählen nicht', () => {
+    const state = setLayer(clearAll(changed), 'coverageGaps', true)
+    expect(countActive(state)).toEqual({ ebenen: 1, analyse: false, fahrzeit: true })
+    expect(countActive(state, ['coverageGaps'])).toEqual({ ebenen: 0, analyse: false, fahrzeit: false })
+  })
+})
+
+describe('serialize und parse', () => {
+  it('liest einen gespeicherten Zustand unverändert wieder ein', () => {
+    expect(parse(JSON.parse(serialize(changed)))).toEqual(changed)
+  })
+
+  it.each([null, undefined, 'kaputt', 42, [], {}])('ergibt bei %j den Standard', (value) => {
+    expect(parse(value)).toEqual(defaultState())
+  })
+
+  it('verwirft alte oder fremde Versionen', () => {
+    expect(parse({ ...changed, version: 0 })).toEqual(defaultState())
+    expect(parse({ ...changed, version: 2 })).toEqual(defaultState())
+  })
+
+  it('ein Zustand aus der ersten PR-Fassung ohne coverageGaps bekommt die Lücken sichtbar', () => {
+    const alt = { ...changed, layers: { ...changed.layers } } as Record<string, unknown>
+    delete (alt.layers as Record<string, unknown>).coverageGaps
+    const state = parse(JSON.parse(JSON.stringify(alt)))
+    expect(state.layers.coverageGaps).toBe(true)
+    expect(state.layers.isochrones).toBe(true)
+  })
+
+  it('ergänzt fehlende Teile mit dem Standard', () => {
+    const state = parse({ version: 1, layers: { whiteSpots: true } })
+    expect(state.layers).toEqual({ ...defaultLayers(), whiteSpots: true })
+    expect(state.analysis).toBeNull()
+    expect(state.openSection).toBeNull()
+    expect(state.expandedGroups).toEqual([...GROUP_IDS])
+  })
+
+  it('ignoriert unbekannte Keys und ungültige Werte', () => {
+    const state = parse({
+      version: 1,
+      layers: { outlets: true, customers: 'ja', leads: false },
+      analysis: { metric: 'cropType', crop: '', series: 7 },
+      openSection: 'gibtsnicht',
+      expandedGroups: ['potenzial', 'gibtsnicht', 3],
+      extra: 'egal'
+    })
+    expect(state.layers).toEqual({ ...defaultLayers(), leads: false })
+    expect(state).not.toHaveProperty('extra')
+    expect(state.analysis).toEqual({ metric: 'cropType', crop: null, series: null })
+    expect(state.openSection).toBeNull()
+    expect(state.expandedGroups).toEqual(['potenzial'])
+  })
+
+  it('verwirft eine Analyse ohne Kennzahl', () => {
+    expect(parse({ version: 1, analysis: { crop: 'cereals' } }).analysis).toBeNull()
+    expect(parse({ version: 1, analysis: 'cereals' }).analysis).toBeNull()
+  })
+})

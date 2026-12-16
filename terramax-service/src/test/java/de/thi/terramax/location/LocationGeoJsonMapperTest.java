@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -120,7 +120,7 @@ class LocationGeoJsonMapperTest {
         Location location = fullLocation();
         location.note = null;
 
-        JsonNode json = new ObjectMapper().valueToTree(mapper.toFeature(location));
+        JsonNode json = new JsonMapper().valueToTree(mapper.toFeature(location));
         JsonNode props = json.get("properties");
 
         for (String field : List.of("id", "name", "category", "brands", "brand_known", "street", "postcode", "city",
@@ -129,7 +129,7 @@ class LocationGeoJsonMapperTest {
         }
         assertEquals(14, props.size());
         assertTrue(props.get("note").isNull());
-        assertEquals("2026-11-02", props.get("retrieved_at").asText());
+        assertEquals("2026-11-02", props.get("retrieved_at").asString());
         assertEquals(15.410884, json.get("geometry").get("coordinates").get(0).asDouble());
     }
 }

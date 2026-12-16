@@ -20,9 +20,11 @@ export type Kunde = {
   entfernungKm: number | null
   /** Lead statt Bestandskunde (von Hand in "Besuchsplan prüfen" hinzugefügt) */
   lead?: KundeLead | null
-  /** Stand des Halts in TerraMax (Tourdaten.kunde in der process-engine) */
-  status?: 'OFFEN' | 'DOKUMENTIERT' | 'UEBERSPRUNGEN'
+  /** Stand des Halts in TerraMax (Tourdaten.kunde in der process-engine); die Engine lädt ihn zu Beginn jeder Aufgabe neu */
+  status?: HaltStatus
 }
+
+export type HaltStatus = 'DOKUMENTIERT' | 'UEBERSPRUNGEN' | 'OFFEN'
 
 export type Protokoll = {
   gespraechspartner: string
@@ -37,7 +39,7 @@ export type Besuch = {
   kundeId: string
   name: string
   ort: string
-  status: 'DOKUMENTIERT' | 'UEBERSPRUNGEN' | 'OFFEN'
+  status: HaltStatus
   lead?: KundeLead | null
   grund?: string
   /** Protokolle liegen in TerraMax (GET /protocols/{id}); die Engine liefert nur die IDs. */
@@ -70,6 +72,7 @@ export type TourVariablen = {
   besuchsplan?: Kunde[]
   kunde?: Kunde
   besuchBegonnenAm?: string
+  besuchAbgeschlossenAm?: string
   /** ID der Tour im terramax-service; setzt die Engine in "Besuchsplan erzeugen". */
   tourId?: number
   /** Transkript der Sprachnotiz, gesetzt im Schritt "Sprachnotiz". */
@@ -160,7 +163,27 @@ export async function abschliessen(taskId: string, variables: Record<string, Eng
   await request<void>('POST', `/task/${taskId}/complete`, { variables })
 }
 
-/** Bricht die Tour ab (Message "TourAbbrechen" im Modell); danach folgt die Tourübersicht. */
+/**
+ * Ordnet die offenen Besuche während der Tour neu (nur in "Besuch vorbereiten"). Erwartet alle offenen Besuche
+ * einschließlich des aktuellen, der nächste zuerst; danach folgt "Besuch vorbereiten" für den ersten.
+ */
+export async function reihenfolgeAendern(taskId: string, kundenIds: string[]): Promise<void> {
+  await abschliessen(taskId, { neueReihenfolge: json(kundenIds) })
+}
+
+/**
+ * Bricht die Tour ab (Message "TourAbbrechen" im Modell) und beendet sie. Im Modell folgt auf den Abbruch noch "Tour
+ * abschließen" mit der Übersicht; die hat der Nutzer vor dem Bestätigen schon gesehen. Scheitert einer der beiden
+ * Aufrufe, macht ein neuer Versuch dort weiter: Ein zweites "TourAbbrechen" würde die Engine ablehnen.
+ */
 export async function tourAbbrechen(processInstanceId: string): Promise<void> {
-  await request<void>('POST', '/message', { messageName: 'TourAbbrechen', processInstanceId })
+  const abschluss = async () =>
+    (await request<Task[]>('GET', `/task?processInstanceId=${encodeURIComponent(processInstanceId)}`)).find(
+      (task) => task.taskDefinitionKey === 'Task_TourAbschliessen',
+    )
+  if (!(await abschluss())) {
+    await request<void>('POST', '/message', { messageName: 'TourAbbrechen', processInstanceId })
+  }
+  const aufgabe = await abschluss()
+  if (aufgabe) await abschliessen(aufgabe.id)
 }

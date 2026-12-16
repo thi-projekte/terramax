@@ -9,6 +9,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.jboss.resteasy.reactive.ResponseHeader;
 import org.jboss.resteasy.reactive.RestStreamElementType;
 
 import java.time.Instant;
@@ -64,6 +65,8 @@ public class NotificationResource {
     @Path("/stream")
     @Produces(MediaType.SERVER_SENT_EVENTS)
     @RestStreamElementType(MediaType.APPLICATION_JSON)
+    // Nginx Proxy Manager puffert Antworten sonst; dann kämen die Ereignisse nicht live an (#190)
+    @ResponseHeader(name = "X-Accel-Buffering", value = "no")
     public Multi<Notification> stream() {
         String sub = jwt.getSubject();
         Multi<Notification> own = stream.forUser(sub);

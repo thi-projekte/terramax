@@ -1,7 +1,6 @@
 package de.thi.terramax.tour;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import de.thi.terramax.common.ApiErrors;
 import de.thi.terramax.common.ErrorResponse;
 import de.thi.terramax.common.TerraMaxApplication;
@@ -29,6 +28,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.logging.Logger;
+import tools.jackson.core.JacksonException;
 
 /**
  * Stand eines Halts ändern: begonnen, übersprungen, dokumentiert. Alle Aufrufe sind idempotent (wiederholter Aufruf:
@@ -191,7 +191,7 @@ public class TourStopResource {
         try {
             TourRequests.StopTime request = objectMapper.readValue(body, TourRequests.StopTime.class);
             return request == null ? null : request.at();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw ApiErrors.badRequest("Der Body muss leer sein oder {\"at\": \"<ISO-8601-Zeitpunkt>\"} lauten.");
         }
     }

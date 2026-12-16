@@ -2,16 +2,17 @@ import { getCropAnalysis } from './cropAnalysisState'
 import { appendCropPotential } from './cropPotentialPopup'
 import { loadRegionalAgriculture } from './regionalPotential'
 import RegionalAnalysis from './RegionalAnalysis'
+import { resetRegionalAnalysis } from './regionalAnalysisReset'
+import { isCellStatusPopupActive } from './cellPopupMode'
 import { addRegionalDetailsButton } from './regionalPopup'
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
+import './mapFullscreen.css'
+import { GESTEN_LOCALE, istTouchGeraet } from './kooperativeGesten'
 import {
-  CATEGORY_STYLE,
   getLocationAt,
   loadLocationLayers,
-  LOCATION_CATEGORIES,
-  setCategoryVisible,
   type LocationCategory,
   type LocationLoadResult
 } from './locationLayer'
@@ -20,7 +21,6 @@ import { addCustomerLayers } from './customerLayers'
 import { addCustomerPopups } from './customerPopups'
 import { addLeadLayer } from './leadLayer'
 import { useShell } from './shell/shellContext'
-import DealerLayerToggles from './DealerLayerToggles'
 import { fetchLocations } from './locationLayer'
 import { addWhiteSpotLayers } from './whiteSpotLayers'
 import { addCellColourLayer } from './cellColourLayer'
@@ -36,6 +36,20 @@ import { FOKUS_ZOOM, fliegeZuKunde, kundenPopup, type KartenFokus } from './kart
 type LocationState = { status: 'loading' } | LocationLoadResult
 import type { Feature, FeatureCollection, Polygon, MultiPolygon, Point } from 'geojson'
 import { getIsochrone } from './IsochroneLayer'
+import { COVERAGE_COLORS } from './coverageStyle'
+import Kartenmenue, { type FahrzeitBinding } from './kartenmenue/Kartenmenue'
+import type { LayerHints } from './kartenmenue/EbenenBereich'
+import { LAYER_CATALOG } from './kartenmenue/layerCatalog'
+import {
+  OESTERREICH,
+  introGesehen,
+  loadKamera,
+  merkeIntro,
+  merkeKamera,
+  startKamera,
+  startetBeiFokus,
+  type StartPlan
+} from './kartenmenue/kamera'
 
 // Ticket #19: Fahrzeitabdeckung – die Koordinaten liegen in [Längengrad, Breitengrad] vor.
 type SiteProperties = { id: string; name: string }
@@ -170,7 +184,7 @@ function classifyCoverage(
   if (!map.getLayer('ticket19-gap-fill')) {
     map.addLayer({
       id: 'ticket19-gap-fill', type: 'fill', source: 'ticket19-gaps',
-      paint: { 'fill-color': '#ef4444', 'fill-opacity': 0.23 }
+      paint: { 'fill-color': COVERAGE_COLORS.gap, 'fill-opacity': 0.23 }
     }, 'h3-lines')
   }
   setStatus({
@@ -289,7 +303,7 @@ const sites: SiteCollection = {
       id: 'ticket19-sites-points', type: 'circle',
       source: 'ticket19-sites',
       paint: {
-        'circle-radius': 7, 'circle-color': '#2563eb',
+        'circle-radius': 7, 'circle-color': COVERAGE_COLORS.site,
         'circle-stroke-color': '#fff', 'circle-stroke-width': 2
       }
     })
@@ -307,7 +321,7 @@ const sites: SiteCollection = {
   source: 'ticket19-areas',
   layout: { visibility: 'none' },
   paint: {
-    'fill-color': '#3b82f6',
+    'fill-color': COVERAGE_COLORS.zone,
     'fill-opacity': 0.20
   }
 }, 'ticket19-sites-points')
@@ -318,7 +332,7 @@ const sites: SiteCollection = {
   source: 'ticket19-areas',
   layout: { visibility: 'none' },
   paint: {
-    'line-color': '#1d4ed8',
+    'line-color': COVERAGE_COLORS.border,
     'line-width': 2
   }
 }, 'ticket19-sites-points')
@@ -337,7 +351,7 @@ const sites: SiteCollection = {
         source: 'ticket19-customers',
         paint: {
           'circle-radius': 4,
-          'circle-color': ['case', ['get', 'outside'], '#ef4444', '#f59e0b'],
+          'circle-color': ['case', ['get', 'outside'], COVERAGE_COLORS.gap, '#f59e0b'],
           'circle-stroke-color': '#fff', 'circle-stroke-width': 1
         }
       })
@@ -357,24 +371,157 @@ const sites: SiteCollection = {
   }
 }
 
+// Ebenen-Zusatz im Kartenmenü: Anzahl der Standorte bzw. Ladezustand, Leads ohne Adresse
+function locationHint(locations: LocationState, category: LocationCategory): string {
+  if (locations.status === 'loading') return 'lädt …'
+  if (locations.status === 'error') return 'nicht geladen'
+  return String(locations.counts[category])
+}
+
+function layerHints(locations: LocationState, leadsOhneAdresse: number): LayerHints {
+  const hints: LayerHints = {}
+  if (leadsOhneAdresse > 0) hints.leads = `${leadsOhneAdresse} ohne Adresse`
+  for (const def of LAYER_CATALOG) {
+    if (def.locationCategory) hints[def.key] = locationHint(locations, def.locationCategory)
+  }
+  return hints
+}
+
+// Bereich „Fahrzeit“ im Kartenmenü (Ticket #19): Inhalt wie bisher im aufklappbaren Abschnitt
+type FahrzeitProps = Readonly<{
+  binding: FahrzeitBinding
+  status: CoverageStatus
+  simulationMode: boolean
+  candidateLocation: string | null
+  onToggleSimulation: () => void
+}>
+
+function FahrzeitInhalt({ binding, status, simulationMode, candidateLocation, onToggleSimulation }: FahrzeitProps) {
+  return (
+    <div>
+      <label style={{ display: 'block', margin: '0 0 10px' }}>
+        <input
+          type="checkbox"
+          checked={binding.zonesVisible}
+          onChange={(e) => binding.setZonesVisible(e.target.checked)}
+        />
+        {' '}Fahrzeitzonen auf Karte anzeigen
+      </label>
+      <label style={{ display: 'block', margin: '0 0 10px' }}>
+        <input
+          type="checkbox"
+          checked={binding.gapsVisible}
+          onChange={(e) => binding.setGapsVisible(e.target.checked)}
+        />
+        {' '}Versorgungslücken (außerhalb 60 Min.) anzeigen
+      </label>
+
+      {/* Farben mit var(--km-…): im dunklen Kartenmenü dessen Sekundärschrift */}
+      <p style={{ margin: '0 0 8px', color: 'var(--km-muted, #555)' }}>{status.text}</p>
+
+      {status.outsideCells !== null && (
+        <>
+          <div>
+            H3-Zellen außerhalb:{' '}
+            <strong>{status.outsideCells}</strong>
+          </div>
+
+          <div>
+            Agrarfläche in diesen Zellen:{' '}
+            <strong>
+              {status.outsideCropHectares?.toLocaleString(
+                'de-DE',
+                { maximumFractionDigits: 0 }
+              ) ?? '–'}{' '}
+              ha
+            </strong>
+          </div>
+
+          <div>
+            Kunden außerhalb:{' '}
+            <strong>
+              {status.outsideCustomers ?? 'Noch keine Kundendaten'}
+            </strong>
+          </div>
+
+          <p style={{ fontSize: '10px', color: 'var(--km-muted, #555)' }}>
+            H3-Zellen über Mittelpunkt klassifiziert (Näherung).
+            Hektar beziehen sich auf sämtliche erfassten Agrarflächen.
+          </p>
+          <Konfidenz quellen={coverageSources(status)} />
+        </>
+      )}
+
+      <button
+        type="button"
+        onClick={onToggleSimulation}
+        style={{
+          marginTop: '10px',
+          padding: '10px 12px',
+          width: '100%',
+          backgroundColor: '#2563eb',
+          color: '#ffffff',
+          border: 'none',
+          borderRadius: '6px',
+          fontSize: '12px',
+          fontWeight: 'bold',
+          cursor: 'pointer'
+        }}
+      >
+        {simulationMode
+          ? 'Simulation abbrechen'
+          : 'Neuen Standort auf Karte setzen'}
+      </button>
+
+      {simulationMode && (
+        <p>Jetzt auf die Karte klicken.</p>
+      )}
+
+      {candidateLocation && (
+        <p>Teststandort: {candidateLocation}</p>
+      )}
+    </div>
+  )
+}
+
 type Props = Readonly<{
   /** Höhe der Karte, z. B. '520px' oder 'calc(100vh - 220px)' */
   height?: string
-  /** Abschnitt „Fahrzeitabdeckung (60 Min.)“ mit Standortsimulation anzeigen (Dealer-Sichten) */
+  /** Bereich „Fahrzeit“ (60 Min.) mit Standortsimulation im Kartenmenü anzeigen (Dealer-Sichten) */
   showCoverage?: boolean
   /** Kunde, den die Karte zeigen soll („Auf der Karte zeigen“ in der Glocke, #131) */
   fokus?: KartenFokus | null
 }>
 
-export default function AustriaMap({ height = '600px', showCoverage = true, fokus = null }: Props) {
-  const [showIsochrones, setShowIsochrones] = useState(false)
+export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))', showCoverage = true, fokus = null }: Props) {
   const mapContainer = useRef<HTMLDivElement>(null)
+  const [fullscreen, setFullscreen] = useState(false)
+
+  useEffect(() => {
+    if (!fullscreen) return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector('dialog[open]')
+      ) {
+        setFullscreen(false)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [fullscreen])
   const mapRef = useRef<mapboxgl.Map | null>(null)
-  // Kunde aus der Glocke: Vor dem Einstiegsflug fliegt die Karte gleich dorthin statt nach Österreich,
-  // danach direkt. erledigt merkt sich, welcher Klick schon angezeigt wurde.
+  // Kunde aus der Glocke: Beim Intro fliegt die Karte gleich dorthin statt nach Österreich, ohne Intro startet sie
+  // dort; ist die Karte schon da, fliegt sie direkt. erledigt merkt sich, welcher Klick schon angezeigt wurde.
   const fokusRef = useRef<KartenFokus | null>(fokus)
   const erledigtRef = useRef<number | null>(null)
   const flugRef = useRef<'warten' | 'fliegt' | 'fertig'>('warten')
+  // Startbild (#185): Intro nur einmal je Sitzung, sonst der gemerkte Ausschnitt. Als Ref, damit der doppelte
+  // Effekt im StrictMode dasselbe Startbild bekommt und das Intro nicht schon beim ersten Durchlauf verbraucht.
+  const startRef = useRef<StartPlan | null>(null)
   // „Lead öffnen“ im Lead-Popup (#126): aktueller Callback per Ref, weil die Karte nur einmal geladen wird
   const { oeffneLead } = useShell()
   const oeffneLeadRef = useRef(oeffneLead)
@@ -382,22 +529,24 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
     oeffneLeadRef.current = oeffneLead
   }, [oeffneLead])
   const [leadsOhneAdresse, setLeadsOhneAdresse] = useState(0)
+  // Karte für das Kartenmenü (#185); als State, damit das Menü sie bekommt, sobald sie erzeugt ist
+  const [mapInstance, setMapInstance] = useState<mapboxgl.Map | null>(null)
+
+  // #184: Mapbox an Änderungen der Containergröße anpassen.
   useEffect(() => {
-  const map = mapRef.current
-  if (!map) return
+    const container = mapContainer.current
+    if (!container || !mapInstance) return
 
-  const visibility = showIsochrones ? 'visible' : 'none'
+    const observer = new ResizeObserver(() => mapInstance.resize())
+    observer.observe(container)
 
-  for (const id of [
-    'ticket19-isochrones',
-    'ticket19-borders',
-    'ticket19-gap-fill'
-  ]) {
-    if (map.getLayer(id)) {
-      map.setLayoutProperty(id, 'visibility', visibility)
-    }
-  }
-}, [showIsochrones])
+    return () => observer.disconnect()
+  }, [mapInstance])
+
+  // Im Vollbild gibt es keine Seite zum Scrollen: dort verschiebt wieder ein Finger die Karte
+  useEffect(() => {
+    mapInstance?.setCooperativeGestures(istTouchGeraet() && !fullscreen)
+  }, [mapInstance, fullscreen])
 
   const [locations, setLocations] = useState<LocationState>({
     status: 'loading'
@@ -587,29 +736,13 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
             box.append(confidence)
 
             appendCropPotential(box, map, item.h3Index)
-            addRegionalDetailsButton(box, item.h3Index)
+            addRegionalDetailsButton(box, item.h3Index, { entfernungKm: item.distanceKm })
             new mapboxgl.Popup({ closeButton: true, maxWidth: '340px' })
                 .setLngLat([item.lng, item.lat])
                 .setDOMContent(box)
                 .addTo(map)
         })
     }
-  const [visible, setVisible] = useState<Record<LocationCategory, boolean>>({
-    competitor: true,
-    mixed_competitor: true,
-    john_deere: true
-  })
-  useEffect(() => {
-    const map = mapRef.current
-    if (!map || !map.getLayer('ticket19-sites-points')) return
-    const visibility = visible.john_deere ? 'visible' : 'none'
-    map.setLayoutProperty('ticket19-sites-points', 'visibility', visibility)
-  }, [visible.john_deere])
-
-  const toggleCategory = (category: LocationCategory, checked: boolean) => {
-    setVisible((current) => ({ ...current, [category]: checked }))
-    if (mapRef.current) setCategoryVisible(mapRef.current, category, checked)
-  }
   const simulationModeRef = useRef(false)
   const [simulationMode, setSimulationMode] = useState(false)
   const [coverageStatus, setCoverageStatus] = useState<CoverageStatus>({
@@ -633,21 +766,34 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
     let disposed = false
     let animationTimer: ReturnType<typeof setTimeout> | undefined
     let marker: mapboxgl.Marker | undefined
+    let unbindKamera: (() => void) | undefined
 
-    // Zuerst die gesamte Erdkugel anzeigen
+    startRef.current ??= startKamera(fokusRef.current, loadKamera(), introGesehen())
+    const start = startRef.current
+    if (start.intro) merkeIntro()
+
+    // Beim Intro zuerst die gesamte Erdkugel, sonst gleich der gemerkte Ausschnitt
     const map = new mapboxgl.Map({
       container: mapContainer.current,
       accessToken: token,
       style: 'mapbox://styles/mapbox/satellite-streets-v12',
       projection: 'globe',
-      center: [5, 20],
-      zoom: 1.5,
-      pitch: 0,
-      bearing: 0,
-      antialias: true
+      center: [...start.kamera.center],
+      zoom: start.kamera.zoom,
+      pitch: start.kamera.pitch,
+      bearing: start.kamera.bearing,
+      antialias: true,
+      // Touch: ein Finger scrollt die Seite, zwei verschieben die Karte (im Vollbild wieder aus, siehe unten)
+      cooperativeGestures: istTouchGeraet(),
+      locale: GESTEN_LOCALE,
+      // ODbL verlangt die Nennung; steht so immer sichtbar in der Attribution
+      customAttribution: 'Datenquellen: OpenStreetMap-Mitwirkende (ODbL), Firmenwebseiten'
     })
 
     mapRef.current = map
+    setMapInstance(map)
+    // Ohne Intro gleich mitschreiben, beim Intro erst nach dem Flug (sonst würde der Globus gemerkt)
+    if (!start.intro) unbindKamera = merkeKamera(map)
 
     map.on('cropanalysischange', () => {
       setCropName(getCropAnalysis(map)?.name)
@@ -754,7 +900,8 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
         // Pop-up mit echten Hektarwerten
         map.on('click', 'h3-fill', (event) => {
           if (simulationModeRef.current) return
-          if (map.getLayer('cell-colours-fill') && map.getLayoutProperty('cell-colours-fill', 'visibility') !== 'none') return
+          // Marktlücken eingeblendet: Den Klick beantwortet das Zellstatus-Popup (siehe cellPopupMode.ts)
+          if (isCellStatusPopupActive(map)) return
           const cell = event.features?.[0]
           if (!cell) return
           // Standort an dieser Stelle hat Vorrang (dessen Popup öffnet locationLayer)
@@ -851,41 +998,6 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
           }
         })
 
-        // Nach dem Kameraflug die H3-Daten weich einblenden
-        const showH3Grid = () => {
-          if (disposed) return
-
-          map.setPaintProperty('h3-fill', 'fill-opacity', 0.85)
-          map.setPaintProperty('h3-lines', 'line-opacity', 1)
-        }
-
-        // Kameraflug vom Globus nach Österreich, oder direkt zum Kunden aus der Glocke
-        const startFlight = () => {
-          if (disposed) return
-
-          const ziel = fokusRef.current
-          if (ziel) erledigtRef.current = ziel.key
-          flugRef.current = 'fliegt'
-          map.once('moveend', () => {
-            showH3Grid()
-            flugRef.current = 'fertig'
-            if (ziel && !disposed) kundenPopup(map, ziel)
-          })
-
-          map.flyTo({
-            center: ziel ? [ziel.longitude, ziel.latitude] : [14.2, 47.6],
-            zoom: ziel ? FOKUS_ZOOM : 6.1,
-            pitch: 0,
-            bearing: 0,
-            duration: 6000,
-            curve: 1.5,
-            essential: true
-          })
-        }
-
-        // Die Erdkugel zuerst kurz sichtbar lassen
-        animationTimer = setTimeout(startFlight, 1500)
-
         console.log(
           `H3-Raster geladen: ${features.length} Zellen`
         )
@@ -896,6 +1008,59 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
         if (!disposed) {
           console.error('Fehler beim Laden der Daten:', error)
         }
+      }
+
+      // Nach dem Kameraflug die H3-Daten weich einblenden
+      const showH3Grid = () => {
+        if (disposed || !map.getLayer('h3-fill')) return
+
+        map.setPaintProperty('h3-fill', 'fill-opacity', 0.85)
+        map.setPaintProperty('h3-lines', 'line-opacity', 1)
+      }
+
+      // Intro: Kameraflug vom Globus nach Österreich, oder direkt zum Kunden aus der Glocke
+      const startFlight = () => {
+        if (disposed) return
+
+        const ziel = fokusRef.current
+        if (ziel) erledigtRef.current = ziel.key
+        flugRef.current = 'fliegt'
+        map.once('moveend', () => {
+          showH3Grid()
+          flugRef.current = 'fertig'
+          if (disposed) return
+          unbindKamera = merkeKamera(map)
+          if (ziel) kundenPopup(map, ziel)
+        })
+
+        map.flyTo({
+          center: ziel ? [ziel.longitude, ziel.latitude] : [...OESTERREICH.center],
+          zoom: ziel ? FOKUS_ZOOM : OESTERREICH.zoom,
+          pitch: 0,
+          bearing: 0,
+          duration: 6000,
+          curve: 1.5,
+          essential: true
+        })
+      }
+
+      // Ohne Intro: Raster gleich zeigen; ein Fokus aus der Glocke bekommt sein Popup bzw. seinen Flug
+      const startDirect = () => {
+        showH3Grid()
+        flugRef.current = 'fertig'
+        const ziel = fokusRef.current
+        if (!ziel) return
+        erledigtRef.current = ziel.key
+        if (startetBeiFokus(start, ziel)) kundenPopup(map, ziel)
+        else fliegeZuKunde(map, ziel)
+      }
+
+      // Der Start hängt nicht an den Geodaten: auch ohne Geo-Service fliegt das Intro und der Ausschnitt wird gemerkt
+      if (start.intro) {
+        // Die Erdkugel zuerst kurz sichtbar lassen
+        if (!disposed) animationTimer = setTimeout(startFlight, 1500)
+      } else if (!disposed) {
+        startDirect()
       }
 
       // Eigene Ebenen (Dealer Principal) vor den Standorten laden, damit die Standorte oben liegen
@@ -919,7 +1084,9 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
     return () => {
       disposed = true
       if (animationTimer) clearTimeout(animationTimer)
+      unbindKamera?.()
       mapRef.current = null
+      setMapInstance(null)
       marker?.remove()
       map.remove()
     }
@@ -944,222 +1111,80 @@ export default function AustriaMap({ height = '600px', showCoverage = true, foku
   }, [fokus])
 
   return (
-    <div style={{ position: 'relative', width: '100%' }}>
-      <div
-  ref={mapContainer}
-  style={{
-    width: '100%',
-    height,
-    background: '#101827'
-  }}
-/>
-
-<div
-        style={{
-
-          position: 'absolute',
-          top: '12px',
-          left: '15px',
-          bottom: '12px',
-          zIndex: 3,
-          background: 'rgba(255,255,255,0.96)',
-          color: '#222',
-          padding: '12px',
-          borderRadius: '8px',
-          boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
-          fontSize: '12px',
-          textAlign: 'left',
-          width: '280px',
-          maxWidth: 'calc(100% - 30px)',
-          boxSizing: 'border-box',
-          overflowY: 'auto'
-        }}
+    <div className={`km-host${fullscreen ? ' map-fullscreen' : ''}`}>
+      <button
+        type="button"
+        className="map-fullscreen-toggle"
+        aria-label={fullscreen ? 'Vollbild verlassen' : 'Karte im Vollbild anzeigen'}
+        aria-pressed={fullscreen}
+        title={fullscreen ? 'Vollbild verlassen (Esc)' : 'Vollbild'}
+        onClick={() => setFullscreen(value => !value)}
       >
-                <RegionalAnalysis mapRef={mapRef} />
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {fullscreen
+            ? <path d="M4 9h5V4 M20 9h-5V4 M4 15h5v5 M20 15h-5v5" />
+            : <path d="M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5" />}
+        </svg>
+      </button>
+      <div
+        ref={mapContainer}
+        className="terramax-map-canvas"
+        style={{
+          width: '100%',
+          height,
+          background: '#101827'
+        }}
+      />
 
-        {/* Ticket #19 */}
-        {showCoverage && (
-        <details style={{
-  marginTop: '16px',
-  paddingTop: '12px',
-  borderTop: '1px solid #ddd'
-}}>
-  <summary style={{ cursor: 'pointer', fontWeight: 'bold' }}>
-    Fahrzeitabdeckung (60 Min.)
-  </summary>
-  <label style={{ display: 'block', margin: '10px 0' }}>
-  <input
-    type="checkbox"
-    checked={showIsochrones}
-    onChange={(e) => setShowIsochrones(e.target.checked)}
-  />
-  {' '}Fahrzeitzonen auf Karte anzeigen
-</label>
-
-          {coverageStatus.outsideCells !== null && (
-            <>
-              <div>
-                H3-Zellen außerhalb:{' '}
-                <strong>{coverageStatus.outsideCells}</strong>
-              </div>
-
-              <div>
-                Agrarfläche in diesen Zellen:{' '}
-                <strong>
-                  {coverageStatus.outsideCropHectares?.toLocaleString(
-                    'de-DE',
-                    { maximumFractionDigits: 0 }
-                  ) ?? '–'}{' '}
-                  ha
-                </strong>
-              </div>
-
-              <div>
-                Kunden außerhalb:{' '}
-                <strong>
-                  {coverageStatus.outsideCustomers === null
-                    ? 'Noch keine Kundendaten'
-                    : coverageStatus.outsideCustomers}
-                </strong>
-              </div>
-
-              <p style={{ fontSize: '10px', color: '#555' }}>
-                H3-Zellen über Mittelpunkt klassifiziert (Näherung).
-                Hektar beziehen sich auf sämtliche erfassten Agrarflächen.
-              </p>
-                <Konfidenz quellen={coverageSources(coverageStatus)} />
-            </>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
+      <Kartenmenue
+        map={mapInstance}
+        fokus={fokus}
+        hints={layerHints(locations, leadsOhneAdresse)}
+        onResetAnalysis={() => {
+          if (mapRef.current) resetRegionalAnalysis(mapRef.current)
+        }}
+        analyse={(binding) => (
+          <RegionalAnalysis
+            key={binding.resetKey}
+            mapRef={mapRef}
+            embedded
+            initialAnalysis={binding.initialAnalysis}
+            onAnalysisChange={binding.onAnalysisChange}
+          />
+        )}
+        empfehlungen={
+          <RecommendationList
+            embedded
+            items={recommendations}
+            onSelect={selectRecommendation}
+            cropName={cropName}
+          />
+        }
+        fahrzeit={showCoverage ? (binding) => (
+          <FahrzeitInhalt
+            binding={binding}
+            status={coverageStatus}
+            simulationMode={simulationMode}
+            candidateLocation={candidateLocation}
+            onToggleSimulation={() => {
               simulationModeRef.current = !simulationModeRef.current
               setSimulationMode(simulationModeRef.current)
+              // Die Simulation berechnet die Lücken neu; sie sollen dann auch zu sehen sein
+              if (simulationModeRef.current) binding.setGapsVisible(true)
             }}
-            style={{
-  marginTop: '10px',
-  padding: '10px 12px',
-  width: '100%',
-  backgroundColor: '#2563eb',
-  color: '#ffffff',
-  border: 'none',
-  borderRadius: '6px',
-  fontSize: '12px',
-  fontWeight: 'bold',
-  cursor: 'pointer'
-}}
-          >
-            {simulationMode
-              ? 'Simulation abbrechen'
-              : 'Neuen Standort auf Karte setzen'}
-          </button>
-
-          {simulationMode && (
-            <p>Jetzt auf die Karte klicken.</p>
-          )}
-
-          {candidateLocation && (
-            <p>Teststandort: {candidateLocation}</p>
-          )}
-        </details>
-        )}
-
-        <RecommendationList
-          items={recommendations}
-          onSelect={selectRecommendation}
-          cropName={cropName}
-        />
-        {/* Händlerstandorte */}
-        <div
-          style={{
-            marginTop: '16px',
-            paddingTop: '12px',
-            borderTop: '1px solid #ddd'
-          }}
-        >
-          <strong>Händlerstandorte</strong>
-        </div>
-
-        {locations.status === 'error' ? (
-          <div
-            style={{
-              marginTop: '7px',
-              color: '#b91c1c'
-            }}
-          >
-            Standorte konnten nicht geladen werden
-          </div>
-        ) : (
-          LOCATION_CATEGORIES.map((category) => {
-            const { color, label, suffix } = CATEGORY_STYLE[category]
-
-            const count =
-              locations.status === 'ok'
-                ? locations.counts[category]
-                : null
-
-            const details = [count, suffix].filter(
-              (v) => v !== null && v !== undefined
-            )
-
-            return (
-              <label
-                key={category}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  marginTop: '7px',
-                  cursor: 'pointer'
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={visible[category]}
-                  disabled={locations.status !== 'ok'}
-                  onChange={(event) =>
-                    toggleCategory(category, event.target.checked)
-                  }
-                  style={{ margin: 0 }}
-                />
-
-                <span
-                  style={{
-                    display: 'inline-block',
-                    width: '12px',
-                    height: '12px',
-                    flexShrink: 0,
-                    borderRadius: '50%',
-                    background: color,
-                    border: '2px solid #fff',
-                    boxShadow: '0 0 0 1px #aaa'
-                  }}
-                />
-
-                {details.length > 0
-                  ? `${label} (${details.join(', ')})`
-                  : label}
-              </label>
-            )
-          })
-        )}
-
-
-        <DealerLayerToggles mapRef={mapRef} leadsOhneAdresse={leadsOhneAdresse} />
-
-        <div
-          style={{
-            marginTop: '10px',
-            fontSize: '10px',
-            color: '#666'
-          }}
-        >
-          Datenquellen: OpenStreetMap-Mitwirkende (ODbL),
-          Firmenwebseiten
-        </div>
-      </div>
+          />
+        ) : undefined}
+      />
     </div>
   )
 }
-

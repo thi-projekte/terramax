@@ -284,7 +284,8 @@ const clusterLayerId = (c: LocationCategory) => `locations-${c}-clusters`
 const countLayerId = (c: LocationCategory) => `locations-${c}-count`
 const pointLayerId = (c: LocationCategory) => `locations-${c}-points`
 
-const layerIds = (c: LocationCategory) => [
+/** Alle Mapbox-Layer einer Kategorie (Cluster, Zahl, Punkt), z. B. für das Kartenmenü. */
+export const locationLayerIds = (c: LocationCategory): string[] => [
   clusterLayerId(c),
   countLayerId(c),
   pointLayerId(c)
@@ -423,11 +424,11 @@ export function getLocationAt(
 
 /** Blendet alle Layer einer Kategorie ein oder aus (für die Checkboxen der Legende). */
 export function setCategoryVisible(
-  map: mapboxgl.Map,
+  map: Pick<mapboxgl.Map, 'getLayer' | 'setLayoutProperty'>,
   category: LocationCategory,
   visible: boolean
 ): void {
-  for (const id of layerIds(category)) {
+  for (const id of locationLayerIds(category)) {
     if (map.getLayer(id)) {
       map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none')
     }
