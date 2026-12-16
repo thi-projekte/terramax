@@ -37,13 +37,15 @@ type LocationState = { status: 'loading' } | LocationLoadResult
 import type { Feature, FeatureCollection, Polygon, MultiPolygon, Point } from 'geojson'
 import { getIsochrone } from './IsochroneLayer'
 import { COVERAGE_COLORS } from './coverageStyle'
-import Kartenmenue, { type FahrzeitBinding } from './kartenmenue/Kartenmenue'
+import Kartenmenue, { type FahrzeitBinding, type KameraSteuerung } from './kartenmenue/Kartenmenue'
+import { hasRole, ROLES } from './roles'
 import type { LayerHints } from './kartenmenue/EbenenBereich'
 import { LAYER_CATALOG } from './kartenmenue/layerCatalog'
 import { MARKET_GRID_COLORS } from './marketGridStyle'
 import {
   OESTERREICH,
   introGesehen,
+  kameraVon,
   loadKamera,
   merkeIntro,
   merkeKamera,
@@ -515,6 +517,20 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [fullscreen])
   const mapRef = useRef<mapboxgl.Map | null>(null)
+  // Gespeicherte Kartenansichten (#188): nur der Dealer Principal, und nur für sich selbst
+  const [eigeneAnsichten] = useState(() => hasRole(ROLES.DEALER_PRINCIPAL))
+  const [kameraSteuerung] = useState<KameraSteuerung>(() => ({
+    get: () => (mapRef.current ? kameraVon(mapRef.current) : null),
+    fly: (ziel) => {
+      mapRef.current?.flyTo({
+        center: [ziel.center[0], ziel.center[1]],
+        zoom: ziel.zoom,
+        bearing: ziel.bearing,
+        pitch: ziel.pitch,
+        essential: true
+      })
+    }
+  }))
   // Kunde aus der Glocke: Beim Intro fliegt die Karte gleich dorthin statt nach Österreich, ohne Intro startet sie
   // dort; ist die Karte schon da, fliegt sie direkt. erledigt merkt sich, welcher Klick schon angezeigt wurde.
   const fokusRef = useRef<KartenFokus | null>(fokus)
@@ -1151,6 +1167,8 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
       <Kartenmenue
         map={mapInstance}
         fokus={fokus}
+        eigeneAnsichten={eigeneAnsichten}
+        kamera={kameraSteuerung}
         hints={layerHints(locations, leadsOhneAdresse)}
         onResetAnalysis={() => {
           if (mapRef.current) resetRegionalAnalysis(mapRef.current)

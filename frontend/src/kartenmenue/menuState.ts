@@ -21,6 +21,8 @@ export type KartenmenueState = Readonly<{
   analysis: AnalysisSelection | null
   openSection: SectionId | null
   expandedGroups: readonly GroupId[]
+  /** Block „Ansichten“ im Bereich Ebenen aufgeklappt */
+  viewsExpanded: boolean
 }>
 
 export type PresetId = 'marktluecken' | 'abdeckung' | 'wettbewerb' | 'standard'
@@ -41,7 +43,8 @@ export function defaultState(): KartenmenueState {
     layers: defaultLayers(),
     analysis: null,
     openSection: null,
-    expandedGroups: [...GROUP_IDS]
+    expandedGroups: [...GROUP_IDS],
+    viewsExpanded: true
   }
 }
 
@@ -78,7 +81,7 @@ export function applyPreset(state: KartenmenueState, id: PresetId): KartenmenueS
   return preset ? { ...state, layers: { ...preset.layers } } : state
 }
 
-function sameLayers(a: LayerVisibility, b: LayerVisibility): boolean {
+export function sameLayers(a: LayerVisibility, b: LayerVisibility): boolean {
   return LAYER_KEYS.every((key) => a[key] === b[key])
 }
 
@@ -107,7 +110,7 @@ export function setAnalysis(state: KartenmenueState, analysis: AnalysisSelection
   return { ...state, analysis }
 }
 
-function sameAnalysis(a: AnalysisSelection | null, b: AnalysisSelection | null): boolean {
+export function sameAnalysis(a: AnalysisSelection | null, b: AnalysisSelection | null): boolean {
   return a?.metric === b?.metric && a?.crop === b?.crop && a?.series === b?.series
 }
 
@@ -142,6 +145,19 @@ export function toggleGroup(state: KartenmenueState, group: GroupId): Kartenmenu
     ? state.expandedGroups.filter((g) => g !== group)
     : [...state.expandedGroups, group]
   return { ...state, expandedGroups: expanded }
+}
+
+/** Klappt den Block „Ansichten“ im Bereich Ebenen auf bzw. zu. */
+export function toggleViews(state: KartenmenueState): KartenmenueState {
+  return { ...state, viewsExpanded: !state.viewsExpanded }
+}
+
+/** Übernimmt Ebenen und Analyse einer gespeicherten Ansicht (#188); offener Bereich und Klappzustände bleiben. */
+export function applyView(
+  state: KartenmenueState,
+  view: Readonly<{ layers: LayerVisibility; analysis: AnalysisSelection | null }>
+): KartenmenueState {
+  return { ...state, layers: { ...view.layers }, analysis: view.analysis }
 }
 
 /**
@@ -224,7 +240,7 @@ function optionalString(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null
 }
 
-function parseLayers(value: unknown): LayerVisibility {
+export function parseLayers(value: unknown): LayerVisibility {
   const layers: Record<LayerKey, boolean> = { ...defaultLayers() }
   if (!isRecord(value)) return layers
   for (const key of LAYER_KEYS) {
@@ -234,7 +250,7 @@ function parseLayers(value: unknown): LayerVisibility {
   return layers
 }
 
-function parseAnalysis(value: unknown): AnalysisSelection | null {
+export function parseAnalysis(value: unknown): AnalysisSelection | null {
   if (!isRecord(value) || typeof value.metric !== 'string' || value.metric === '') return null
   return { metric: value.metric, crop: optionalString(value.crop), series: optionalString(value.series) }
 }
@@ -256,6 +272,7 @@ export function parse(value: unknown): KartenmenueState {
     layers: parseLayers(value.layers),
     analysis: parseAnalysis(value.analysis),
     openSection: includes(SECTION_IDS, value.openSection) ? value.openSection : null,
-    expandedGroups: parseGroups(value.expandedGroups)
+    expandedGroups: parseGroups(value.expandedGroups),
+    viewsExpanded: typeof value.viewsExpanded === 'boolean' ? value.viewsExpanded : true
   }
 }

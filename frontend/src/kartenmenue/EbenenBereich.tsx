@@ -8,7 +8,8 @@ import {
   type LayerKey,
   type LegendEntry
 } from './layerCatalog'
-import { activePreset, PRESETS, type KartenmenueState, type PresetId } from './menuState'
+import AnsichtenBlock, { type EigeneAnsichten } from './AnsichtenBlock'
+import type { KartenmenueState, PresetId } from './menuState'
 
 export type LayerHints = Partial<Record<LayerKey, string>>
 
@@ -20,6 +21,10 @@ type Props = Readonly<{
   onToggleLayer: (key: LayerKey, visible: boolean) => void
   onPreset: (id: PresetId) => void
   onToggleGroup: (group: GroupId) => void
+  /** Block „Ansichten“ auf- und zuklappen */
+  onToggleViews: () => void
+  /** Nur für den Dealer Principal: eigene gespeicherte Ansichten (#188) */
+  eigeneAnsichten?: EigeneAnsichten | null
 }>
 
 /** Viertelkreise in den Farben, z. B. für Gebiete mit eigener Farbe je Verkäufer */
@@ -105,31 +110,21 @@ function LayerRow({ def, checked, hint, infoOpen, onToggle, onInfo }: RowProps) 
   )
 }
 
-function Presets({ state, onPreset }: Readonly<Pick<Props, 'state' | 'onPreset'>>) {
-  const active = activePreset(state)
-  return (
-    <div className="km-presets" role="group" aria-label="Vordefinierte Ansichten">
-      {PRESETS.map((preset) => (
-        <button
-          key={preset.id}
-          type="button"
-          className={`btn sm${active === preset.id ? ' on' : ''}`}
-          aria-pressed={active === preset.id}
-          onClick={() => onPreset(preset.id)}
-        >
-          {preset.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-export default function EbenenBereich({ state, hints = {}, hiddenLayers = [], onToggleLayer, onPreset, onToggleGroup }: Props) {
+export default function EbenenBereich({
+  state,
+  hints = {},
+  hiddenLayers = [],
+  onToggleLayer,
+  onPreset,
+  onToggleGroup,
+  onToggleViews,
+  eigeneAnsichten
+}: Props) {
   const [info, setInfo] = useState<LayerKey | null>(null)
 
   return (
     <>
-      <Presets state={state} onPreset={onPreset} />
+      <AnsichtenBlock state={state} onPreset={onPreset} onToggle={onToggleViews} eigene={eigeneAnsichten} />
       {GROUP_IDS.map((group) => {
         const layers = layersOfGroup(group).filter((def) => !hiddenLayers.includes(def.key))
         if (layers.length === 0) return null
