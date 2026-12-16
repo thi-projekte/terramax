@@ -1,8 +1,8 @@
 package de.thi.terramax.mapview;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import de.thi.terramax.common.ApiErrors;
 import java.nio.charset.StandardCharsets;
 
@@ -47,7 +47,7 @@ final class MapViewInput {
         String json;
         try {
             json = mapper.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw ApiErrors.badRequest("config ist kein gültiges JSON");
         }
         if (json.getBytes(StandardCharsets.UTF_8).length > CONFIG_MAX_BYTES) {

@@ -1,6 +1,6 @@
 package de.thi.terramax.mapview;
 
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ObjectNode;
 import de.thi.terramax.common.ClockProducer;
 import java.time.OffsetDateTime;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
