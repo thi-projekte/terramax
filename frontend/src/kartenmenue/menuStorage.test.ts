@@ -19,6 +19,16 @@ describe('loadState', () => {
     expect(loadState()).toEqual(state)
   })
 
+  it('lädt einen alten Zustand ohne Marktraster unter demselben Schlüssel, das Raster ist dann sichtbar', () => {
+    const alt = setLayer(setLayer(defaultState(), 'territories', false), 'whiteSpots', true)
+    const { marketGrid: _neu, ...alteLayers } = alt.layers
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...alt, layers: alteLayers }))
+    const state = loadState()
+    expect(state.layers.marketGrid).toBe(true)
+    expect(state.layers.territories).toBe(false)
+    expect(state.layers.whiteSpots).toBe(true)
+  })
+
   it('liefert bei kaputtem Inhalt den Standard', () => {
     localStorage.setItem(STORAGE_KEY, '{kaputt')
     expect(loadState()).toEqual(defaultState())

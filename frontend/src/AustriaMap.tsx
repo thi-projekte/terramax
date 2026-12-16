@@ -3,7 +3,7 @@ import { appendCropPotential } from './cropPotentialPopup'
 import { loadRegionalAgriculture } from './regionalPotential'
 import RegionalAnalysis from './RegionalAnalysis'
 import { resetRegionalAnalysis } from './regionalAnalysisReset'
-import { isCellStatusPopupActive } from './cellPopupMode'
+import { isMarketGridPopupActive } from './cellPopupMode'
 import { addRegionalDetailsButton } from './regionalPopup'
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
@@ -40,6 +40,7 @@ import { COVERAGE_COLORS } from './coverageStyle'
 import Kartenmenue, { type FahrzeitBinding } from './kartenmenue/Kartenmenue'
 import type { LayerHints } from './kartenmenue/EbenenBereich'
 import { LAYER_CATALOG } from './kartenmenue/layerCatalog'
+import { MARKET_GRID_COLORS } from './marketGridStyle'
 import {
   OESTERREICH,
   introGesehen,
@@ -850,10 +851,10 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
                   hektar === undefined ? 'unbekannt' : 'vorläufig',
                 marketPotential: regional.scores.get(h3Index) ?? null,
                 color: regional.scores.has(h3Index)
-                  ? ['#fce5a4', '#f6ad55', '#e76f51', '#b83280', '#7028a0'][
+                  ? MARKET_GRID_COLORS.scale[
                       Math.min(4, Math.floor(regional.scores.get(h3Index)! / 20))
                     ]
-                  : '#9ca3af'
+                  : MARKET_GRID_COLORS.unknown
               }
             }
           }
@@ -867,7 +868,8 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
           }
         })
 
-        // H3-Sechsecke zunächst unsichtbar halten
+        // H3-Sechsecke zunächst unsichtbar halten (Opacity, für das Einblenden nach dem Flug). Ein- und
+        // ausgeschaltet werden sie über den Schalter „Marktraster“ im Kartenmenü (layout visibility, applyLayers.ts).
         map.addLayer({
           id: 'h3-fill',
           type: 'fill',
@@ -887,7 +889,7 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
           type: 'line',
           source: 'h3-grid',
           paint: {
-            'line-color': '#146b50',
+            'line-color': MARKET_GRID_COLORS.line,
             'line-width': 0.6,
             'line-opacity': 0,
             'line-opacity-transition': {
@@ -900,8 +902,8 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
         // Pop-up mit echten Hektarwerten
         map.on('click', 'h3-fill', (event) => {
           if (simulationModeRef.current) return
-          // Marktlücken eingeblendet: Den Klick beantwortet das Zellstatus-Popup (siehe cellPopupMode.ts)
-          if (isCellStatusPopupActive(map)) return
+          // Marktraster aus oder Marktlücken eingeblendet (dann antwortet das Zellstatus-Popup): kein Hektar-Popup
+          if (!isMarketGridPopupActive(map)) return
           const cell = event.features?.[0]
           if (!cell) return
           // Standort an dieser Stelle hat Vorrang (dessen Popup öffnet locationLayer)

@@ -6,6 +6,7 @@ import { CUSTOMER_COLORS } from '../customerLayers'
 import { WHITE_SPOT_COLORS, WHITE_SPOT_MIN_POINTS } from '../whiteSpotLayers'
 import { LEAD_STATUS_COLORS } from '../leadLayerData'
 import { COVERAGE_COLORS } from '../coverageStyle'
+import { MARKET_GRID_COLORS } from '../marketGridStyle'
 import { TERRITORY_LEGEND_COLORS } from '../territoryLayers'
 import { DATENQUELLEN } from '../konfidenz/datenquellen'
 import { STATUS_LABEL } from '../ui/format'
@@ -27,6 +28,7 @@ export const LAYER_KEYS = [
   'leads',
   'leadsLost',
   'whiteSpots',
+  'marketGrid',
   'competitor',
   'mixedCompetitor',
   'johnDeere',
@@ -180,6 +182,29 @@ export const LAYER_CATALOG: readonly LayerDef[] = [
     ],
     layerIds: ['white-spots-fill', 'white-spots-lines'],
     defaultVisible: false
+  },
+  {
+    key: 'marketGrid',
+    group: 'potenzial',
+    label: 'Marktraster',
+    description:
+      'H3-Rasterzellen eingefärbt nach Agrarfläche bzw. der im Bereich Analyse gewählten Kennzahl, ' +
+      'je dunkler, desto höher der Wert. Klick auf eine Zelle zeigt Agrarfläche, Datenquelle und Marktpotenzial. ' +
+      'Wählt man im Bereich Analyse eine Kennzahl, wird das Raster eingeblendet.',
+    source: DATENQUELLEN.invekosGesamt.name,
+    asOf: '2024',
+    legend: [
+      {
+        color: MARKET_GRID_COLORS.scale[0],
+        colors: MARKET_GRID_COLORS.scale,
+        shape: 'multi',
+        label: 'Zelle, Farbe von niedrig (hell) bis hoch (dunkel)'
+      },
+      { color: MARKET_GRID_COLORS.unknown, shape: 'square', label: 'Zelle ohne Wert' },
+      { color: MARKET_GRID_COLORS.line, shape: 'line', label: 'Zellgrenze' }
+    ],
+    layerIds: ['h3-fill', 'h3-lines'],
+    defaultVisible: true
   },
   locationLayer(
     'competitor',

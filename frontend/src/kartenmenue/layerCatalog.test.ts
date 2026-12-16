@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CATEGORY_STYLE } from '../locationLayer'
 import { COVERAGE_COLORS } from '../coverageStyle'
 import { TERRITORY_LEGEND_COLORS } from '../territoryLayers'
+import { MARKET_GRID_COLORS } from '../marketGridStyle'
 import { GROUP_IDS, GROUP_LABELS, LAYER_CATALOG, LAYER_KEYS, layerDef, layersOfGroup } from './layerCatalog'
 
 describe('LAYER_CATALOG', () => {
@@ -71,6 +72,20 @@ describe('LAYER_CATALOG', () => {
 
   it('erklärt die Marktlücken fachlich', () => {
     expect(layerDef('whiteSpots').description).toContain('Potenzial-Score ab 60')
+  })
+
+  it('Marktraster: H3-Sechsecke unter Analyse & Potenzial, im Standard an, Legende mit den Rasterfarben', () => {
+    const grid = layerDef('marketGrid')
+    expect(grid.label).toBe('Marktraster')
+    expect(grid.group).toBe('potenzial')
+    expect(grid.layerIds).toEqual(['h3-fill', 'h3-lines'])
+    expect(grid.defaultVisible).toBe(true)
+    expect(grid.description).toContain('H3-Rasterzellen eingefärbt nach Agrarfläche')
+    expect(grid.description).toContain('Kennzahl')
+    expect(grid.legend.map((entry) => entry.shape)).toEqual(['multi', 'square', 'line'])
+    expect(grid.legend[0].colors).toEqual(MARKET_GRID_COLORS.scale)
+    expect(grid.legend[1].color).toBe(MARKET_GRID_COLORS.unknown)
+    expect(grid.legend[2].color).toBe(MARKET_GRID_COLORS.line)
   })
 
   it('wirft bei unbekanntem Key', () => {

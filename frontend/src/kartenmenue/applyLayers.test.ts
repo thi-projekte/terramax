@@ -37,6 +37,33 @@ describe('applyLayers', () => {
   })
 })
 
+describe('Marktraster', () => {
+  it('schaltet h3-fill und h3-lines über visibility, nicht über die Opacity', () => {
+    const { map, fake, visibility } = fakeMap(['h3-fill', 'h3-lines'])
+    expect(applyLayers(map, defaultLayers())).toBe(0)
+
+    expect(applyLayers(map, { ...defaultLayers(), marketGrid: false })).toBe(1)
+    expect(visibility('h3-fill')).toBe('none')
+    expect(visibility('h3-lines')).toBe('none')
+
+    expect(applyLayers(map, defaultLayers())).toBe(1)
+    expect(visibility('h3-fill')).toBe('visible')
+    expect(visibility('h3-lines')).toBe('visible')
+    for (const [, property] of fake.setLayoutProperty.mock.calls) expect(property).toBe('visibility')
+  })
+
+  it('ein vor dem Laden ausgeschaltetes Raster bleibt nach dem Nachladen aus', () => {
+    const { map, addLayer, fire, visibility } = fakeMap([])
+    const unbind = bindLayers(map, () => ({ ...defaultLayers(), marketGrid: false }))
+    addLayer('h3-fill')
+    addLayer('h3-lines')
+    fire('styledata')
+    expect(visibility('h3-fill')).toBe('none')
+    expect(visibility('h3-lines')).toBe('none')
+    unbind()
+  })
+})
+
 describe('Fahrzeit-Ebenen', () => {
   const ids = ['ticket19-isochrones', 'ticket19-borders', 'ticket19-gap-fill']
   const start = { 'ticket19-isochrones': 'none', 'ticket19-borders': 'none' } as const

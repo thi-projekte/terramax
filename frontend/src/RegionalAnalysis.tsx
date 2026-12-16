@@ -32,15 +32,11 @@ import {
   calculateRegionalPotential
 } from './regionalPotential'
 
-const COLORS = [
-  '#fce5a4',
-  '#f6ad55',
-  '#e76f51',
-  '#b83280',
-  '#7028a0'
-]
+import { MARKET_GRID_COLORS } from './marketGridStyle'
 
-const UNKNOWN = '#9ca3af'
+const COLORS = MARKET_GRID_COLORS.scale
+
+const UNKNOWN = MARKET_GRID_COLORS.unknown
 const ZERO = '#e5e7eb'
 
 const AGRAR = 'INVEKOS 2024'

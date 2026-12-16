@@ -308,8 +308,8 @@ describe('Ebenen', () => {
 describe('Badges', () => {
   it('zählen sichtbare Ebenen und zeigen eine gewählte Kennzahl', async () => {
     const { user } = setup()
-    // Standard ohne Fahrzeit: 6 Ebenen, die Versorgungslücken gibt es hier nicht
-    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen, 6 sichtbar')
+    // Standard ohne Fahrzeit: 7 Ebenen, die Versorgungslücken gibt es hier nicht
+    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen, 7 sichtbar')
     expect(accessibleName(tab(/^Analyse/))).toBe('Analyse')
 
     await user.click(tab(/^Ebenen/))
@@ -343,6 +343,26 @@ describe('Analyse', () => {
     expect(bindings.at(-1)?.initialAnalysis).toBeNull()
   })
 
+  it('eine gewählte Kennzahl blendet das ausgeschaltete Marktraster ein', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(setLayer(defaultState(), 'marketGrid', false)))
+    const map = fakeMap(['h3-fill', 'h3-lines'], { 'h3-fill': 'none', 'h3-lines': 'none' })
+    const { user } = setup({ map })
+    await user.click(tab(/^Analyse/))
+    await user.click(screen.getByRole('button', { name: 'Kultur Wein wählen' }))
+    expect(stored().layers).toEqual(defaultState().layers)
+    expect(map.visibility('h3-fill')).toBe('visible')
+    expect(map.visibility('h3-lines')).toBe('visible')
+  })
+
+  it('das Wiederherstellen der gespeicherten Kennzahl lässt das ausgeschaltete Marktraster aus', async () => {
+    const wein = { metric: 'cropType', crop: 'Wein', series: null }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(setLayer(setAnalysis(defaultState(), wein), 'marketGrid', false)))
+    const { user } = setup()
+    await user.click(tab(/^Analyse/))
+    await user.click(screen.getByRole('button', { name: 'Kultur Wein wählen' }))
+    expect(stored().layers.marketGrid).toBe(false)
+  })
+
   it('Empfehlungen haben kein „Alle aus“ für den Bereich', async () => {
     const { user } = setup()
     await user.click(tab(/^Empfehlungen/))
@@ -373,6 +393,23 @@ describe('Alle Ebenen ausblenden', () => {
     expect(map.visibility('territories-fill')).toBe('none')
     expect(bindings.at(-1)?.initialAnalysis).toEqual(before.analysis)
     expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('schaltet das Marktraster mit aus und mit Rückgängig wieder ein', async () => {
+    const map = fakeMap(['h3-fill', 'h3-lines'])
+    const { user } = setup({ map })
+    await user.click(tab(/^Ebenen/))
+    expect(checked(screen.getByRole('checkbox', { name: /Marktraster/ }))).toBe(true)
+
+    await user.click(clearAllButton())
+    expect(map.visibility('h3-fill')).toBe('none')
+    expect(map.visibility('h3-lines')).toBe('none')
+    expect(checked(screen.getByRole('checkbox', { name: /Marktraster/ }))).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: 'Rückgängig' }))
+    expect(map.visibility('h3-fill')).toBe('visible')
+    expect(map.visibility('h3-lines')).toBe('visible')
+    expect(stored().layers.marketGrid).toBe(true)
   })
 
   it('der Hinweis verschwindet nach einigen Sekunden', () => {
@@ -449,7 +486,7 @@ describe('Fokus aus der Glocke', () => {
 
     expect(stored().layers).toEqual(defaultState().layers)
     expect(screen.getByRole('status').textContent).toBe('Ebene „Leads“ eingeblendet')
-    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen, 6 sichtbar')
+    expect(accessibleName(tab(/^Ebenen/))).toBe('Ebenen, 7 sichtbar')
 
     act(() => vi.advanceTimersByTime(5000))
     expect(screen.queryByRole('status')).toBeNull()
