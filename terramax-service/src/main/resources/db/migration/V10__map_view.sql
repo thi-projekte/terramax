@@ -18,10 +18,13 @@ CREATE TABLE map_view (
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT fk_map_view_dealer FOREIGN KEY (dealer_id) REFERENCES dealer (id),
-    CONSTRAINT uk_map_view_owner_name UNIQUE (owner_sub, name),
     CONSTRAINT ck_map_view_visibility CHECK (visibility IN ('PRIVATE', 'DEALER')),
     CONSTRAINT ck_map_view_recommended CHECK (NOT recommended OR visibility = 'DEALER'),
     CONSTRAINT ck_map_view_config_object CHECK (jsonb_typeof(config) = 'object')
 );
+
+-- Name je Besitzer eindeutig, ohne Groß- und Kleinschreibung („Nord“ und „nord“ nicht beide). Der Indexname steht
+-- als Constraint-Name in der Fehlermeldung, MapViewResource macht daraus 409.
+CREATE UNIQUE INDEX uk_map_view_owner_name ON map_view (owner_sub, lower(name));
 
 CREATE INDEX idx_map_view_dealer_visibility ON map_view (dealer_id, visibility);

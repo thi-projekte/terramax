@@ -9,6 +9,8 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.thi.terramax.TestData;
 import de.thi.terramax.security.Roles;
@@ -161,6 +163,39 @@ class MapViewResourceTest {
         // den eigenen Namen behalten ist kein Konflikt
         given().contentType("application/json").body("{\"name\": \"Andere\"}").when().put("/map-views/" + other)
                 .then().statusCode(200);
+    }
+
+    @Test
+    void nameDifferingOnlyInCaseIsAConflict() {
+        create("{\"name\": \"Nord\", \"config\": {\"version\": 1}}");
+        given().contentType("application/json").body("{\"name\": \"nord\", \"config\": {\"version\": 1}}").when()
+                .post("/map-views").then().statusCode(409).body("error", containsString("nord"));
+        given().when().get("/map-views").then().body("$", hasSize(1));
+    }
+
+    @Test
+    void renamingTheOwnViewOnlyInCaseIsAllowed() {
+        int id = create("{\"name\": \"Nord\", \"config\": {\"version\": 1}}");
+        given().contentType("application/json").body("{\"name\": \"NORD\"}").when().put("/map-views/" + id).then()
+                .statusCode(200).body("name", is("NORD"));
+    }
+
+    @Test
+    void renamingToAnotherOwnViewInDifferentCaseIsAConflict() {
+        create("{\"name\": \"Nord\", \"config\": {\"version\": 1}}");
+        int other = create("{\"name\": \"Süd\", \"config\": {\"version\": 1}}");
+        given().contentType("application/json").body("{\"name\": \"nORD\"}").when().put("/map-views/" + other)
+                .then().statusCode(409);
+        given().when().get("/map-views/" + other).then().body("name", is("Süd"));
+    }
+
+    /** Auch der Unique-Index selbst (ohne Vorab-Prüfung) lässt „Nord“ und „NORD“ nicht nebeneinander zu. */
+    @Test
+    void uniqueIndexIgnoresCase() {
+        views.view(TestData.DEALER, TestData.COLLEAGUE_SUB, "Nord", MapViewVisibility.PRIVATE, false);
+        Exception error = assertThrows(Exception.class,
+                () -> views.view(TestData.DEALER, TestData.COLLEAGUE_SUB, "NORD", MapViewVisibility.PRIVATE, false));
+        assertTrue(MapViewResource.isNameConflict(error));
     }
 
     /**

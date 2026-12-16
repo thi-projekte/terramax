@@ -105,9 +105,13 @@ public class MapView extends PanacheEntityBase {
                 .firstResultOptional();
     }
 
-    /** true, wenn der Besitzer schon eine andere Ansicht mit diesem Namen hat. */
+    /**
+     * true, wenn der Besitzer schon eine andere Ansicht mit diesem Namen hat, ohne Groß- und Kleinschreibung wie der
+     * Unique-Index uk_map_view_owner_name. {@code exceptId} nimmt die eigene Ansicht beim Umbenennen aus, damit „Nord“
+     * zu „NORD“ erlaubt ist.
+     */
     static boolean nameTaken(String sub, String name, Long exceptId) {
-        return exceptId == null ? count("ownerSub = ?1 and name = ?2", sub, name) > 0
-                : count("ownerSub = ?1 and name = ?2 and id <> ?3", sub, name, exceptId) > 0;
+        return exceptId == null ? count("ownerSub = ?1 and lower(name) = lower(?2)", sub, name) > 0
+                : count("ownerSub = ?1 and lower(name) = lower(?2) and id <> ?3", sub, name, exceptId) > 0;
     }
 }

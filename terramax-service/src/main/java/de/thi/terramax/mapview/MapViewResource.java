@@ -57,7 +57,7 @@ public class MapViewResource {
 
     private static final Logger LOG = Logger.getLogger(MapViewResource.class);
 
-    /** Unique-Constraint (owner_sub, name) aus V10__map_view.sql. */
+    /** Unique-Index (owner_sub, lower(name)) aus V10__map_view.sql. */
     static final String UNIQUE_NAME_CONSTRAINT = "uk_map_view_owner_name";
 
     private static final String EXAMPLE = """
@@ -98,7 +98,8 @@ public class MapViewResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Transactional
     @Operation(summary = "Kartenansicht speichern", description = "Ohne visibility privat. recommended darf nur ein "
-            + "Dealer Principal setzen, und nur zusammen mit visibility DEALER. Der Name ist je Nutzer eindeutig.")
+            + "Dealer Principal setzen, und nur zusammen mit visibility DEALER. Der Name ist je Nutzer eindeutig, "
+            + "ohne Groß- und Kleinschreibung.")
     @RequestBody(required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = CreateMapViewRequest.class), examples = @ExampleObject(name = "Geteilt", value = """
             {"name": "Abdeckung Gebiet Nord", "description": "Vertriebsgebiete, Kunden und Fahrzeit 60 Min.",
              "visibility": "DEALER",
@@ -233,7 +234,7 @@ public class MapViewResource {
         }
     }
 
-    /** true, wenn in der Ursachenkette der Unique-Constraint auf (owner_sub, name) verletzt ist. */
+    /** true, wenn in der Ursachenkette der Unique-Index auf (owner_sub, lower(name)) verletzt ist. */
     static boolean isNameConflict(Throwable error) {
         for (Throwable t = error; t != null; t = t.getCause()) {
             if (t instanceof ConstraintViolationException violation
