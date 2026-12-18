@@ -25,7 +25,7 @@ async function loadTerritoryRings(): Promise<number[][][]> {
   return data.features.map((f: Feature<Polygon>) => f.geometry.coordinates[0])
 }
 
-function pointInRing(lat: number, lng: number, ring: number[][]): boolean {
+export function pointInRing(lat: number, lng: number, ring: number[][]): boolean {
   let inside = false
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i]

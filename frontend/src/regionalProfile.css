@@ -492,3 +492,48 @@ dialog.mp-drawer.mp-fullscreen {
     gap: 6px;
   }
 }
+
+/* Potenzial & Hypothese (#186) */
+.mp-ki-head {
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.mp-ki-block {
+  margin: 0 0 8px;
+}
+
+.mp-ki-block p {
+  margin: 2px 0 0;
+  line-height: 1.5;
+}
+
+.mp-ki-basis {
+  margin: 4px 0 8px;
+  font-size: 0.9em;
+}
+
+.mp-ki-basis ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.mp-ki-products ol {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.mp-ki-products li {
+  margin-bottom: 6px;
+}
+
+.mp-ki-products li p {
+  margin: 2px 0 0;
+}
+
+.mp-ki-products .mp-ki-occasion {
+  display: inline-block;
+  margin-top: 8px;
+}
