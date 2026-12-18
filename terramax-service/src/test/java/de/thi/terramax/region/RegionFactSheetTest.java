@@ -50,8 +50,8 @@ class RegionFactSheetTest {
         assertTrue(!facts.containsKey("Kultur Leer"), "Kulturen ohne Fläche fallen weg");
         assertTrue(!facts.containsKey(RegionFactSheet.MISSING));
         assertEquals("Anlass Ersatz (Regel: 80 modellierte Traktoren der Leistungsklasse 41 bis 100 kW in der Zelle, "
-                + "auch anderer Marken); Segment Schmalspur, Einsatz orchard_vineyard, 14 modellierte Betriebe, Produktpotenzial 40 von 100, "
-                        + "Affinität 81,3 von 100 (synthetisch, Modell)",
+                + "auch anderer Marken); Segment Schmalspur, Einsatz orchard_vineyard, 14 modellierte Betriebe, "
+                + "Produktpotenzial 40 von 100, Affinität 81,3 von 100 (synthetisch, Modell)",
                 facts.get("Produkt John Deere 5GF"));
         assertTrue(!facts.containsKey("Produkt John Deere 8R"), "Baureihen ohne Betriebe fallen weg");
     }
@@ -80,10 +80,54 @@ class RegionFactSheetTest {
         List<String> products = RegionFactSheet.of(selected, null).stream().map(Fact::label)
                 .filter(l -> l.startsWith("Produkt ")).toList();
 
-        // 6R zuerst, danach je Anlass höchstens zwei Baureihen; die ähnliche 6M kommt vor 5ML
+        // 6R zuerst, dann 6M (gleiches Segment wie 6R) vor 5ML; Ersatz vor Neukunden
         assertEquals(List.of("Produkt John Deere 6R", "Produkt John Deere 6M", "Produkt John Deere 5ML",
                 "Produkt John Deere 5GF"), products);
         assertEquals("6r", asMap(RegionFactSheet.of(selected, null)).get("In der Produktebene gewählte Baureihe"));
+    }
+
+    @Test
+    void occasionFollowsTheTractorFleetAndOwnCustomers() {
+        RegionFacts f = full();
+        Map<String, String> withCustomers = asMap(RegionFactSheet.of(f, new SalesContext(15, 2, 0, 0, 0, 0, 0)));
+        assertTrue(withCustomers.get("Produkt John Deere 5ML").startsWith("Anlass Upsell"),
+                "eigene Kunden und Baureihe über der häufigsten Klasse (61 bis 100 kW)");
+        assertTrue(withCustomers.get("Produkt John Deere 5GF").startsWith("Anlass Ersatz"));
+
+        Map<String, String> noCustomers = asMap(RegionFactSheet.of(f, new SalesContext(15, 0, 0, 0, 0, 0, 0)));
+        assertTrue(noCustomers.get("Produkt John Deere 5ML").startsWith("Anlass Ersatz (Regel: 70 "));
+
+        RegionFacts noFleet = new RegionFacts(f.h3Index(), f.latitude(), f.longitude(), f.state(), f.market(),
+                f.agriculture(), f.site(), null, f.products(), f.layers());
+        assertTrue(asMap(RegionFactSheet.of(noFleet, null)).get("Produkt John Deere 6M")
+                .startsWith("Anlass Neukunden"));
+    }
+
+    @Test
+    void allThreeOccasionsWithAtMostTwoEachWhenTheCellSupportsThem() {
+        RegionFacts f = full();
+        List<RegionFacts.Product> more = new java.util.ArrayList<>(f.products());
+        more.add(new RegionFacts.Product("5E", "Kompakt", null, 5.0, 50.0, 30.0));
+        more.add(new RegionFacts.Product("5G", "Schmalspur", null, 5.0, 50.0, 10.0));
+        more.add(new RegionFacts.Product("7R", "Großtraktor", null, 2.0, 50.0, 5.0));
+        RegionFacts r = new RegionFacts(f.h3Index(), f.latitude(), f.longitude(), f.state(), f.market(),
+                f.agriculture(), f.site(), f.machines(), more, f.layers());
+        List<String> values = RegionFactSheet.of(r, new SalesContext(15, 2, 0, 0, 0, 0, 0)).stream()
+                .filter(x -> x.label().startsWith("Produkt ")).map(Fact::value).toList();
+
+        assertEquals(6, values.size());
+        for (String occasion : List.of("Ersatz", "Upsell", "Neukunden")) {
+            assertEquals(2, values.stream().filter(v -> v.startsWith("Anlass " + occasion)).count(), occasion);
+        }
+    }
+
+    @Test
+    void analysisTopicBecomesAFact() {
+        RegionFacts f = full();
+        RegionFacts r = new RegionFacts(f.h3Index(), f.latitude(), f.longitude(), f.state(), f.market(),
+                f.agriculture(), f.site(), f.machines(), f.products(), new RegionFacts.MapLayers(null, null, null,
+                        null, null, null, null, null, null, "5ML", "productPotential", "Produktpotenzial"));
+        assertEquals("Produktpotenzial", asMap(RegionFactSheet.of(r, null)).get(RegionFactSheet.TOPIC));
     }
 
     @Test
@@ -110,28 +154,12 @@ class RegionFactSheetTest {
     }
 
     @Test
-    void productsAreGroupedByOccasionAndRankedByProductPotential() {
-        List<Fact> facts = RegionFactSheet.of(full(), null);
-        List<String> products = facts.stream().map(Fact::label).filter(l -> l.startsWith("Produkt ")).toList();
-        // je Anlass höchstens zwei Baureihen, innerhalb des Anlasses nach Produktpotenzial (5ML vor 6M)
+    void productsFollowTheMapLayerRankingByProductPotential() {
+        List<String> products = RegionFactSheet.of(full(), null).stream().map(Fact::label)
+                .filter(l -> l.startsWith("Produkt ")).toList();
+        // je Anlass die zwei mit dem höchsten Produktpotenzial: Ersatz 5ML, 6M; Neukunden 5GF, 6R
         assertEquals(List.of("Produkt John Deere 5ML", "Produkt John Deere 6M", "Produkt John Deere 5GF",
                 "Produkt John Deere 6R"), products);
-        Map<String, Long> perOccasion = facts.stream().filter(f -> f.label().startsWith("Produkt "))
-                .collect(Collectors.groupingBy(f -> f.value().substring(0, f.value().indexOf(" (")),
-                        Collectors.counting()));
-        assertTrue(perOccasion.values().stream().allMatch(n -> n <= ProductOccasionRule.PER_OCCASION),
-                perOccasion.toString());
-    }
-
-    @Test
-    void analysisTopicBecomesAFact() {
-        RegionFacts f = full();
-        RegionFacts topic = new RegionFacts(f.h3Index(), f.latitude(), f.longitude(), f.state(), f.market(),
-                f.agriculture(), f.site(), f.machines(), f.products(), new RegionFacts.MapLayers(null, null, null,
-                        null, null, null, null, null, null, "5ML", "productPotential", "Produktpotenzial: John Deere 5ML"));
-        assertEquals("Produktpotenzial: John Deere 5ML",
-                asMap(RegionFactSheet.of(topic, null)).get(RegionFactSheet.TOPIC));
-        assertTrue(!asMap(RegionFactSheet.of(f, null)).containsKey(RegionFactSheet.TOPIC));
     }
 
     @Test

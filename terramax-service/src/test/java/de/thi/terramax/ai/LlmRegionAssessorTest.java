@@ -148,6 +148,16 @@ class LlmRegionAssessorTest {
     }
 
     @Test
+    void occasionFromTheFactRuleWinsOverTheAnswer() {
+        List<Fact> facts = new java.util.ArrayList<>(FACTS.subList(0, 4));
+        facts.add(new Fact("Produkt John Deere 6M",
+                "Anlass Upsell (Regel: eigene Kunden in der Nähe); Segment Mittelklasse (synthetisch, Modell)"));
+        Assessment a = answering(withProducts(List.of(product("6M", "Passt.")))).assess(facts).orElseThrow();
+
+        assertEquals(RegionAssessor.Occasion.UPSELL, a.products().get(0).occasion());
+    }
+
+    @Test
     void withoutCandidatesNoProducts() {
         Assessment a = answering(withProducts(List.of(product("6M", "Passt."))))
                 .assess(FACTS.subList(0, 4)).orElseThrow();
