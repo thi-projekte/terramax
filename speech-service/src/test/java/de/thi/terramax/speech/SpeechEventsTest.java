@@ -1,6 +1,6 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
@@ -59,14 +59,14 @@ class SpeechEventsTest {
         assertEquals(List.of("transcription.completed"), events.types());
         assertEquals(List.of("7:5"), events.keys());
         JsonNode event = events.events().getFirst();
-        assertEquals("1.0", event.get("specversion").asText());
-        assertEquals("/speech-service", event.get("source").asText());
-        assertEquals("7:5", event.get("subject").asText());
-        assertEquals("sales", event.get("userid").asText());
-        assertEquals("application/json", event.get("datacontenttype").asText());
-        assertFalse(event.get("id").asText().isBlank());
-        assertFalse(event.get("time").asText().isBlank());
-        assertEquals("de", event.get("data").get("language").asText());
+        assertEquals("1.0", event.get("specversion").asString());
+        assertEquals("/speech-service", event.get("source").asString());
+        assertEquals("7:5", event.get("subject").asString());
+        assertEquals("sales", event.get("userid").asString());
+        assertEquals("application/json", event.get("datacontenttype").asString());
+        assertFalse(event.get("id").asString().isBlank());
+        assertFalse(event.get("time").asString().isBlank());
+        assertEquals("de", event.get("data").get("language").asString());
         assertEquals(12.5, event.get("data").get("durationSeconds").asDouble());
         assertEquals(null, event.get("data").get("transcript"), "Transkript gehört nicht ins Event");
         assertFalse(event.has("audience"), "nur lead.captured geht an den Händler");

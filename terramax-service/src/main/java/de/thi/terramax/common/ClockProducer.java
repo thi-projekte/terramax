@@ -1,7 +1,8 @@
 package de.thi.terramax.common;
 
-import io.quarkus.arc.DefaultBean;
+import jakarta.annotation.Priority;
 import jakarta.enterprise.inject.Produces;
+import jakarta.enterprise.inject.Reserve;
 import jakarta.inject.Singleton;
 import java.time.Clock;
 import java.time.ZoneId;
@@ -14,9 +15,10 @@ public class ClockProducer {
 
     public static final ZoneId ZONE = ZoneId.of("Europe/Vienna");
 
+    @Priority(0)
     @Produces
     @Singleton
-    @DefaultBean
+    @Reserve
     Clock clock() {
         return Clock.system(ZONE);
     }

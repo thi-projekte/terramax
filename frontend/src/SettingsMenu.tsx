@@ -15,6 +15,7 @@ function SettingsMenu({ deliveryDay, onDeliveryDayChange }: Props) {
         <div className="bell">
             <button
                 className="bell-button"
+                aria-label="Settings"
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
             >

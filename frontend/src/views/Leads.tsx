@@ -23,7 +23,7 @@ export default function Leads() {
   }
   return (
     <section className="card">
-      <div className="tabs" role="tablist">
+      <div className="tabs seg-sm" role="tablist">
         <button type="button" role="tab" className={tab === 'leads' ? 'on' : ''} onClick={() => setTab('leads')}>
           Interessenten
         </button>
@@ -109,7 +109,7 @@ function LeadTable() {
         <div>
           <h2>Interessenten (Leads)</h2>
           <div className="sub">
-            {data ? `${rows.length} von ${data.length}` : '…'} · Status Lead → Qualifiziert → Kunde (oder Verloren)
+            {data ? `${rows.length} von ${data.length}` : '…'} <span className="hide-sm"> · Status Lead → Qualifiziert → Kunde (oder Verloren)</span>
           </div>
         </div>
       </header>
@@ -121,7 +121,7 @@ function LeadTable() {
           onChange={(e) => setQuery(e.target.value)}
           style={{ minWidth: 260 }}
         />
-        <div className="chips">
+        <div className="chips scroll-sm">
           {FILTER.map((f) => (
             <button
               key={f.id}
@@ -147,7 +147,7 @@ function LeadTable() {
         <Loading error={error} loading={loading && !data} />
         {data && (
           <div className="tbl-wrap">
-            <table className="tbl">
+            <table className="tbl cards-sm">
               <thead>
                 <tr>
                   <th>Betrieb / Ort</th>
@@ -166,23 +166,23 @@ function LeadTable() {
                     className={`click ${selected?.customerId === l.customerId ? 'sel' : ''}`}
                     onClick={() => setSelected(l)}
                   >
-                    <td>
+                    <td className="card-title">
                       <div className="strong">{l.name}</div>
                       <div className="xs muted">{ort(l.postalCode, l.city)}</div>
                     </td>
-                    <td>
+                    <td className="card-status">
                       <span className={`tag ${l.status}`}>{STATUS_LABEL[l.status] ?? l.status}</span>
                     </td>
-                    <td>{l.contact?.name ?? '–'}</td>
-                    <td>
+                    <td data-label="Ansprechpartner">{l.contact?.name ?? '–'}</td>
+                    <td data-label="Quelle">
                       {l.source ? QUELLE_LABEL[l.source] : '–'}
                       {l.note?.eventName && <div className="xs muted">{l.note.eventName}</div>}
                     </td>
-                    <td>
+                    <td data-label="Erfasst">
                       {datum(l.note?.createdAt)}
                       {l.note?.createdByName && <div className="xs muted">von {l.note.createdByName}</div>}
                     </td>
-                    <td>
+                    <td data-label="Follow-up">
                       {offenerLead(l) && l.followUpOn ? (
                         <span className={`tag ${leadFollowUpUeberfaellig(l) ? 'crit' : leadFollowUpFaellig(l) ? 'warn' : ''}`}>
                           {datum(l.followUpOn)}
@@ -191,7 +191,7 @@ function LeadTable() {
                         '–'
                       )}
                     </td>
-                    <td className="small" style={{ maxWidth: 320 }}>
+                    <td className="small card-wide" data-label="Kommentar" style={{ maxWidth: 320 }}>
                       {l.note?.comment ?? '–'}
                     </td>
                   </tr>
@@ -246,7 +246,7 @@ function CustomerTable() {
         <Loading error={error} loading={loading} />
         {data && (
           <div className="tbl-wrap">
-            <table className="tbl">
+            <table className="tbl cards-sm">
               <thead>
                 <tr>
                   <th>Kunde / Ort</th>
@@ -263,18 +263,18 @@ function CustomerTable() {
                     className={`click ${selected?.id === c.id ? 'sel' : ''}`}
                     onClick={() => setSelected(c)}
                   >
-                    <td>
+                    <td className="card-title">
                       <div className="strong">{c.name}</div>
                       <div className="xs muted">
                         {c.externalId ?? ''} · {ort(c.postalCode, c.city)}
                       </div>
                     </td>
-                    <td>
+                    <td className="card-status">
                       <span className={`tag ${c.status}`}>{STATUS_LABEL[c.status] ?? c.status}</span>
                     </td>
-                    <td>{c.segment ?? '–'}</td>
-                    <td>{c.region ?? '–'}</td>
-                    <td>
+                    <td data-label="Segment">{c.segment ?? '–'}</td>
+                    <td data-label="Region">{c.region ?? '–'}</td>
+                    <td data-label="CRM">
                       {c.crmUrl ? (
                         <a href={c.crmUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
                           öffnen

@@ -24,7 +24,7 @@ export default function Quellen() {
         <Loading error={error} loading={loading} />
         {data && (
           <div className="tbl-wrap">
-            <table className="tbl">
+            <table className="tbl cards-sm">
               <thead>
                 <tr>
                   <th>Quelle</th>
@@ -39,13 +39,25 @@ export default function Quellen() {
               <tbody>
                 {rows.map(([name, g]) => (
                   <tr key={name}>
-                    <td className="strong">{name}</td>
-                    <td>{g.art}</td>
-                    <td className="num">{g.leads}</td>
-                    <td className="num">{g.kunden}</td>
-                    <td className="muted">–</td>
-                    <td className="muted">–</td>
-                    <td className="muted">–</td>
+                    <td className="strong card-title">{name}</td>
+                    <td className="card-status">
+                      <span className="tag">{g.art}</span>
+                    </td>
+                    <td className="num" data-label="Leads">
+                      {g.leads}
+                    </td>
+                    <td className="num" data-label="Bereits Kunde">
+                      {g.kunden}
+                    </td>
+                    <td className="muted" data-label="Qualifizierungsrate">
+                      –
+                    </td>
+                    <td className="muted" data-label="Konvertierung">
+                      –
+                    </td>
+                    <td className="muted" data-label="Kosten">
+                      –
+                    </td>
                   </tr>
                 ))}
               </tbody>

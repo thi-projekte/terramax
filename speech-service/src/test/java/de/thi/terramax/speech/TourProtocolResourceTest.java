@@ -1,6 +1,6 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
@@ -72,11 +72,11 @@ class TourProtocolResourceTest {
         assertEquals(TOKEN, terraMax.lastAuthorization(), "TerraMax muss das Token der SPA bekommen");
         JsonNode body = terraMax.lastBody();
         assertEquals(5, body.get("customerId").asInt());
-        assertEquals("Herr Maier (Betriebsleiter)", body.get("contactPerson").asText());
-        assertEquals("Finanzierung", body.get("topics").get(1).asText());
-        assertEquals("Angebot schicken", body.get("nextSteps").get(0).asText());
-        assertEquals("2026-11-28", body.get("followUpDate").asText(), "Datum als JJJJ-MM-TT");
-        assertEquals("Besuch beim Hof Maier.", body.get("transcript").asText());
+        assertEquals("Herr Maier (Betriebsleiter)", body.get("contactPerson").asString());
+        assertEquals("Finanzierung", body.get("topics").get(1).asString());
+        assertEquals("Angebot schicken", body.get("nextSteps").get(0).asString());
+        assertEquals("2026-11-28", body.get("followUpDate").asString(), "Datum als JJJJ-MM-TT");
+        assertEquals("Besuch beim Hof Maier.", body.get("transcript").asString());
     }
 
     @Test
@@ -87,8 +87,8 @@ class TourProtocolResourceTest {
         assertEquals(List.of("protocol.submitted"), events.types());
         assertEquals(List.of("7:5"), events.keys());
         JsonNode event = events.events().getFirst();
-        assertEquals("7:5", event.get("subject").asText());
-        assertEquals("sales", event.get("userid").asText());
+        assertEquals("7:5", event.get("subject").asString());
+        assertEquals("sales", event.get("userid").asString());
         assertEquals(FakeTerraMax.PROTOCOL_ID, event.get("data").get("protocolId").asLong());
         assertTrue(event.get("data").get("transcript") == null, "Inhalte gehören nicht ins Event");
     }

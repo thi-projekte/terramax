@@ -78,6 +78,7 @@ services:
       retries: 10
     networks:
       - terramax-intern       # nur intern, kein Port nach außen
+      - databasus             # Backups über Databasus
 
   # --- Spracherkennung (speech-service/README.md) ---
 
@@ -111,7 +112,7 @@ services:
 
   frontend:
     # Feste Release-Version (Git-Tag frontend-x.y.z); neue Version siehe frontend/README.md
-    image: ghcr.io/thi-projekte/terramax-frontend:0.3.1
+    image: ghcr.io/thi-projekte/terramax-frontend:0.3.2
     restart: unless-stopped
     networks:
       - nginx-proxy-manager   # erreichbar für den Nginx Proxy Manager
@@ -121,7 +122,7 @@ services:
 
   notification-service:
     # Image aus .github/workflows/notification-service.yml (Git-Tag notification-0.1.0)
-    image: ghcr.io/thi-projekte/terramax-notification-service:0.1.1
+    image: ghcr.io/thi-projekte/terramax-notification-service:0.1.2
     restart: unless-stopped
     environment:
       # Öffentliche Adresse, weil sie als Aussteller (iss) in den Tokens steht
@@ -189,6 +190,7 @@ services:
       retries: 10
     networks:
       - process-engine-intern # nur intern
+      - databasus             # Backups über Databasus
 
   # --- Kafka-Event-Bus (Topics, Schemas und Betrieb: docs/kafka/README.md) ---
   # Single Node im KRaft-Modus (Broker und Controller in einem Prozess, kein ZooKeeper).
@@ -308,6 +310,7 @@ services:
       retries: 10
     networks:
       - geo-intern
+      - databasus             # Backups über Databasus
 
 networks:
   nginx-proxy-manager:
@@ -322,6 +325,8 @@ networks:
 
   geo-intern:
     driver: bridge
+  databasus:
+    external: true            # existiert bereits auf dem Host (Databasus-Stack)
 
 volumes:
   kafka_data:

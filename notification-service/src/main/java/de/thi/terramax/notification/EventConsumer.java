@@ -1,11 +1,11 @@
 package de.thi.terramax.notification;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.jboss.logging.Logger;
+import tools.jackson.core.JacksonException;
 
 /**
  * Liest die Events aus den beiden Kafka-Topics und legt sie als Benachrichtigung beim Empfänger (userid) ab. Events mit
@@ -49,7 +49,7 @@ public class EventConsumer {
             if (event.forDealer()) {
                 deliver(NotificationStore.dealerKey(event.dealerid()), notification);
             }
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             LOG.warn("Ungültiges Event übersprungen");
         }
     }

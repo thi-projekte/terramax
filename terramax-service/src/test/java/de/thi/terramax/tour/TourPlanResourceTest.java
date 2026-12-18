@@ -11,9 +11,9 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import de.thi.terramax.TestData;
 import de.thi.terramax.common.ClockProducer;
 import de.thi.terramax.security.Roles;
@@ -84,8 +84,8 @@ class TourPlanResourceTest {
         assertEquals(Set.of("latitude", "longitude"), fields(visit.get("customer").get("position")));
 
         // Strenger als Spring Boot in der Engine (dort werden unbekannte Felder ignoriert)
-        EngineTourPlan parsed = objectMapper.copy().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-                .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).readValue(json, EngineTourPlan.class);
+        EngineTourPlan parsed = objectMapper.rebuild().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build()
+                .readValue(json, EngineTourPlan.class);
         assertEquals(DATE, parsed.date());
         assertEquals(List.of(String.valueOf(f.huber()), String.valueOf(f.maier())),
                 parsed.visits().stream().map(v -> v.customer().id()).toList());
@@ -203,7 +203,7 @@ class TourPlanResourceTest {
 
     private static Set<String> fields(JsonNode node) {
         Set<String> names = new TreeSet<>();
-        for (Iterator<String> it = node.fieldNames(); it.hasNext();) {
+        for (Iterator<String> it = node.propertyNames().iterator(); it.hasNext();) {
             names.add(it.next());
         }
         return names;
