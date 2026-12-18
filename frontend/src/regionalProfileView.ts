@@ -9,8 +9,12 @@ import {
   type EnrichedGeoCell,
   type EnrichedGeoDetails
 } from './enrichedGeoLayer'
+import { fetchRegionalProducts } from './productGeoLayer'
 import { calculateRegionalPotential } from './regionalPotential'
 import { hasRole, ROLES } from './roles'
+import { renderRegionAssessment } from './regionKi/regionAssessmentView'
+import { buildRegionFacts } from './regionKi/regionFacts'
+import type { MapLayerFacts } from './regionKi/mapLayers'
 import './regionalProfile.css'
 
 /** Was die Karte zur Zelle schon weiß (Popup, aus dem das Profil geöffnet wird). */
@@ -21,6 +25,8 @@ export type ProfilKontext = {
   entfernungKm?: number | null
   /** bekannter Kunde in der Zelle */
   kunde?: boolean | null
+  /** #186: was die übrigen Kartenebenen zur Zelle zeigen, erst bei Bedarf berechnet */
+  karte?: () => Promise<MapLayerFacts | null>
 }
 
 // ---------- Skala wie in der Kartenlegende ----------
@@ -140,6 +146,11 @@ function ladeVergleichsbasis(): Promise<Vergleichsbasis> {
       throw error
     })
   return basis
+}
+
+/** Marktpotenzial (0–100) der Zelle wie in Karte und Profil; null ohne Bewertung. Für Popup und Profil (#186). */
+export function marktpotenzialDerZelle(h3Index: string): Promise<number | null> {
+  return ladeVergleichsbasis().then(b => b.scores.get(h3Index) ?? null)
 }
 
 type Kennzahl = {
@@ -425,6 +436,28 @@ export function renderRegionalProfile(
   )
   kacheln(root, [potenzial, flaecheK, betriebeK, abdeckungK])
 
+  // Potenzial & Hypothese (#186): startet, sobald das Marktpotenzial der Zelle bekannt ist
+  const einschaetzung = section(root, 'Potenzial & Hypothese')
+  einschaetzung.classList.add('mp-ki-section')
+  const einschaetzungInhalt = el('div')
+  einschaetzungInhalt.setAttribute('aria-live', 'polite')
+  einschaetzung.append(einschaetzungInhalt, el('p', 'empty', 'Einschätzung wird vorbereitet …'))
+  const produktDaten = fetchRegionalProducts(h3Index).catch(() => null)
+  const kartenDaten = kontext.karte ? kontext.karte().catch(() => null) : Promise.resolve(null)
+  const starteEinschaetzung = async (potentialScore: number | null) => {
+    const [produkte, ebenen] = await Promise.all([produktDaten, kartenDaten])
+    einschaetzung.querySelector(':scope > p.empty')?.remove()
+    void renderRegionAssessment(
+      einschaetzungInhalt,
+      buildRegionFacts(data, h3Index, {
+        potentialScore,
+        coverage: abdeckung,
+        nearestDealerKm: entfernung,
+        knownCustomer: kontext.kunde ?? null
+      }, produkte, ebenen)
+    )
+  }
+
   // Vergleich
   const vergleich = section(root, 'Im Vergleich')
   const vergleichLaden = el('p', 'empty', 'Vergleichswerte werden geladen …')
@@ -520,6 +553,7 @@ export function renderRegionalProfile(
   ladeVergleichsbasis()
     .then(b => {
       const pot = statistik(POTENZIAL, h3Index, b)
+      void starteEinschaetzung(pot.zelle)
       potenzial.wert.textContent = pot.zelle === null ? '–' : fmt(pot.zelle, '', 1)
       if (pot.zelle !== null) potenzial.wert.style.color = SKALA[Math.max(2, klasse(pot.zelle, POTENZIAL.grenzen))]
       potenzial.zusatz.textContent =
@@ -553,6 +587,7 @@ export function renderRegionalProfile(
       })
     })
     .catch(() => {
+      void starteEinschaetzung(null)
       potenzial.wert.textContent = '–'
       potenzial.zusatz.textContent = 'nicht verfügbar'
       vergleichLaden.textContent = 'Vergleichswerte konnten nicht geladen werden.'

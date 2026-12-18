@@ -85,6 +85,8 @@ Der Hinweis „(KI-gestützt)“ steht zusätzlich sichtbar im Text, damit er au
 |---|---|---|
 | Besuchstour, Schritt „Protokoll prüfen“ | `src/tour/Schritte.tsx` | KI-Entwurf aus der Sprachnotiz |
 | Standort-Popup der Karte | `src/locationLayer.ts` | Herkunft „✦ Web-Recherche (KI-gestützt)“ mit Tooltip: Standort von einer KI recherchiert, Quelle und Prüfstatus stehen schon im Popup |
+| Regionales Marktprofil, „Potenzial & Hypothese“ (#186) | `src/regionKi/regionAssessmentView.ts` | KI-Einschätzung der Region mit Datengrundlage und Konfidenz. Ohne KI stehen dort die regelbasierten Texte, dann ohne Marke |
+| Zell-Popup der Karte, „Regionale Geschäftsanalyse“ (#186) | `src/businessHypothesisPopup.ts` | Kurzfassung (Potenzial, Hypothese) der KI-Einschätzung, erst beim Aufklappen erstellt |
 | Glocke und Besuchsplan (#131) | `src/empfehlung/EmpfehlungKonfidenz.tsx` | „✦ KI-Bewertung“ vor der Begründung der Note: Die Note und ihren Grund schreibt ein zweites KI-Modell (LLM as a Judge) |
 
 Bewusst nicht gekennzeichnet:
