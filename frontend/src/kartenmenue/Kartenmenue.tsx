@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import './kartenmenue.css'
 import { applyLayers, bindLayers, type LayerMap } from './applyLayers'
+import type { MapView } from '../api/mapViewApi'
+import type { EigeneAnsichten } from './AnsichtenBlock'
+import { parseConfig, toConfig } from './ansichtConfig'
 import EbenenBereich, { type LayerHints } from './EbenenBereich'
+import type { Kamera } from './kamera'
+import { useMeineAnsichten } from './meineAnsichten'
 import { layerDef, type LayerKey } from './layerCatalog'
 import {
   applyPreset,
+  applyView,
   clearAll,
   clearSection,
   closeSection,
@@ -12,9 +18,11 @@ import {
   ensureLayerVisible,
   isClearable,
   chooseAnalysis,
+  sameAnalysis,
   setLayer,
   toggleGroup,
   toggleSection,
+  toggleViews,
   type AnalysisSelection,
   effectiveLayers,
   type KartenmenueState,
@@ -50,6 +58,16 @@ type Props = Readonly<{
   onResetAnalysis?: () => void
   /** „Auf der Karte zeigen“ aus der Glocke: je neuem key wird die Ebene des Betriebs eingeblendet, falls sie aus ist */
   fokus?: Readonly<{ key: number; ebene?: LayerKey }> | null
+  /** true nur für den Dealer Principal: „Meine Ansichten“ mit Speichern (#188); sonst kein Request an /map-views */
+  eigeneAnsichten?: boolean
+  /** Kartenausschnitt lesen und anfliegen, für gespeicherte Ansichten */
+  kamera?: KameraSteuerung
+}>
+
+export type KameraSteuerung = Readonly<{
+  /** aktueller Ausschnitt, null solange die Karte nicht bereit ist */
+  get: () => Kamera | null
+  fly: (kamera: Kamera) => void
 }>
 
 type SectionDef = Readonly<{ id: SectionId; icon: string; label: string }>
@@ -126,9 +144,17 @@ function useLayerBinding(map: LayerMap | null, layers: LayerVisibility) {
   }, [map, layers])
 }
 
-/** „Alle Ebenen ausgeblendet · Rückgängig“ für einige Sekunden */
-function useUndo(update: Update, onRestore: () => void) {
-  const [previous, setPrevious] = useState<KartenmenueState | null>(null)
+type Previous = Readonly<{
+  state: KartenmenueState
+  /** Text im Hinweis, z. B. „Alle Ebenen ausgeblendet“ */
+  message: string
+  /** Kartenausschnitt davor, falls die Aktion die Kamera bewegt hat */
+  kamera: Kamera | null
+}>
+
+/** „Alle Ebenen ausgeblendet · Rückgängig“ bzw. „Ansicht … geladen · Rückgängig“ für einige Sekunden */
+function useUndo(update: Update, onRestore: (kamera: Kamera | null) => void) {
+  const [previous, setPrevious] = useState<Previous | null>(null)
   useEffect(() => {
     if (!previous) return
     const timer = window.setTimeout(() => setPrevious(null), UNDO_MS)
@@ -136,11 +162,13 @@ function useUndo(update: Update, onRestore: () => void) {
   }, [previous])
   const undo = () => {
     if (!previous) return
-    update((current) => ({ ...previous, openSection: current.openSection }))
+    update((current) => ({ ...previous.state, openSection: current.openSection }))
     setPrevious(null)
-    onRestore()
+    onRestore(previous.kamera)
   }
-  return { canUndo: previous !== null, remember: setPrevious, undo }
+  const remember = (state: KartenmenueState, message: string, kamera: Kamera | null = null) =>
+    setPrevious({ state, message, kamera })
+  return { previous, remember, undo }
 }
 
 /**
@@ -223,7 +251,17 @@ function SheetGrip({ size, onSize, onClose, onDrag }: Readonly<{
   )
 }
 
-export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzeit, onResetAnalysis, fokus }: Props) {
+export default function Kartenmenue({
+  map,
+  hints,
+  analyse,
+  empfehlungen,
+  fahrzeit,
+  onResetAnalysis,
+  fokus,
+  eigeneAnsichten = false,
+  kamera
+}: Props) {
   const [state, update] = useKartenmenueState()
   const fokusHint = useFokusEbene(fokus, state, update)
   const [resetKey, setResetKey] = useState(0)
@@ -240,10 +278,34 @@ export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzei
   useLayerBinding(map, visibleOnMap)
 
   const remount = () => setResetKey((key) => key + 1)
-  const { canUndo, remember, undo } = useUndo(update, remount)
+  const { previous, remember, undo } = useUndo(update, (vorher) => {
+    // Analyse-Einfärbung zurücksetzen und mit der wiederhergestellten Auswahl neu einhängen
+    onResetAnalysis?.()
+    remount()
+    if (vorher) kamera?.fly(vorher)
+  })
+  const canUndo = previous !== null
+  const ansichten = useMeineAnsichten(eigeneAnsichten, open?.id === 'ebenen')
+
+  /** Lädt eine gespeicherte Ansicht wie ein Preset, rückgängig machbar; false bei unlesbarer config. */
+  const loadView = (view: MapView): boolean => {
+    const config = parseConfig(view.config)
+    if (!config) return false
+    remember(state, `Ansicht „${view.name}“ geladen`, config.kamera ? kamera?.get() ?? null : null)
+    update((s) => applyView(s, config))
+    if (!sameAnalysis(state.analysis, config.analysis)) {
+      onResetAnalysis?.()
+      remount()
+    }
+    if (config.kamera) kamera?.fly(config.kamera)
+    return true
+  }
+  const eigene: EigeneAnsichten | null = eigeneAnsichten
+    ? { ansichten, onLoad: loadView, currentConfig: () => toConfig(state, kamera?.get() ?? null) }
+    : null
 
   const clearEverything = () => {
-    remember(state)
+    remember(state, 'Alle Ebenen ausgeblendet')
     update(clearAll)
     onResetAnalysis?.()
     remount()
@@ -277,6 +339,8 @@ export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzei
         onToggleLayer={setLayerVisible}
         onPreset={(id) => update((s) => applyPreset(s, id))}
         onToggleGroup={(group) => update((s) => toggleGroup(s, group))}
+        onToggleViews={() => update(toggleViews)}
+        eigeneAnsichten={eigene}
       />
     ),
     analyse: analyse(binding),
@@ -352,9 +416,9 @@ export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzei
         </section>
       ))}
 
-      {canUndo && (
+      {previous && (
         <div className="km-toast" role="status">
-          Alle Ebenen ausgeblendet ·{' '}
+          {previous.message} ·{' '}
           <button type="button" className="km-link" onClick={undo}>
             Rückgängig
           </button>

@@ -3,6 +3,7 @@ import { GROUP_IDS, LAYER_KEYS } from './layerCatalog'
 import {
   activePreset,
   applyPreset,
+  applyView,
   clearAll,
   clearSection,
   closeSection,
@@ -21,6 +22,7 @@ import {
   setLayer,
   toggleGroup,
   toggleSection,
+  toggleViews,
   type KartenmenueState
 } from './menuState'
 
@@ -29,8 +31,34 @@ const changed: KartenmenueState = {
   layers: { ...defaultLayers(), whiteSpots: true, territories: false, isochrones: true },
   analysis: { metric: 'cropCategory', crop: 'cereals', series: null },
   openSection: 'ebenen',
-  expandedGroups: ['gebiete']
+  expandedGroups: ['gebiete'],
+  viewsExpanded: false
 }
+
+describe('Ansichten (#188)', () => {
+  it('toggleViews klappt den Block zu und wieder auf, im Standard ist er offen', () => {
+    expect(defaultState().viewsExpanded).toBe(true)
+    expect(toggleViews(defaultState()).viewsExpanded).toBe(false)
+    expect(toggleViews(toggleViews(defaultState())).viewsExpanded).toBe(true)
+  })
+
+  it('applyView übernimmt Ebenen und Analyse, Bereich und Klappzustände bleiben', () => {
+    const layers = { ...defaultLayers(), leads: false }
+    const analysis = { metric: 'cropType', crop: 'Wein', series: null }
+    const state = applyView(changed, { layers, analysis })
+    expect(state.layers).toEqual(layers)
+    expect(state.analysis).toEqual(analysis)
+    expect(state.openSection).toBe(changed.openSection)
+    expect(state.expandedGroups).toEqual(changed.expandedGroups)
+    expect(state.viewsExpanded).toBe(changed.viewsExpanded)
+  })
+
+  it('ein gemerkter Zustand ohne viewsExpanded lädt mit aufgeklapptem Block', () => {
+    const { viewsExpanded: _neu, ...alt } = changed
+    expect(parse(JSON.parse(JSON.stringify(alt))).viewsExpanded).toBe(true)
+    expect(parse({ ...alt, viewsExpanded: 'ja' }).viewsExpanded).toBe(true)
+  })
+})
 
 describe('defaultState', () => {
   it('zeigt die Ebenen wie vor dem Kartenmenü', () => {
