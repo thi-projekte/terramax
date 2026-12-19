@@ -25,12 +25,14 @@ export type NavEntry = {
   label: string
   /** null = für beide Rollen ("Gemeinsam") */
   mode: Mode | null
+  /** Auch in diesem Bereich erreichbar, ohne eigenen Menüeintrag (#192) */
+  auch?: Mode[]
 }
 
 export const NAV: NavEntry[] = [
   { id: 'cockpit', icon: '⌂', label: 'Cockpit', mode: 'sales' },
   { id: 'karte', icon: '⬡', label: 'Marktkarte', mode: 'sales' },
-  { id: 'leads', icon: '◇', label: 'Leads', mode: 'sales' },
+  { id: 'leads', icon: '◇', label: 'Leads', mode: 'sales', auch: ['dealer'] },
   { id: 'tour', icon: '➜', label: 'Besuchstour', mode: 'sales' },
   { id: 'protokolle', icon: '🎙', label: 'Protokolle', mode: 'sales' },
   { id: 'aufgaben', icon: '✓', label: 'Aufgaben', mode: 'sales' },
@@ -64,6 +66,12 @@ const ALIAS: Record<string, ViewId> = { erfassung: 'leads' }
 
 export function navEntry(id: ViewId): NavEntry {
   return NAV.find((n) => n.id === id)!
+}
+
+/** Darf die Ansicht im Bereich `mode` gezeigt werden? (eigener Bereich, „Gemeinsam“ oder `auch`) */
+export function inMode(id: ViewId, mode: Mode): boolean {
+  const entry = navEntry(id)
+  return entry.mode === null || entry.mode === mode || (entry.auch?.includes(mode) ?? false)
 }
 
 export function viewFromHash(hash: string): ViewId | null {

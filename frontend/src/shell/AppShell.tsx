@@ -8,7 +8,7 @@ import SettingsMenu from '../SettingsMenu'
 import Schnellerfassung from '../lead/Schnellerfassung'
 import { useMitteilungen } from '../mitteilungen/mitteilungen'
 import { Modal } from '../ui/components'
-import { MODE_LABEL, START_VIEW, hashFor, navEntry, viewFromHash, type Mode, type ViewId } from './navigation'
+import { MODE_LABEL, START_VIEW, hashFor, inMode, navEntry, viewFromHash, type Mode, type ViewId } from './navigation'
 import { ShellContext, type Shell } from './shellContext'
 import Sidebar from './Sidebar'
 import ViewOutlet from './ViewOutlet'
@@ -25,8 +25,12 @@ function availableModes(): Mode[] {
 }
 
 function allowed(view: ViewId, modes: Mode[]): boolean {
-  const mode = navEntry(view).mode
-  return mode === null ? modes.length > 0 : modes.includes(mode)
+  return modes.some((m) => inMode(view, m))
+}
+
+// Bereich, in dem eine Ansicht geöffnet wird: der aktuelle, wenn sie dort erlaubt ist, sonst ihr eigener (#192)
+function zielMode(view: ViewId, current: Mode): Mode {
+  return inMode(view, current) ? current : (navEntry(view).mode ?? current)
 }
 
 const HANDY = '(max-width: 640px)'
@@ -58,7 +62,7 @@ export default function AppShell() {
   const [lastView, setLastView] = useState<Record<Mode, ViewId>>(() => {
     const fromHash = viewFromHash(window.location.hash)
     const start = { ...START_VIEW }
-    if (fromHash && allowed(fromHash, modes)) start[navEntry(fromHash).mode ?? mode] = fromHash
+    if (fromHash && allowed(fromHash, modes)) start[zielMode(fromHash, mode)] = fromHash
     return start
   })
   const view = lastView[mode]
@@ -104,7 +108,7 @@ export default function AppShell() {
   const goto = useCallback(
     (next: ViewId) => {
       if (!allowed(next, modes)) return
-      const nextMode = navEntry(next).mode ?? mode
+      const nextMode = zielMode(next, mode)
       setMode(nextMode)
       setLastView((prev) => ({ ...prev, [nextMode]: next }))
       setKartenFokus(null)
@@ -118,25 +122,23 @@ export default function AppShell() {
     [modes, mode],
   )
 
-  // Sales Professionals landen auf der Marktkarte, reine Dealer Principals auf der strategischen Karte
+  // Im Bereich Vertrieb auf die Marktkarte, im Bereich Marktentwicklung auf die strategische Karte. Nach dem
+  // aktuellen Bereich, nicht nach den Rollen: Wer beide hat, soll nicht den Bereich wechseln (#192)
   const zeigeAufKarte = useCallback(
     (ziel: Omit<KartenFokus, 'key'>) => {
-      goto(modes.includes('sales') ? 'karte' : 'strategie')
+      goto(mode === 'sales' ? 'karte' : 'strategie')
       setKartenFokus({ ...ziel, key: Date.now() })
     },
-    [goto, modes],
+    [goto, mode],
   )
 
-  // Leads gibt es nur für Sales Professionals; ohne die Rolle zeigt die Glocke keinen Knopf
-  const oeffneLead = useMemo(
-    () =>
-      modes.includes('sales')
-        ? (customerId: number) => {
-            goto('leads')
-            setLeadFokus({ customerId, key: Date.now() })
-          }
-        : undefined,
-    [goto, modes],
+  // „Lead öffnen“ aus Glocke und Mitteilungen: für Sales Professionals und Dealer Principals (#192)
+  const oeffneLead = useCallback(
+    (customerId: number) => {
+      goto('leads')
+      setLeadFokus({ customerId, key: Date.now() })
+    },
+    [goto],
   )
 
   // Zurück-/Vorwärts-Taste und Links mit #/ansicht
@@ -144,7 +146,7 @@ export default function AppShell() {
     const onHash = () => {
       const next = viewFromHash(window.location.hash)
       if (next && allowed(next, modes)) {
-        const nextMode = navEntry(next).mode ?? mode
+        const nextMode = zielMode(next, mode)
         setMode(nextMode)
         setLastView((prev) => ({ ...prev, [nextMode]: next }))
       }

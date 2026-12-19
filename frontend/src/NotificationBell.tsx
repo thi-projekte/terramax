@@ -44,28 +44,46 @@ type HinweisProps = Readonly<{
     onOeffneLead?: (alert: Alert) => void
 }>
 
-// Ein Hinweis: kompakt mit Anlass, Kunde und Konfidenz; ein Klick klappt Grundlage, Bewertung und Aktionen auf.
+// Ein Hinweis: kompakt mit Anlass, Kunde und Konfidenz. Ein Klick darauf führt zum Ziel (Lead, sonst Karte, #192);
+// der Pfeil klappt Grundlage, Bewertung und Aktionen auf. Ohne Ziel klappt auch der Klick auf den Text auf.
 function Hinweis({ alert, nummer, offen, onUmschalten, onZeigeAufKarte, onOeffneLead }: HinweisProps) {
     const detailsId = useId()
     const crm = crmLink(alert.crmUrl)
     const aufKarte = onZeigeAufKarte && alert.latitude !== null && alert.longitude !== null
     const leadOeffnen = onOeffneLead && alert.lead
+    const zumZiel = () => {
+        if (leadOeffnen) onOeffneLead(alert)
+        else if (aufKarte) onZeigeAufKarte(alert)
+        else onUmschalten()
+    }
+    const zielText = leadOeffnen ? 'Lead öffnen' : aufKarte ? 'Auf der Karte zeigen' : undefined
     return (
         <li className={offen ? 'bell-item bell-item-offen' : 'bell-item'}>
             <span className="bell-rank">{nummer}</span>
             <div className="bell-body">
-                <button type="button" className="bell-toggle" aria-expanded={offen} aria-controls={detailsId} onClick={onUmschalten}>
-                    <span className="bell-reason">{alert.reason}</span>
-                    <span className="bell-meta">
-                        {alert.customerName ?? 'Unbekannter Kunde'}
-                        {alert.region && ` · ${alert.region}`}
-                        {alert.lead && ' · Lead'}
-                    </span>
-                    <span className="bell-kurz">
-                        <KonfidenzBalken anzahl={balkenFuer(alert.confidence.level)} /> Konfidenz {alert.confidence.level}
-                        <span className="bell-chevron" aria-hidden="true">{offen ? '▴' : '▾'}</span>
-                    </span>
-                </button>
+                <div className="bell-zeile">
+                    <button type="button" className="bell-toggle" title={zielText} onClick={zumZiel}>
+                        <span className="bell-reason">{alert.reason}</span>
+                        <span className="bell-meta">
+                            {alert.customerName ?? 'Unbekannter Kunde'}
+                            {alert.region && ` · ${alert.region}`}
+                            {alert.lead && ' · Lead'}
+                        </span>
+                        <span className="bell-kurz">
+                            <KonfidenzBalken anzahl={balkenFuer(alert.confidence.level)} /> Konfidenz {alert.confidence.level}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        className="bell-aufklappen"
+                        aria-expanded={offen}
+                        aria-controls={detailsId}
+                        aria-label={offen ? 'Details zuklappen' : 'Details aufklappen'}
+                        onClick={onUmschalten}
+                    >
+                        <span aria-hidden="true">{offen ? '▴' : '▾'}</span>
+                    </button>
+                </div>
                 {offen && (
                     <div id={detailsId} className="bell-details">
                         <p className="bell-meta">Quelle: {alert.source}</p>
@@ -112,20 +130,29 @@ function NeuerLead({ mitteilung, nummer, onOeffneLead }: NeuerLeadProps) {
         <li className="bell-item">
             <span className="bell-rank">{nummer}</span>
             <div className="bell-body">
-                <p className="bell-reason">
-                    {mitteilung.ungelesen && <span className="badge">neu</span>} Neuer Lead:{' '}
-                    {lead?.name ?? `Kunde ${mitteilung.customerId}`}
-                    {lead?.city && `, ${lead.city}`}
-                </p>
-                <p className="bell-meta">Erfasst von {lead?.note?.createdByName ?? 'unbekannt'}</p>
-                <p className="bell-meta">
-                    Quelle: {quelle ? (QUELLE_LABEL[quelle] ?? quelle) : 'unbekannt'}
-                    {veranstaltung && ` (${veranstaltung})`} · {zeitpunkt(mitteilung.time)}
-                </p>
-                {onOeffneLead && lead && (
+                {/* Ein Klick auf den Eintrag führt zum selben Ziel wie der Knopf (#192) */}
+                <button
+                    type="button"
+                    className="bell-toggle"
+                    title={lead ? 'Lead öffnen' : 'Kunde öffnen'}
+                    disabled={!onOeffneLead}
+                    onClick={() => onOeffneLead?.(mitteilung.customerId)}
+                >
+                    <span className="bell-reason">
+                        {mitteilung.ungelesen && <span className="badge">neu</span>} Neuer Lead:{' '}
+                        {lead?.name ?? `Kunde ${mitteilung.customerId}`}
+                        {lead?.city && `, ${lead.city}`}
+                    </span>
+                    <span className="bell-meta">Erfasst von {lead?.note?.createdByName ?? 'unbekannt'}</span>
+                    <span className="bell-meta">
+                        Quelle: {quelle ? (QUELLE_LABEL[quelle] ?? quelle) : 'unbekannt'}
+                        {veranstaltung && ` (${veranstaltung})`} · {zeitpunkt(mitteilung.time)}
+                    </span>
+                </button>
+                {onOeffneLead && (
                     <div className="bell-actions">
                         <button type="button" className="bell-action" onClick={() => onOeffneLead(mitteilung.customerId)}>
-                            Lead öffnen
+                            {lead ? 'Lead öffnen' : 'Kunde öffnen'}
                         </button>
                     </div>
                 )}
