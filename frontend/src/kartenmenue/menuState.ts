@@ -54,7 +54,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'marktluecken',
     label: 'Wo sind Marktlücken?',
-    layers: only('whiteSpots', 'customers', 'johnDeere')
+    layers: only('whiteSpots', 'marketGrid', 'customers', 'johnDeere')
   },
   {
     id: 'abdeckung',
@@ -105,6 +105,27 @@ export function ensureLayerVisible(
 
 export function setAnalysis(state: KartenmenueState, analysis: AnalysisSelection | null): KartenmenueState {
   return { ...state, analysis }
+}
+
+function sameAnalysis(a: AnalysisSelection | null, b: AnalysisSelection | null): boolean {
+  return a?.metric === b?.metric && a?.crop === b?.crop && a?.series === b?.series
+}
+
+/** Ebene, in der die Analyse ihre Kennzahl einfärbt */
+export const ANALYSIS_LAYER: LayerKey = 'marketGrid'
+
+/**
+ * Übernimmt eine Auswahl aus dem Bereich Analyse. Ist es eine neue Auswahl, wird das Marktraster eingeblendet,
+ * sonst sähe man die Einfärbung nicht (wie ensureLayerVisible bei „Auf der Karte zeigen“). Das Wiederherstellen
+ * der gespeicherten Auswahl (gleiche Auswahl) lässt die Ebene, wie sie ist.
+ */
+export function chooseAnalysis(
+  state: KartenmenueState,
+  analysis: AnalysisSelection
+): Readonly<{ state: KartenmenueState; layerShown: boolean }> {
+  if (sameAnalysis(state.analysis, analysis)) return { state: setAnalysis(state, analysis), layerShown: false }
+  const shown = ensureLayerVisible(setAnalysis(state, analysis), ANALYSIS_LAYER)
+  return { state: shown.state, layerShown: shown.changed }
 }
 
 /** Öffnet einen Bereich; ist er schon offen, wird er geschlossen. */
@@ -225,7 +246,8 @@ function parseGroups(value: unknown): GroupId[] {
 
 /**
  * Liest einen gespeicherten Zustand. Alles außer Version 1 ergibt den Standard. Unbekannte Keys werden ignoriert,
- * fehlende oder ungültige Werte mit dem Standard ergänzt.
+ * fehlende oder ungültige Werte mit dem Standard ergänzt. So laden auch Zustände von vor einer neuen Ebene
+ * (z. B. ohne marketGrid), die Ebene hat dann ihren Standard.
  */
 export function parse(value: unknown): KartenmenueState {
   if (!isRecord(value) || value.version !== 1) return defaultState()

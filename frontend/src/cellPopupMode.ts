@@ -14,3 +14,13 @@ export function isCellStatusPopupActive(map: PopupMap): boolean {
     Boolean(map.getLayer('white-spots-fill')) &&
     map.getLayoutProperty('white-spots-fill', 'visibility') !== 'none'
 }
+
+/**
+ * true: Klick auf eine Zelle zeigt das Hektar-Popup von `h3-fill`. Nicht bei ausgeschaltetem Marktraster
+ * (Kartenmenü, layout visibility none) und nicht, wenn der Zellstatus den Klick beantwortet.
+ */
+export function isMarketGridPopupActive(map: PopupMap): boolean {
+  return Boolean(map.getLayer('h3-fill')) &&
+    map.getLayoutProperty('h3-fill', 'visibility') !== 'none' &&
+    !isCellStatusPopupActive(map)
+}

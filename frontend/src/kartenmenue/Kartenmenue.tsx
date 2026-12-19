@@ -11,7 +11,7 @@ import {
   countActive,
   ensureLayerVisible,
   isClearable,
-  setAnalysis,
+  chooseAnalysis,
   setLayer,
   toggleGroup,
   toggleSection,
@@ -264,7 +264,8 @@ export default function Kartenmenue({ map, hints, analyse, empfehlungen, fahrzei
   const binding: AnalysisBinding = {
     resetKey,
     initialAnalysis: state.analysis,
-    onAnalysisChange: (analysis) => update((s) => setAnalysis(s, analysis))
+    // neue Kennzahl blendet das Marktraster ein, sonst sähe man die Einfärbung nicht
+    onAnalysisChange: (analysis) => update((s) => chooseAnalysis(s, analysis).state)
   }
 
   const content: Record<SectionId, ReactNode> = {

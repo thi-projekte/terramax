@@ -11,6 +11,8 @@ import {
   defaultState,
   effectiveLayers,
   ensureLayerVisible,
+  ANALYSIS_LAYER,
+  chooseAnalysis,
   isClearable,
   parse,
   PRESETS,
@@ -38,6 +40,7 @@ describe('defaultState', () => {
       leads: true,
       leadsLost: false,
       whiteSpots: false,
+      marketGrid: true,
       competitor: true,
       mixedCompetitor: true,
       johnDeere: true,
@@ -56,9 +59,9 @@ describe('defaultState', () => {
 })
 
 describe('Presets', () => {
-  it('Marktlücken: Marktlücken, Kunden und eigene Standorte', () => {
+  it('Marktlücken: Marktlücken, Marktraster, Kunden und eigene Standorte', () => {
     const state = applyPreset(defaultState(), 'marktluecken')
-    expect(LAYER_KEYS.filter((key) => state.layers[key])).toEqual(['customers', 'whiteSpots', 'johnDeere'])
+    expect(LAYER_KEYS.filter((key) => state.layers[key])).toEqual(['customers', 'whiteSpots', 'marketGrid', 'johnDeere'])
   })
 
   it('Abdeckung: Gebiete, Kunden, Leads, Standorte, Fahrzeitzonen und Versorgungslücken', () => {
@@ -138,6 +141,38 @@ describe('ensureLayerVisible', () => {
     const result = ensureLayerVisible(changed, 'customers')
     expect(result.changed).toBe(false)
     expect(result.state).toBe(changed)
+  })
+})
+
+describe('chooseAnalysis', () => {
+  const wein = { metric: 'cropType', crop: 'Wein', series: null }
+  const rasterAus = setLayer(defaultState(), 'marketGrid', false)
+
+  it('eine neue Kennzahl blendet das ausgeschaltete Marktraster ein und lässt den Rest', () => {
+    const { state, layerShown } = chooseAnalysis(rasterAus, wein)
+    expect(layerShown).toBe(true)
+    expect(state.analysis).toEqual(wein)
+    expect(state.layers).toEqual({ ...rasterAus.layers, marketGrid: true })
+    expect(ANALYSIS_LAYER).toBe('marketGrid')
+  })
+
+  it('auch ein Wechsel von Kultur oder Serie zählt als neue Auswahl', () => {
+    const start = setAnalysis(rasterAus, wein)
+    expect(chooseAnalysis(start, { ...wein, crop: 'Mais' }).layerShown).toBe(true)
+    expect(chooseAnalysis(start, { ...wein, series: '6R' }).layerShown).toBe(true)
+  })
+
+  it('die gespeicherte Auswahl wiederherstellen lässt das Raster aus', () => {
+    const { state, layerShown } = chooseAnalysis(setAnalysis(rasterAus, wein), { ...wein })
+    expect(layerShown).toBe(false)
+    expect(state.layers.marketGrid).toBe(false)
+  })
+
+  it('ist das Raster schon an, ändert sich nur die Analyse', () => {
+    const { state, layerShown } = chooseAnalysis(defaultState(), wein)
+    expect(layerShown).toBe(false)
+    expect(state.layers).toEqual(defaultState().layers)
+    expect(state.analysis).toEqual(wein)
   })
 })
 
@@ -229,6 +264,18 @@ describe('serialize und parse', () => {
     const state = parse(JSON.parse(JSON.stringify(alt)))
     expect(state.layers.coverageGaps).toBe(true)
     expect(state.layers.isochrones).toBe(true)
+  })
+
+  it('ein Zustand von vor dem Marktraster-Schalter lädt und zeigt das Raster', () => {
+    const alt = { ...changed, layers: { ...changed.layers } } as Record<string, unknown>
+    delete (alt.layers as Record<string, unknown>).marketGrid
+    const state = parse(JSON.parse(JSON.stringify(alt)))
+    expect(state.layers).toEqual({ ...changed.layers, marketGrid: true })
+    expect(state.analysis).toEqual(changed.analysis)
+  })
+
+  it('clearAll schaltet auch das Marktraster aus', () => {
+    expect(clearAll(defaultState()).layers.marketGrid).toBe(false)
   })
 
   it('ergänzt fehlende Teile mit dem Standard', () => {
