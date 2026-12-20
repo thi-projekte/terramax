@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useId, useState } from 'react'
 import AssistantOutlookConnection from './AssistantOutlookConnection'
 import AssistantOutlookSend from './AssistantOutlookSend'
 
@@ -35,6 +35,7 @@ export default function AssistantEmail({
   question,
 }: Readonly<Props>) {
 
+  const fieldId = useId()
   const [customers, setCustomers] = useState<CustomerOption[]>([])
   const [customerId, setCustomerId] = useState('')
   const [contacts, setContacts] = useState<EmailContact[]>([])
@@ -240,9 +241,8 @@ export default function AssistantEmail({
 
       <AssistantOutlookConnection />
 
-      <label>Kunde</label>
-
-      <select
+      <label htmlFor={fieldId + "-customer"}>Kunde</label>
+      <select id={fieldId + "-customer"}
         aria-label="Kunde für E-Mail"
         value={customerId}
         disabled={loading || busy}
@@ -257,9 +257,8 @@ export default function AssistantEmail({
         ))}
       </select>
 
-      <label>Ansprechpartner</label>
-
-      <select
+      <label htmlFor={fieldId + "-contact"}>Ansprechpartner</label>
+      <select id={fieldId + "-contact"}
         aria-label="Ansprechpartner"
         value={contactId}
         disabled={contactsLoading || busy}
@@ -288,9 +287,8 @@ export default function AssistantEmail({
           </small>
         )}
 
-      <label>Was soll die E-Mail enthalten?</label>
-
-      <textarea
+      <label htmlFor={fieldId + "-instructions"}>Was soll die E-Mail enthalten?</label>
+      <textarea id={fieldId + "-instructions"}
         aria-label="Anweisungen für E-Mail"
         rows={3}
         maxLength={2000}
@@ -334,9 +332,8 @@ export default function AssistantEmail({
 
           <small>Kunde: {draft.customerName}</small>
 
-          <label>Empfänger</label>
-
-          <input
+          <label htmlFor={fieldId + "-recipient"}>Empfänger</label>
+          <input id={fieldId + "-recipient"}
             aria-label="Empfänger"
             type="email"
             placeholder="E-Mail-Adresse eingeben"
@@ -348,9 +345,8 @@ export default function AssistantEmail({
             })}
           />
 
-          <label>Betreff</label>
-
-          <input
+          <label htmlFor={fieldId + "-subject"}>Betreff</label>
+          <input id={fieldId + "-subject"}
             aria-label="Betreff"
             value={draft.subject}
             maxLength={200}
@@ -360,9 +356,8 @@ export default function AssistantEmail({
             })}
           />
 
-          <label>Nachricht</label>
-
-          <textarea
+          <label htmlFor={fieldId + "-message"}>Nachricht</label>
+          <textarea id={fieldId + "-message"}
             aria-label="E-Mail-Nachricht"
             rows={10}
             maxLength={10000}
@@ -396,7 +391,7 @@ export default function AssistantEmail({
         </div>
       )}
 
-      {notice && <small role="status">{notice}</small>}
+      {notice && <output className="assistant-status">{notice}</output>}
     </div>
   )
 }

@@ -813,7 +813,7 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
 
       {isProduct && (
         <label style={{ fontWeight: 600 }}>
-          Kulturfilter (optional)
+          Kulturfilter (optional){' '}
 
           <select
             value={selectedCrop}

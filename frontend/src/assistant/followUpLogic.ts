@@ -3,6 +3,7 @@ import {
   getTourProtocols,
 } from '../api/terramaxApi'
 
+import { customerNameAtEnd } from './assistantText'
 import { getFollowUpTasks } from '../api/followUpApi'
 
 export type FollowUpDraft = {
@@ -14,7 +15,7 @@ export type FollowUpDraft = {
 
 function normalize(text: string): string {
   return text.toLowerCase()
-    .replace(/\(fiktiv\)/g, '')
+    .replaceAll('(fiktiv)', '')
     .replace(/[.!?]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -41,9 +42,7 @@ export async function erstelleFolgeaufgabenEntwurf(
   text: string,
 ): Promise<FollowUpDraft> {
 
-  const name = text.match(
-    /\b(?:für|von)\s+([^.!?]+)[.!?]*$/i,
-  )?.[1]
+  const name = customerNameAtEnd(text)
 
   if (!name) {
     throw new Error(

@@ -1,5 +1,5 @@
 import AssistantOutlookReplies from './AssistantOutlookReplies'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { terramaxFetch } from '../api/terramaxApi'
 
 type Customer = {
@@ -38,7 +38,7 @@ export function isEmailHistoryQuestion(text: string) {
 
 function normalize(text: string) {
   return text.toLowerCase()
-    .replace(/\(fiktiv\)/g, '')
+    .replaceAll('(fiktiv)', '')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -87,7 +87,8 @@ const statusLabels: Record<string, string> = {
   PENDING: 'Versandstatus noch nicht bestätigt',
 }
 
-export default function AssistantEmailHistory({ question }: { question: string }) {
+export default function AssistantEmailHistory({ question }: Readonly<{ question: string }>) {
+  const fieldId = useId()
   const dates = initialDates(question)
 
   const [customers, setCustomers] = useState<Customer[]>([])
@@ -171,8 +172,8 @@ export default function AssistantEmailHistory({ question }: { question: string }
     <div className="assistant-cancellation">
       <strong>E-Mail-Historie</strong>
 
-      <label>Kunde</label>
-      <select value={customer} onChange={e => setCustomer(e.target.value)}>
+      <label htmlFor={fieldId + "-customer"}>Kunde</label>
+      <select id={fieldId + "-customer"} value={customer} onChange={e => setCustomer(e.target.value)}>
         <option value="">Kunden auswählen</option>
         <option value="all">Alle meine Kunden</option>
 
@@ -181,12 +182,12 @@ export default function AssistantEmailHistory({ question }: { question: string }
         ))}
       </select>
 
-      <label>Von
+      <label>Von{' '}
         <input type="date" value={from}
           onChange={e => setFrom(e.target.value)} />
       </label>
 
-      <label>Bis
+      <label>Bis{' '}
         <input type="date" value={to}
           onChange={e => setTo(e.target.value)} />
       </label>

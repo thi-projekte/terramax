@@ -133,7 +133,7 @@ export default function AssistantOutlookConnection() {
         Verbindung prüfen
       </button>
 
-      {notice && <small role="status">{notice}</small>}
+      {notice && <output className="assistant-status">{notice}</output>}
     </div>
   )
 }

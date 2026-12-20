@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { withOccurrenceKeys } from './stableListKeys'
 import { terramaxFetch } from '../api/terramaxApi'
 
 type Reply = {
@@ -17,11 +18,11 @@ export default function AssistantOutlookReplies({
   historyId,
   customerName,
   auto,
-}: {
+}: Readonly<{
   historyId: number
   customerName: string
   auto: boolean
-}) {
+}>) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<ReplyResult | null>(null)
   const [error, setError] = useState('')
@@ -98,8 +99,10 @@ export default function AssistantOutlookReplies({
         <small>Keine zugeordnete Antwort im Posteingang gefunden.</small>
       )}
 
-      {result?.replies.map((reply, index) => (
-        <div className="assistant-email-draft" key={index}>
+      {result && withOccurrenceKeys(result.replies, reply => JSON.stringify([
+        reply.sender, reply.receivedAt, reply.subject, reply.preview,
+      ])).map(({ key, value: reply }) => (
+        <div className="assistant-email-draft" key={key}>
           <strong>Kundenantwort gefunden</strong>
           <small>{reply.sender}</small>
           <small>
@@ -122,7 +125,7 @@ export default function AssistantOutlookReplies({
         </div>
       ))}
 
-      {notice && <small role="status">{notice}</small>}
+      {notice && <output className="assistant-status">{notice}</output>}
     </div>
   )
 }

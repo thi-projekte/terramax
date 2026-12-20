@@ -7,7 +7,7 @@ function record(value: unknown): Record<string, unknown> {
 function normalize(value: string): string {
   return value
     .toLowerCase()
-    .replace(/\(fiktiv\)/g, '')
+    .replaceAll('(fiktiv)', '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 }
@@ -37,7 +37,7 @@ export function reviseAssistantPlan(
 
   const matches = visits.filter((visit) => {
     const customer = record(visit.customer)
-    const name = normalize(String(customer.name ?? ''))
+    const name = normalize(typeof customer.name === 'string' ? customer.name : '')
 
     return name.length > 0
       && ` ${input} `.includes(` ${name} `)

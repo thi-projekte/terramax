@@ -146,6 +146,7 @@
 
 .map-assistant-form {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px;
   padding: 14px;
@@ -214,9 +215,6 @@
   gap: 8px;
 }
 
-.map-assistant-form {
-  flex-wrap: wrap;
-}
 
 .assistant-mic {
   display: inline-flex;
@@ -226,7 +224,7 @@
 }
 
 .assistant-mic.recording {
-  color: #dc2626;
+  color: #991b1b;
   background: #fee2e2;
   border-color: #ef4444;
 }
@@ -234,6 +232,10 @@
 .assistant-voice-error {
   color: #b91c1c;
   width: 100%;
+}
+
+.assistant-status {
+  font-size: smaller;
 }
 
 .assistant-cancellation {

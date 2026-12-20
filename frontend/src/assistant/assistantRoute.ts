@@ -27,7 +27,7 @@ function stop(value: unknown, isPlan: boolean): RouteHalt | null {
 
   return {
     kundeId: String(id),
-    name: String(customer.name ?? 'Unbekannter Kunde'),
+    name: typeof customer.name === 'string' ? customer.name : 'Unbekannter Kunde',
     ort: typeof (customer.location ?? customer.region ?? customer.city) === 'string'
       ? String(customer.location ?? customer.region ?? customer.city)
       : null,
@@ -48,7 +48,7 @@ export function assistantRoute(
     case 'plan_tour': {
       const plan = record(data.plan)
       rows = plan.visits
-      titel = `Tourenvorschlag ${String(plan.date ?? '')}`
+      titel = `Tourenvorschlag ${typeof plan.date === 'string' ? plan.date : ''}`
       break
     }
 

@@ -89,9 +89,8 @@ export default function AssistantTourOptimization({
 
         const task = await aktuelleAufgabe()
 
-        if (task &&
+        if (task?.taskDefinitionKey === 'Task_BesuchVorbereiten' &&
             task.processInstanceId === aktuell.processInstanceId &&
-            task.taskDefinitionKey === 'Task_BesuchVorbereiten' &&
             gleicheReihenfolge(gespeichert, proposal.halte)) {
 
           const vars = await variablen(task.id)
@@ -221,7 +220,7 @@ export default function AssistantTourOptimization({
         </button>
       )}
 
-      {notice && <small role="status">{notice}</small>}
+      {notice && <output className="assistant-status">{notice}</output>}
 
       <small className="map-assistant-note">
         Vergleich ab Händlerstandort mit Rückkehr.

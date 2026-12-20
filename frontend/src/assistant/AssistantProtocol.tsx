@@ -1,3 +1,4 @@
+import { withOccurrenceKeys } from './stableListKeys'
 import { useRef, useState } from 'react'
 
 import {
@@ -65,9 +66,8 @@ export default function AssistantProtocol({
 
       const task = await aktuelleAufgabe()
 
-      if (task &&
-          task.processInstanceId === draft.processInstanceId &&
-          task.taskDefinitionKey === 'Task_ProtokollPruefen') {
+      if (task?.taskDefinitionKey === 'Task_ProtokollPruefen' &&
+          task.processInstanceId === draft.processInstanceId) {
         const vars = await variablen(task.id)
 
         if (String(vars.kunde?.kundeId) === String(draft.customerId) &&
@@ -120,8 +120,8 @@ export default function AssistantProtocol({
 
       <strong>Gesprächsthemen</strong>
       <ul>
-        {p.topics.map((thema, index) => (
-          <li key={index}>{thema}</li>
+        {withOccurrenceKeys(p.topics, thema => thema).map(({ key, value: thema }) => (
+          <li key={key}>{thema}</li>
         ))}
       </ul>
 
@@ -130,8 +130,8 @@ export default function AssistantProtocol({
 
       <strong>Nächste Schritte</strong>
       <ul>
-        {p.nextSteps.map((schritt, index) => (
-          <li key={index}>{schritt}</li>
+        {withOccurrenceKeys(p.nextSteps, schritt => schritt).map(({ key, value: schritt }) => (
+          <li key={key}>{schritt}</li>
         ))}
       </ul>
 
@@ -154,7 +154,7 @@ export default function AssistantProtocol({
           : 'Entwurf zur Protokollprüfung übernehmen'}
       </button>
 
-      {notice && <small role="status">{notice}</small>}
+      {notice && <output className="assistant-status">{notice}</output>}
 
       <small className="map-assistant-note">
         KI-generierter Entwurf. Bitte überprüfe

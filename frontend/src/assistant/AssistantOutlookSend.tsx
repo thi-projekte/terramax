@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useId, useState } from 'react'
 
 import {
   getOutlookStatus,
@@ -23,7 +23,7 @@ async function readPdf(file: File): Promise<OutlookPdfAttachment> {
   let binary = ''
 
   for (let i = 0; i < bytes.length; i += 32768) {
-    binary += String.fromCharCode(
+    binary += String.fromCodePoint(
       ...bytes.subarray(i, i + 32768),
     )
   }
@@ -38,6 +38,7 @@ export default function AssistantOutlookSend({
   draft,
 }: Readonly<{ draft: EmailDraft }>) {
 
+  const fieldId = useId()
   const [pdf, setPdf] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [finished, setFinished] = useState(false)
@@ -53,6 +54,10 @@ export default function AssistantOutlookSend({
     !recipient.startsWith('.') &&
     !recipient.includes('.@') &&
     !recipient.includes('..')
+
+  const sendLabel = pdf
+    ? 'E-Mail mit PDF verbindlich versenden'
+    : 'E-Mail verbindlich versenden'
 
   async function send() {
 
@@ -145,9 +150,8 @@ export default function AssistantOutlookSend({
         </small>
       )}
 
-      <label>PDF-Angebot anhängen (optional)</label>
-
-      <input
+      <label htmlFor={fieldId + "-pdf"}>PDF-Angebot anhängen (optional)</label>
+      <input id={fieldId + "-pdf"}
         type="file"
         accept=".pdf,application/pdf"
         aria-label="PDF-Angebot auswählen"
@@ -213,12 +217,10 @@ export default function AssistantOutlookSend({
       >
         {busy
           ? 'E-Mail wird versendet …'
-          : pdf
-            ? 'E-Mail mit PDF verbindlich versenden'
-            : 'E-Mail verbindlich versenden'}
+          : sendLabel}
       </button>
 
-      {notice && <small role="status">{notice}</small>}
+      {notice && <output className="assistant-status">{notice}</output>}
 
     </div>
   )

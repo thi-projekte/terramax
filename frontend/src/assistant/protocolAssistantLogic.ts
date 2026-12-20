@@ -15,6 +15,7 @@ import {
   type VisitProtocol,
 } from '../speech/protocol'
 
+import { customerNameAtEnd, namedTranscript } from './assistantText'
 import { hasRole, ROLES } from '../roles'
 
 export type ProtocolDraft = {
@@ -43,7 +44,7 @@ export function istProtokollabfrage(text: string): boolean {
 
 function normalisieren(text: string): string {
   return text.toLowerCase()
-    .replace(/\(fiktiv\)/g, '')
+    .replaceAll('(fiktiv)', '')
     .replace(/[.!?]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -64,8 +65,7 @@ export async function aktuellerProtokollBesuch(
 
   const task = await aktuelleAufgabe()
 
-  if (!task ||
-      task.taskDefinitionKey !== 'Task_SprachnotizAufnehmen') {
+  if (task?.taskDefinitionKey !== 'Task_SprachnotizAufnehmen') {
     throw new Error(
       'Bitte führe den Kundenbesuch bis zum Schritt „Sprachnotiz aufnehmen“ durch.',
     )
@@ -100,8 +100,7 @@ export async function aktuellerProtokollBesuch(
 
   if (tour.processInstanceId !== task.processInstanceId ||
       tour.status !== 'in_progress' ||
-      !kunde ||
-      kunde.status !== 'OFFEN') {
+      kunde?.status !== 'OFFEN') {
     throw new Error(
       'Der Kundenbesuch ist nicht mehr offen oder gehört zu einer anderen Tour.',
     )
@@ -137,9 +136,7 @@ export async function erstelleProtokoll(
   ).trim()
 
   if (/^für\s+/i.test(transcript)) {
-    const match = transcript.match(
-      /^für\s+([^.!?:]+)[.!?:]\s*([\s\S]*)$/i,
-    )
+    const match = namedTranscript(transcript)
 
     if (!match) {
       throw new Error(
@@ -147,7 +144,7 @@ export async function erstelleProtokoll(
       )
     }
 
-    if (normalisieren(match[1]) !==
+    if (normalisieren(match[0]) !==
         normalisieren(besuch.customerName)) {
       throw new Error(
         'Der genannte Kunde ist nicht der aktuelle Kunde: ' +
@@ -155,7 +152,7 @@ export async function erstelleProtokoll(
       )
     }
 
-    transcript = match[2].trim()
+    transcript = match[1].trim()
   } else {
     transcript = transcript.replace(/^[.!?:\s]+/, '')
   }
@@ -197,9 +194,7 @@ export async function letztesProtokoll(
 
   let customerId: number
 
-  const name = text.match(
-    /\b(?:für|von)\s+([^.!?]+)[.!?]*$/i,
-  )?.[1]
+  const name = customerNameAtEnd(text)
 
   if (name && !/^(diesen|den aktuellen|meinen aktuellen)\s+kunden$/i.test(name.trim())) {
     const matches = [...kunden.entries()].filter(

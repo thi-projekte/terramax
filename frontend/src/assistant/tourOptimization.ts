@@ -61,8 +61,7 @@ export async function aktuelleTour(): Promise<Snapshot> {
 
   const task = await aktuelleAufgabe()
 
-  if (!task ||
-      task.taskDefinitionKey !== 'Task_BesuchVorbereiten') {
+  if (task?.taskDefinitionKey !== 'Task_BesuchVorbereiten') {
     throw new Error(
       'Die Optimierung ist im Schritt „Besuch vorbereiten“ verfügbar.',
     )

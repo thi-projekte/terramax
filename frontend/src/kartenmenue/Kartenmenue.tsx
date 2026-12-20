@@ -448,8 +448,8 @@ export default function Kartenmenue({
       ))}
 
       {deepLinkError && (
-        <div className="km-toast" role="status">
-          Ungültiger Kartenlink ·{' '}
+        <div className="km-toast">
+          <output>Ungültiger Kartenlink ·</output>{' '}
           <button type="button" className="km-link" onClick={() => setDeepLinkError(false)}>
             Schließen
           </button>

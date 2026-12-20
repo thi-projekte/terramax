@@ -120,7 +120,7 @@ export default function AssistantTaskCompletion({
           : 'Aufgabe verbindlich als erledigt markieren'}
       </button>
 
-      {notice && <small role="status">{notice}</small>}
+      {notice && <output className="assistant-status">{notice}</output>}
     </div>
   )
 }

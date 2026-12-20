@@ -28,6 +28,33 @@ export default function AssistantCancellation({
   const tourId = Number(data.tourId)
   const customerId = Number(excluded?.customerId)
 
+  async function verifySavedCancellation() {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const updated = await getTour(tourId)
+
+      const saved = updated.customers.find(
+        (row) => String(row.customerId) === String(customerId),
+      )
+
+      if (saved?.status === 'UEBERSPRUNGEN') {
+        setFinished(true)
+        setNotice(
+          'Absage erfolgreich gespeichert. Der Besuch wurde übersprungen.',
+        )
+        return
+      }
+
+      await new Promise<void>(
+        (resolve) => window.setTimeout(resolve, 500),
+      )
+    }
+
+    setFinished(true)
+    setNotice(
+      'Die Aktion wurde übermittelt. Der neue Tourenstatus konnte noch nicht bestätigt werden. Bitte prüfe die Besuchstour.',
+    )
+  }
+
   async function confirmCancellation() {
     if (running.current || finished) return
 
@@ -75,8 +102,7 @@ export default function AssistantCancellation({
       phase = 'Aktive Prozessaufgabe laden'
       const task = await aktuelleAufgabe()
 
-      if (!task ||
-          task.taskDefinitionKey !== 'Task_BesuchVorbereiten') {
+      if (task?.taskDefinitionKey !== 'Task_BesuchVorbereiten') {
         setNotice(
           'Die Absage kann nur im Schritt „Besuch vorbereiten“ übernommen werden.',
         )
@@ -110,30 +136,7 @@ export default function AssistantCancellation({
 
       phase = 'Gespeicherten Tourenstatus prüfen'
 
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const updated = await getTour(tourId)
-
-        const saved = updated.customers.find(
-          (row) => String(row.customerId) === String(customerId),
-        )
-
-        if (saved?.status === 'UEBERSPRUNGEN') {
-          setFinished(true)
-          setNotice(
-            'Absage erfolgreich gespeichert. Der Besuch wurde übersprungen.',
-          )
-          return
-        }
-
-        await new Promise<void>(
-          (resolve) => window.setTimeout(resolve, 500),
-        )
-      }
-
-      setFinished(true)
-      setNotice(
-        'Die Aktion wurde übermittelt. Der neue Tourenstatus konnte noch nicht bestätigt werden. Bitte prüfe die Besuchstour.',
-      )
+      await verifySavedCancellation()
 
     } catch {
       if (submitted) {
@@ -170,7 +173,7 @@ export default function AssistantCancellation({
     <div className="assistant-cancellation">
       <small>
         Gespeicherten Besuch überspringen:
-        {' '}{String(excluded.name ?? 'Kunde')}
+        {' '}{typeof excluded.name === 'string' ? excluded.name : 'Kunde'}
       </small>
 
       <button
@@ -185,7 +188,7 @@ export default function AssistantCancellation({
       </button>
 
       {notice && (
-        <small role="status">{notice}</small>
+        <output className="assistant-status">{notice}</output>
       )}
     </div>
   )

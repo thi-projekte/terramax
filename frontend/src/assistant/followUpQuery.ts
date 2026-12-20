@@ -3,6 +3,8 @@ import {
   type FollowUpTask,
 } from '../api/followUpApi'
 
+import { withoutTrailingPunctuation } from './assistantText'
+
 type Zeitraum =
   | 'ALL'
   | 'TODAY'
@@ -18,9 +20,8 @@ type AufgabenFilter = {
 }
 
 function normalize(text: string): string {
-  return text.toLowerCase()
-    .replace(/\(fiktiv\)/gi, '')
-    .replace(/[.!?]+$/, '')
+  const lower = text.toLowerCase().replaceAll('(fiktiv)', '')
+  return withoutTrailingPunctuation(lower)
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -61,13 +62,14 @@ export function erledigungsId(text: string): number | null {
   const command = normalize(text)
     .replace(/^bitte\s+/, '')
 
-  const match = command.match(
-    /^(?:markiere (?:die )?(?:folge)?aufgabe\s+(?:a[-\s]*)?(\d+) als erledigt|erledige (?:die )?(?:folge)?aufgabe\s+(?:a[-\s]*)?(\d+)|schlie(?:ß|ss)e (?:die )?(?:folge)?aufgabe\s+(?:a[-\s]*)?(\d+) ab)$/,
-  )
+  const match =
+    /^markiere (?:die )?(?:folge)?aufgabe\s+(?:a[-\s]*)?(\d+) als erledigt$/.exec(command) ??
+    /^erledige (?:die )?(?:folge)?aufgabe\s+(?:a[-\s]*)?(\d+)$/.exec(command) ??
+    /^schlie(?:ß|ss)e (?:die )?(?:folge)?aufgabe\s+(?:a[-\s]*)?(\d+) ab$/.exec(command)
 
   if (!match) return null
 
-  const id = Number(match[1] ?? match[2] ?? match[3])
+  const id = Number(match[1])
 
   return Number.isSafeInteger(id) && id > 0
     ? id
@@ -90,12 +92,12 @@ export function parseAufgabenFilter(
 
   let status: AufgabenFilter['status'] = 'OPEN'
 
-  if (/nicht erledigt|offen/.test(q)) {
-    status = 'OPEN'
-  } else if (/\berledigt(?:e|en|er|es)?\b|\babgeschlossen(?:e|en|er|es)?\b/.test(q)) {
-    status = 'COMPLETED'
-  } else if (/\balle\b/.test(q)) {
-    status = 'ALL'
+  if (!/nicht erledigt|offen/.test(q)) {
+    if (/\berledigt(?:e|en|er|es)?\b|\babgeschlossen(?:e|en|er|es)?\b/.test(q)) {
+      status = 'COMPLETED'
+    } else if (/\balle\b/.test(q)) {
+      status = 'ALL'
+    }
   }
 
   const zeitraeume: Zeitraum[] = []
@@ -126,9 +128,8 @@ export function parseAufgabenFilter(
     )
   }
 
-  const name = q.match(
-    /\b(?:für|von|bei)\s+(.+)$/,
-  )?.[1]
+  const marker = /\b(?:für|von|bei) /.exec(q)
+  const name = marker ? q.slice(marker.index + marker[0].length) : undefined
 
   const kunde = name &&
     !/^(heute|morgen|diese woche|nächste woche)$/.test(name)
@@ -210,13 +211,14 @@ export async function frageAufgabenAb(
     OVERDUE: ' – überfällig',
   }
 
+  const statusLabels = {
+    OPEN: 'Offene',
+    COMPLETED: 'Erledigte',
+    ALL: 'Alle',
+  }
   const status = filter.zeitraum !== 'ALL'
     ? 'Offene'
-    : filter.status === 'COMPLETED'
-      ? 'Erledigte'
-      : filter.status === 'ALL'
-        ? 'Alle'
-        : 'Offene'
+    : statusLabels[filter.status]
 
   return [
     `${status} Folgeaufgaben (${tasks.length})` +

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { terramaxFetch } from '../api/terramaxApi'
 import AssistantTourRoute from './AssistantTourRoute'
+import { isRoutePreviewQuestion } from './assistantText'
 import { assistantRoute } from './assistantRoute'
 import { reviseAssistantPlan } from './reviseAssistantPlan'
 import AssistantVoice from './AssistantVoice'
@@ -90,12 +91,13 @@ function assistantContext(response?: AssistantResponse) {
   }
 }
 
-export default function MapAssistant({ onApply, canManageTours = false }: Props) {
+export default function MapAssistant({ onApply, canManageTours = false }: Readonly<Props>) {
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [messages, setMessages] = useState<(ChatMessage & { id: number })[]>([])
+  const nextMessageId = useRef(0)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -106,6 +108,207 @@ export default function MapAssistant({ onApply, canManageTours = false }: Props)
     }
   }, [messages, busy, open, notice])
 
+  function appendMessage(message: ChatMessage) {
+    const entry = { ...message, id: nextMessageId.current++ }
+    setMessages(previous => [...previous, entry])
+  }
+
+  function handleEmailRequest(text: string): boolean {
+    if (isEmailHistoryQuestion(text)) {
+      appendMessage({
+        role: 'assistant',
+        text: canManageTours
+          ? 'Hier ist deine E-Mail-Historie.'
+          : 'Diese Funktion ist für Sales Professionals verfügbar.',
+        ...(canManageTours ? { emailHistoryQuestion: text } : {}),
+      })
+      return true
+    }
+
+    if (
+      (/e[\s-]?mail|mail\b/i.test(text) &&
+        /verfass|schreib|formulier|erstell|schick|send|entwurf/i.test(text)) ||
+      /^(bitte\s+)?(schick\w*|send\w*)\b.*angebot/i.test(text)
+    ) {
+      appendMessage({
+        role: 'assistant',
+        text: canManageTours
+          ? 'Ich bereite einen individuellen E-Mail-Entwurf vor. Bitte prüfe den Kunden und Ansprechpartner.'
+          : 'Diese E-Mail-Funktion ist für Sales Professionals verfügbar.',
+        ...(canManageTours ? { emailQuestion: text } : {}),
+      })
+
+      return true
+    }
+    return false
+  }
+
+  async function handleFollowUpRequest(text: string) {
+    if (!canManageTours) {
+      appendMessage({
+        role: 'assistant',
+        text: 'Persönliche Folgeaufgaben sind für Sales Professionals verfügbar.',
+      })
+      return
+    }
+
+    try {
+      if (istFolgeaufgabenErstellung(text)) {
+        const followUpDraft = await erstelleFolgeaufgabenEntwurf(text)
+
+        appendMessage({
+          role: 'assistant',
+          text: 'Ich habe Folgeaufgaben aus dem gespeicherten Protokoll vorbereitet. Bitte wähle die Aufgaben und ihre Fälligkeit aus.',
+          followUpDraft,
+        })
+      } else if (istAufgabenErledigung(text)) {
+        const taskCompletion = await bereiteErledigungVor(text)
+
+        appendMessage({
+          role: 'assistant',
+          text: 'Ich habe die gewünschte Aufgabe gefunden. Bitte bestätige, dass sie erledigt wurde.',
+          taskCompletion,
+        })
+      } else {
+        const antwort = await frageAufgabenAb(text)
+
+        appendMessage({
+          role: 'assistant',
+          text: antwort,
+        })
+      }
+    } catch (error) {
+      appendMessage({
+        role: 'assistant',
+        text: error instanceof Error
+          ? error.message
+          : 'Die Folgeaufgaben konnten nicht verarbeitet werden.',
+      })
+    }
+  }
+
+  async function handleProtocolRequest(text: string) {
+    if (!canManageTours) {
+      appendMessage({
+        role: 'assistant',
+        text: 'Besuchsprotokolle sind für Sales Professionals verfügbar.',
+      })
+      return
+    }
+
+    try {
+      if (istProtokollerstellung(text)) {
+        const protocolDraft = await erstelleProtokoll(text)
+
+        appendMessage({
+          role: 'assistant',
+          text: 'Ich habe aus deinen Gesprächsnotizen ein Besuchsprotokoll erstellt. Bitte prüfe den Entwurf.',
+          protocolDraft,
+        })
+      } else {
+        const antwort = await letztesProtokoll(text)
+
+        appendMessage({
+          role: 'assistant',
+          text: antwort,
+        })
+      }
+    } catch (error) {
+      appendMessage({
+        role: 'assistant',
+        text: error instanceof Error
+          ? error.message
+          : 'Das Besuchsprotokoll konnte nicht verarbeitet werden.',
+      })
+    }
+  }
+
+  async function handleOptimizationRequest() {
+    if (!canManageTours) {
+      appendMessage({
+        role: 'assistant',
+        text: 'Die Optimierung laufender Besuchstouren ist für Sales Professionals verfügbar.',
+      })
+      return
+    }
+
+    try {
+      const optimization = await optimiereTour()
+
+      appendMessage({
+        role: 'assistant',
+        text: optimization.besser
+          ? 'Ich habe eine effizientere Reihenfolge für deine verbleibenden Kunden gefunden. Du kannst sie nach Prüfung übernehmen.'
+          : 'Unter den geprüften Alternativen ist deine bisherige Reihenfolge bereits die beste.',
+        optimization,
+      })
+    } catch {
+      appendMessage({
+        role: 'assistant',
+        text: 'Die laufende Tour konnte nicht optimiert werden. Prüfe, ob du dich im Schritt „Besuch vorbereiten“ befindest, mindestens zwei Kunden offen sind und die Straßenrouten verfügbar sind.',
+      })
+    }
+  }
+
+  function handlePreviousResponse(text: string, previous?: AssistantResponse): boolean {
+    if (
+      previous?.action === 'top_regions' &&
+      previous.data.mapConfig != null &&
+      /^(bitte\s+)?(zeig(e)?|zeige mir|öffne)\s+(sie|diese regionen|diese|die regionen|die top-regionen)\s+(auf|in)\s+der\s+karte[.!]?$/i.test(text)
+    ) {
+      appendMessage({
+        role: 'assistant',
+        text: 'Ich öffne die Produktkarte mit den Filtern deiner vorherigen Rangliste. Sie zeigt alle passenden Regionen.',
+      })
+
+      apply(previous.data.mapConfig)
+      return true
+    }
+
+    if (
+      previous &&
+      assistantRoute(previous.action, previous.data) &&
+      isRoutePreviewQuestion(text)
+    ) {
+      const message = 'Hier ist die Routenvorschau deiner vorherigen Besuchsauswahl.'
+
+      appendMessage({
+        role: 'assistant',
+        text: message,
+        response: {
+          ...previous,
+          message,
+          data: {
+            ...previous.data,
+            showRoute: true,
+          },
+        },
+      })
+
+      return true
+    }
+
+    if (previous?.action === 'plan_tour') {
+      const revised = reviseAssistantPlan(text, previous.data)
+
+      if (revised) {
+        appendMessage({
+          role: 'assistant',
+          text: revised.message,
+          response: {
+            ...previous,
+            mode: 'rules',
+            message: revised.message,
+            data: revised.data,
+          },
+        })
+
+        return true
+      }
+    }
+    return false
+  }
+
   async function send(question: string) {
     const text = question.trim()
 
@@ -115,194 +318,29 @@ export default function MapAssistant({ onApply, canManageTours = false }: Props)
     setNotice('')
     setBusy(true)
 
-    setMessages((previous) => [
-      ...previous,
-      { role: 'user', text },
-    ])
+    appendMessage({ role: 'user', text })
 
     try {
-      if (isEmailHistoryQuestion(text)) {
-        setMessages(entries => [
-          ...entries,
-          {
-            role: 'assistant',
-            text: canManageTours
-              ? 'Hier ist deine E-Mail-Historie.'
-              : 'Diese Funktion ist für Sales Professionals verfügbar.',
-            ...(canManageTours ? { emailHistoryQuestion: text } : {}),
-          },
-        ])
-        return
-      }
-
-      if (
-        (/e[\s-]?mail|mail\b/i.test(text) &&
-          /verfass|schreib|formulier|erstell|schick|send|entwurf/i.test(text)) ||
-        /^(bitte\s+)?(schick\w*|send\w*)\b.*angebot/i.test(text)
-      ) {
-        setMessages((entries) => [
-          ...entries,
-          {
-            role: 'assistant',
-            text: canManageTours
-              ? 'Ich bereite einen individuellen E-Mail-Entwurf vor. Bitte prüfe den Kunden und Ansprechpartner.'
-              : 'Diese E-Mail-Funktion ist für Sales Professionals verfügbar.',
-            ...(canManageTours ? { emailQuestion: text } : {}),
-          },
-        ])
-
-        return
-      }
+      if (handleEmailRequest(text)) return
 
       if (
         istFolgeaufgabenErstellung(text) ||
         istAufgabenErledigung(text) ||
         istAufgabenAbfrage(text)
       ) {
-        if (!canManageTours) {
-          setMessages((entries) => [
-            ...entries,
-            {
-              role: 'assistant',
-              text: 'Persönliche Folgeaufgaben sind für Sales Professionals verfügbar.',
-            },
-          ])
-          return
-        }
-
-        try {
-          if (istFolgeaufgabenErstellung(text)) {
-            const followUpDraft = await erstelleFolgeaufgabenEntwurf(text)
-
-            setMessages((entries) => [
-              ...entries,
-              {
-                role: 'assistant',
-                text: 'Ich habe Folgeaufgaben aus dem gespeicherten Protokoll vorbereitet. Bitte wähle die Aufgaben und ihre Fälligkeit aus.',
-                followUpDraft,
-              },
-            ])
-          } else if (istAufgabenErledigung(text)) {
-            const taskCompletion = await bereiteErledigungVor(text)
-
-            setMessages((entries) => [
-              ...entries,
-              {
-                role: 'assistant',
-                text: 'Ich habe die gewünschte Aufgabe gefunden. Bitte bestätige, dass sie erledigt wurde.',
-                taskCompletion,
-              },
-            ])
-          } else {
-            const antwort = await frageAufgabenAb(text)
-
-            setMessages((entries) => [
-              ...entries,
-              {
-                role: 'assistant',
-                text: antwort,
-              },
-            ])
-          }
-        } catch (error) {
-          setMessages((entries) => [
-            ...entries,
-            {
-              role: 'assistant',
-              text: error instanceof Error
-                ? error.message
-                : 'Die Folgeaufgaben konnten nicht verarbeitet werden.',
-            },
-          ])
-        }
+        await handleFollowUpRequest(text)
 
         return
       }
 
       if (istProtokollerstellung(text) || istProtokollabfrage(text)) {
-        if (!canManageTours) {
-          setMessages((entries) => [
-            ...entries,
-            {
-              role: 'assistant',
-              text: 'Besuchsprotokolle sind für Sales Professionals verfügbar.',
-            },
-          ])
-          return
-        }
-
-        try {
-          if (istProtokollerstellung(text)) {
-            const protocolDraft = await erstelleProtokoll(text)
-
-            setMessages((entries) => [
-              ...entries,
-              {
-                role: 'assistant',
-                text: 'Ich habe aus deinen Gesprächsnotizen ein Besuchsprotokoll erstellt. Bitte prüfe den Entwurf.',
-                protocolDraft,
-              },
-            ])
-          } else {
-            const antwort = await letztesProtokoll(text)
-
-            setMessages((entries) => [
-              ...entries,
-              {
-                role: 'assistant',
-                text: antwort,
-              },
-            ])
-          }
-        } catch (error) {
-          setMessages((entries) => [
-            ...entries,
-            {
-              role: 'assistant',
-              text: error instanceof Error
-                ? error.message
-                : 'Das Besuchsprotokoll konnte nicht verarbeitet werden.',
-            },
-          ])
-        }
+        await handleProtocolRequest(text)
 
         return
       }
 
       if (istOptimierungsfrage(text)) {
-        if (!canManageTours) {
-          setMessages((entries) => [
-            ...entries,
-            {
-              role: 'assistant',
-              text: 'Die Optimierung laufender Besuchstouren ist für Sales Professionals verfügbar.',
-            },
-          ])
-          return
-        }
-
-        try {
-          const optimization = await optimiereTour()
-
-          setMessages((entries) => [
-            ...entries,
-            {
-              role: 'assistant',
-              text: optimization.besser
-                ? 'Ich habe eine effizientere Reihenfolge für deine verbleibenden Kunden gefunden. Du kannst sie nach Prüfung übernehmen.'
-                : 'Unter den geprüften Alternativen ist deine bisherige Reihenfolge bereits die beste.',
-              optimization,
-            },
-          ])
-        } catch {
-          setMessages((entries) => [
-            ...entries,
-            {
-              role: 'assistant',
-              text: 'Die laufende Tour konnte nicht optimiert werden. Prüfe, ob du dich im Schritt „Besuch vorbereiten“ befindest, mindestens zwei Kunden offen sind und die Straßenrouten verfügbar sind.',
-            },
-          ])
-        }
+        await handleOptimizationRequest()
 
         return
       }
@@ -321,70 +359,7 @@ export default function MapAssistant({ onApply, canManageTours = false }: Props)
           'tour_help',
         ].includes(entry.response.action))?.response
 
-      if (
-        previous?.action === 'top_regions' &&
-        previous.data.mapConfig != null &&
-        /^(bitte\s+)?(zeig(e)?|zeige mir|öffne)\s+(sie|diese regionen|diese|die regionen|die top-regionen)\s+(auf|in)\s+der\s+karte[.!]?$/i.test(text)
-      ) {
-        setMessages((entries) => [
-          ...entries,
-          {
-            role: 'assistant',
-            text: 'Ich öffne die Produktkarte mit den Filtern deiner vorherigen Rangliste. Sie zeigt alle passenden Regionen.',
-          },
-        ])
-
-        apply(previous.data.mapConfig)
-        return
-      }
-
-      if (
-        previous &&
-        assistantRoute(previous.action, previous.data) &&
-        /^(bitte\s+)?(zeig(e)?|zeige mir|öffne)\s+(mir\s+)?(die\s+|diese\s+|meine\s+)?(tourenroute|route|tour)(\s+(an|auf der karte))?[.!?]?$/i.test(text)
-      ) {
-        const message = 'Hier ist die Routenvorschau deiner vorherigen Besuchsauswahl.'
-
-        setMessages((entries) => [
-          ...entries,
-          {
-            role: 'assistant',
-            text: message,
-            response: {
-              ...previous,
-              message,
-              data: {
-                ...previous.data,
-                showRoute: true,
-              },
-            },
-          },
-        ])
-
-        return
-      }
-
-      if (previous?.action === 'plan_tour') {
-        const revised = reviseAssistantPlan(text, previous.data)
-
-        if (revised) {
-          setMessages((entries) => [
-            ...entries,
-            {
-              role: 'assistant',
-              text: revised.message,
-              response: {
-                ...previous,
-                mode: 'rules',
-                message: revised.message,
-                data: revised.data,
-              },
-            },
-          ])
-
-          return
-        }
-      }
+      if (handlePreviousResponse(text, previous)) return
 
       const response = await terramaxFetch<AssistantResponse>(
         '/map-assistant',
@@ -398,22 +373,16 @@ export default function MapAssistant({ onApply, canManageTours = false }: Props)
         },
       )
 
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: 'assistant',
-          text: response.message,
-          response,
-        },
-      ])
+      appendMessage({
+        role: 'assistant',
+        text: response.message,
+        response,
+      })
     } catch {
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: 'assistant',
-          text: 'Die Anfrage ist fehlgeschlagen. Bitte versuche es erneut oder prüfe deine Anmeldesitzung.',
-        },
-      ])
+      appendMessage({
+        role: 'assistant',
+        text: 'Die Anfrage ist fehlgeschlagen. Bitte versuche es erneut oder prüfe deine Anmeldesitzung.',
+      })
     } finally {
       setBusy(false)
     }
@@ -509,13 +478,13 @@ export default function MapAssistant({ onApply, canManageTours = false }: Props)
               </div>
             )}
 
-            {messages.map((message, index) => {
+            {messages.map((message) => {
               const response = message.response
               const results = response?.data.results
 
               return (
                 <div
-                  key={index}
+                  key={message.id}
                   className={`map-assistant-message ${message.role}`}
                 >
                   <small>
@@ -552,8 +521,8 @@ export default function MapAssistant({ onApply, canManageTours = false }: Props)
                   {response?.action === 'top_regions' &&
                     Array.isArray(results) && (
                       <div className="map-assistant-ranking">
-                        {results.map((row, i) => (
-                          <div key={i}>
+                        {results.map((row) => (
+                          <div key={row.h3Index}>
                             <strong>
                               {row.rank}. {row.region}
                             </strong>
@@ -656,9 +625,9 @@ export default function MapAssistant({ onApply, canManageTours = false }: Props)
             )}
 
             {notice && (
-              <div role="status" className="map-assistant-notice">
+              <output className="map-assistant-notice">
                 {notice}
-              </div>
+              </output>
             )}
           </div>
 

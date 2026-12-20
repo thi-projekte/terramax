@@ -112,8 +112,7 @@ export async function ladeStrassenRoute(
 
   const route = await anfrage
 
-  if (!route ||
-      route.etappen.length !== punkte.length - 1 ||
+  if (route?.etappen.length !== punkte.length - 1 ||
       route.etappen.some((e) =>
         !Number.isFinite(e.km) ||
         !Number.isFinite(e.minuten) ||

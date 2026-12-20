@@ -111,7 +111,7 @@ export default function AssistantFollowUps({
           </label>
 
           <label>
-            Fälligkeitsdatum
+            Fälligkeitsdatum{' '}
             <input
               type="date"
               value={row.dueOn}
@@ -147,7 +147,7 @@ export default function AssistantFollowUps({
           : 'Ausgewählte Folgeaufgaben erstellen'}
       </button>
 
-      {notice && <small role="status">{notice}</small>}
+      {notice && <output className="assistant-status">{notice}</output>}
 
     </div>
   )
