@@ -10,8 +10,9 @@ import de.thi.terramax.recommendation.VisitRecommender;
 import de.thi.terramax.tour.RoutePlanner.Coordinates;
 import de.thi.terramax.tour.RoutePlanner.PlannedStop;
 import de.thi.terramax.tour.RoutePlanner.RouteStop;
-import io.quarkus.arc.DefaultBean;
+import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Reserve;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
@@ -35,7 +36,8 @@ import java.util.stream.Collectors;
  * Kunden ohne Koordinaten kommen nicht in den Plan, weil sich für sie keine Route berechnen lässt.
  */
 @ApplicationScoped
-@DefaultBean
+@Priority(0)
+@Reserve
 public class DefaultTourPlanner implements TourPlanner {
 
     private final VisitRecommender recommender;

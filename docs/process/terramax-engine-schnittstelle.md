@@ -78,6 +78,7 @@ Kunden-Endpunkte.
 | Gateway **Noch mindestens zwei Kunden?** | Größe von `besuchsplan` | `GET /tours/{tourId}/status` → `anzahlHalte >= 2` | – |
 | **Tour verworfen** (Ende) | – | `PATCH /tours/{tourId}` `{"status": "discarded"}` | – |
 | **Besuch vorbereiten** (User Task, je Kunde) | Element `kunde` aus `besuchsplan` | Daten lesen: `GET /tours/{tourId}` (Halt), `GET /customers/{kundeId}/protocols` (frühere Besuche) | `kundeId`, Flag `besuchUeberspringen` |
+| **Reihenfolge ändern** (`reihenfolgeAendern`, #180) | – | `PATCH /tours/{tourId}` `{"customerOrder": [...]}` mit allen Kunden der Tour, erledigte zuerst an ihrer Stelle. Geht auch bei Status `in_progress` | `kundenIds`, `kundeId` |
 | **Grund für Überspringen speichern** (`besuchUeberspringenSpeichern`) | Eintrag in `besuchsergebnisse` mit `status = UEBERSPRUNGEN`, `grund` | `POST /tours/{tourId}/stops/{kundeId}/skip` `{"reason": ueberspringenGrund}` | – (`ueberspringenGrund` kann danach weg) |
 | **Besuch durchführen** (User Task) | `besuchBegonnenAm` | Optional sofort beim Beginnen: `POST /tours/{tourId}/stops/{kundeId}/start` `{"at": besuchBegonnenAm}`. Sonst im nächsten Schritt | – |
 | Sprachnotiz aufnehmen / transkribieren / Protokoll per KI entwerfen | External Tasks, speech-service | unverändert, nicht TerraMax | `protokollEntwurf` (bis zur Bestätigung) |

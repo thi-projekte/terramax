@@ -1,7 +1,7 @@
 package de.thi.terramax.seed;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import de.thi.terramax.common.GeoJsonResources;
 import de.thi.terramax.customer.Customer;
 import de.thi.terramax.dealer.Dealer;
@@ -228,7 +228,7 @@ public class SeedImporter {
         if (value == null || value.isNull()) {
             return null;
         }
-        String text = value.asText().strip();
+        String text = value.asString().strip();
         if (text.length() > maxLength) {
             throw new InvalidEntryException(field + " ist länger als " + maxLength + " Zeichen");
         }

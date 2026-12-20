@@ -109,6 +109,9 @@ im Format `{"error": "…"}`.
 | `GET /protocols/{id}` | beide, Engine | ein Protokoll |
 | `PUT /protocols/{id}`, `PATCH /protocols/{id}` | Ersteller, Engine | Protokoll ersetzen bzw. teilweise ändern |
 | `DELETE /protocols/{id}` | Ersteller, Engine | Protokoll löschen |
+| `GET /map-views` | beide | Gespeicherte Kartenansichten (#188): eigene und mit dem Händler geteilte, empfohlene zuerst, siehe [Gespeicherte Kartenansichten](#gespeicherte-kartenansichten-map-views-188) |
+| `GET /map-views/{id}` | beide | eine Ansicht (`404`, wenn weder eigene noch geteilt) |
+| `POST /map-views`, `PUT /map-views/{id}`, `DELETE /map-views/{id}` | beide, nur Ersteller ändert und löscht | Ansicht speichern (`201` mit `Location`), ändern, löschen; `409` bei doppeltem Namen, `recommended` nur `dealer_principal` |
 | `GET /locations` | angemeldet | Standorte als `FeatureCollection`, optional `?category=competitor,mixed_competitor` |
 | `GET /locations/{id}` | angemeldet | ein Standort als `Feature` |
 
@@ -174,6 +177,51 @@ process-engine legt keine Protokolle an; sie liest sie bei Bedarf nur
 (`GET /tours/{id}/protocols`, `GET /protocols/{id}`, `protokollIds` in der
 Übersicht). Ändern und löschen dürfen nur der Ersteller und das Service-Konto.
 
+### Gespeicherte Kartenansichten (`/map-views`, #188)
+
+Nutzer speichern die Einstellung der Karte (Layer, Filter, Ausschnitt) unter
+einem Namen und laden sie wieder, auch auf anderen Geräten. Die Konfiguration
+`config` ist für den Service ein undurchsichtiges JSON-Objekt: Er prüft nur,
+dass es ein Objekt ist (höchstens 32 KB), und speichert es unverändert als
+`jsonb`. Das Format mit dem Feld `version` bestimmt das Frontend, neue Layer
+brauchen also keine Änderung am Service.
+
+- **Sichtbarkeit:** `PRIVATE` (Standard, nur der Ersteller) oder `DEALER` (alle
+  Nutzer desselben Händlers lesen sie). Ändern und löschen darf nur der Ersteller,
+  auch nicht der `dealer_principal`. Fremde, nicht geteilte und Ansichten anderer
+  Händler antworten mit `404`, nicht `403`, damit IDs nichts verraten.
+- **Vom Händler empfohlen:** `recommended: true` darf nur ein `dealer_principal`
+  setzen (sonst `403`), und nur zusammen mit `visibility: DEALER` (sonst `400`).
+  Wird eine empfohlene Ansicht auf `PRIVATE` gestellt, ist sie nicht mehr
+  empfohlen. Empfohlene stehen in der Liste vorne (im Menü später wie Presets),
+  danach geht es nach Name.
+- **Name:** Pflicht, höchstens 120 Zeichen, je Nutzer eindeutig (`409`);
+  Beschreibung höchstens 500 Zeichen.
+- **Ändern:** `PUT` ändert nur die angegebenen Felder, zum Umbenennen reicht
+  `{"name": "…"}`. Eine leere `description` löscht sie.
+- Die Antwort enthält `own` (eigene Ansicht, darf geändert werden) und
+  `ownerName`, aber nicht die Keycloak-ID des Erstellers.
+
+```bash
+curl -X POST http://localhost:8088/map-views \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name": "Abdeckung Gebiet Nord", "description": "Gebiete, Kunden, Fahrzeit 60 Min.",
+       "visibility": "DEALER",
+       "config": {"version": 1, "layers": {"territories": true, "customers": true, "isochrones": true},
+                  "analysis": null, "camera": {"center": [14.3, 48.2], "zoom": 8.5, "bearing": 0, "pitch": 0}}}'
+# 201, Location: http://localhost:8088/map-views/7
+# {"id": 7, "name": "Abdeckung Gebiet Nord", "visibility": "DEALER", "recommended": false, "own": true,
+#  "ownerName": "Sam Sales", "config": {…}, "createdAt": "…", "updatedAt": "…"}
+```
+
+**Datenschutz:** Personenbezogen sind nur `owner_sub` (Keycloak-ID des
+Erstellers, für Zugriffsrechte) und `owner_name` (Anzeigename zum Zeitpunkt des
+Speicherns, Claim `name` bzw. `preferred_username`, für „erstellt von“ bei
+geteilten Ansichten). `config` enthält nur Layer-Keys, Filterwerte und den
+Kartenausschnitt, keine Kunden- oder Kontaktdaten. Löscht der Nutzer die Ansicht,
+ist beides weg. Ein DSGVO-Inventar gibt es in diesem README bisher nicht; das ist
+der Eintrag dafür.
+
 ### Anmeldung der process-engine
 
 Die Engine ruft mit einem von zwei Tokens auf:
@@ -236,9 +284,12 @@ Schema nichts.
 - `V8__weekly_alert.sql`: `weekly_alert`, die Wochen-Hinweise der Glocke mit
   Anlass, Begründung, Grundlage, Note und Konfidenz (#131). Eine Liste
   (`batch_id`) je Händler und Zustelltag; nur Kunden-IDs, keine Namen.
+- `V10__map_view.sql`: `map_view`, gespeicherte Kartenansichten (#188) mit
+  Name, Sichtbarkeit (`PRIVATE`, `DEALER`), `recommended` (nur bei `DEALER`) und
+  `config` als `jsonb`-Objekt; Name je Ersteller (`owner_sub`) eindeutig.
 
 Schemaänderungen immer als **neue** Migration anlegen (nächste freie Nummer:
-`V9`), nie eine bereits ausgerollte Migration ändern, sonst startet der Service
+`V11`), nie eine bereits ausgerollte Migration ändern, sonst startet der Service
 auf dem Server nicht mehr (Checksumme). Direkt vor dem Merge `main` holen und prüfen, ob die Nummer
 noch frei ist; sonst die eigene Datei auf die nächste freie Nummer umbenennen.
 Zwei Migrationen mit derselben Nummer oder eine ältere Nummer nach einer schon

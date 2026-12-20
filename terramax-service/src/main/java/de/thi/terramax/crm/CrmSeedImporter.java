@@ -1,6 +1,6 @@
 package de.thi.terramax.crm;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import de.thi.terramax.customer.Customer;
 import de.thi.terramax.seed.SeedImporter;
 import io.quarkus.runtime.StartupEvent;

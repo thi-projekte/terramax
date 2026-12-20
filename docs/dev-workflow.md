@@ -55,7 +55,7 @@ Branches von Dependabot (`dependabot/...`) werden automatisch angelegt und folge
 - Wer reviewt: jemand, der am gleichen Bereich arbeitet (Frontend/Karte, Java/Backend, Login)
 - Review innerhalb von **2 Werktagen**. Wer gebeten wird und keine Zeit hat, sagt kurz Bescheid
 - Alle automatischen Checks müssen grün sein:
-  - **TerraMax Frontend CI**: `npm ci` und `npm run build` (inkl. TypeScript-Prüfung) bei Änderungen in `frontend/`
+  - **TerraMax Frontend CI**: `npm ci`, `npm run test:coverage` (Vitest, Mindest-Coverage für `src/kartenmenue/`) und `npm run build` (inkl. TypeScript-Prüfung) bei Änderungen in `frontend/`
   - **Java-Services** (z. B. `tour-service`, `speech-service`): `./mvnw -B verify` (Build, Tests, Formatierung) bei Änderungen im jeweiligen Service-Ordner
   - **SonarQube Cloud**: Quality Gate muss bestanden sein
 - Ist ein Check rot: nicht mergen, Fehler beheben oder im PR beschreiben
@@ -93,7 +93,7 @@ Für Dependabot-PRs reicht der grüne Check, ein zusätzliches Review ist nicht 
 
 | Workflow | Datei | Läuft bei | Macht |
 |---|---|---|---|
-| TerraMax Frontend CI | `.github/workflows/frontend.yml` | PR und Push auf `main` mit Änderungen in `frontend/` | Build, danach Docker-Image in die GitHub Container Registry |
+| TerraMax Frontend CI | `.github/workflows/frontend.yml` | PR und Push auf `main` mit Änderungen in `frontend/` | Tests mit Coverage, Build, danach Docker-Image in die GitHub Container Registry |
 | Java-Services | `.github/workflows/<service>.yml` (z. B. `tour-service.yml`) | PR und Push auf `main` mit Änderungen im Service-Ordner | Build, Tests, Formatierungsprüfung, danach Docker-Image in die GitHub Container Registry |
 
 **Neuer Service:** Workflow von `tour-service.yml` kopieren und Ordnernamen sowie Image-Namen anpassen.

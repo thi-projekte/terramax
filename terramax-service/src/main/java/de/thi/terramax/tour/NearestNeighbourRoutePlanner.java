@@ -1,7 +1,8 @@
 package de.thi.terramax.tour;
 
-import io.quarkus.arc.DefaultBean;
+import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Reserve;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -14,7 +15,8 @@ import java.util.List;
  * TODO(#64-meeting): Mapbox Optimization API (echte Fahrzeiten und optimierte Reihenfolge)
  */
 @ApplicationScoped
-@DefaultBean
+@Priority(0)
+@Reserve
 public class NearestNeighbourRoutePlanner implements RoutePlanner {
 
     private static final double EARTH_RADIUS_KM = 6371.0;

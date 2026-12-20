@@ -1,10 +1,10 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.smallrye.reactive.messaging.kafka.api.OutgoingKafkaRecordMetadata;
-import io.smallrye.reactive.messaging.memory.InMemoryConnector;
-import io.smallrye.reactive.messaging.memory.InMemorySink;
+import io.smallrye.reactive.messaging.memory.TestOutgoing;
+import io.smallrye.reactive.messaging.memory.TestingConnector;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.reactive.messaging.Message;
@@ -19,13 +19,13 @@ import java.util.List;
 public class EventSink {
 
     @Inject
-    @Connector("smallrye-in-memory")
-    InMemoryConnector connector;
+    @Connector(TestingConnector.CONNECTOR)
+    TestingConnector connector;
 
     @Inject
     ObjectMapper objectMapper;
 
-    private InMemorySink<String> sink() {
+    private TestOutgoing<String> sink() {
         return connector.sink(SpeechEvents.CHANNEL);
     }
 
@@ -35,16 +35,16 @@ public class EventSink {
 
     /** Typen ohne Präfix, z. B. "transcription.completed". */
     List<String> types() {
-        return events().stream().map(e -> e.get("type").asText().substring(SpeechEvents.TYPE_PREFIX.length()))
+        return events().stream().map(e -> e.get("type").asString().substring(SpeechEvents.TYPE_PREFIX.length()))
                 .toList();
     }
 
     List<JsonNode> events() {
-        return sink().received().stream().map(this::json).toList();
+        return sink().sent().stream().map(this::json).toList();
     }
 
     List<Object> keys() {
-        return sink().received().stream()
+        return sink().sent().stream()
                 .map(m -> m.getMetadata(OutgoingKafkaRecordMetadata.class).orElseThrow().getKey())
                 .map(Object.class::cast)
                 .toList();
