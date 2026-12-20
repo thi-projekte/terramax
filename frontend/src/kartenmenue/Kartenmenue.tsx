@@ -3,7 +3,8 @@ import './kartenmenue.css'
 import { applyLayers, bindLayers, type LayerMap } from './applyLayers'
 import type { MapView } from '../api/mapViewApi'
 import type { EigeneAnsichten } from './AnsichtenBlock'
-import { parseConfig, toConfig } from './ansichtConfig'
+import { parseConfig, toConfig, type AnsichtConfig } from './ansichtConfig'
+import { MAP_CONFIG_PARAM, readMapDeepLink } from './mapDeepLink'
 import EbenenBereich, { type LayerHints } from './EbenenBereich'
 import type { Kamera } from './kamera'
 import { useMeineAnsichten } from './meineAnsichten'
@@ -288,18 +289,48 @@ export default function Kartenmenue({
   const ansichten = useMeineAnsichten(eigeneAnsichten, open?.id === 'ebenen')
 
   /** Lädt eine gespeicherte Ansicht wie ein Preset, rückgängig machbar; false bei unlesbarer config. */
-  const loadView = (view: MapView): boolean => {
-    const config = parseConfig(view.config)
-    if (!config) return false
-    remember(state, `Ansicht „${view.name}“ geladen`, config.kamera ? kamera?.get() ?? null : null)
+  const loadConfig = (config: AnsichtConfig, message: string): void => {
+    remember(state, message, config.kamera ? kamera?.get() ?? null : null)
     update((s) => applyView(s, config))
     if (!sameAnalysis(state.analysis, config.analysis)) {
       onResetAnalysis?.()
       remount()
     }
     if (config.kamera) kamera?.fly(config.kamera)
+  }
+
+  const loadView = (view: MapView): boolean => {
+    const config = parseConfig(view.config)
+    if (!config) return false
+    loadConfig(config, `Ansicht „${view.name}“ geladen`)
     return true
   }
+
+  const [deepLinkError, setDeepLinkError] = useState(false)
+
+  useEffect(() => {
+    if (!map) return
+    if (!['#/karte', '#/strategie'].includes(window.location.hash)) return
+
+    const result = readMapDeepLink(window.location.search)
+    if (result.status === 'absent') return
+
+    // Erst laden, wenn auch der Kartenausschnitt übernommen werden kann.
+    if (result.status === 'valid' && result.config.kamera && !kamera?.get()) return
+
+    const url = new URL(window.location.href)
+    url.searchParams.delete(MAP_CONFIG_PARAM)
+    window.history.replaceState(window.history.state, '', url.href)
+
+    if (result.status === 'invalid') {
+      setDeepLinkError(true)
+      return
+    }
+
+    setDeepLinkError(false)
+    loadConfig(result.config, 'Kartenansicht aus Link geladen')
+  })
+
   const eigene: EigeneAnsichten | null = eigeneAnsichten
     ? { ansichten, onLoad: loadView, currentConfig: () => toConfig(state, kamera?.get() ?? null) }
     : null
@@ -416,6 +447,14 @@ export default function Kartenmenue({
         </section>
       ))}
 
+      {deepLinkError && (
+        <div className="km-toast" role="status">
+          Ungültiger Kartenlink ·{' '}
+          <button type="button" className="km-link" onClick={() => setDeepLinkError(false)}>
+            Schließen
+          </button>
+        </div>
+      )}
       {previous && (
         <div className="km-toast" role="status">
           {previous.message} ·{' '}

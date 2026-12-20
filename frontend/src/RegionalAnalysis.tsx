@@ -442,7 +442,18 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
 
         setProducts(catalog)
 
-        series = requestedSeries || requestedCrop || selectedSeries || '5ML'
+        // Bestehende Ansichten mit der Baureihe im crop-Feld bleiben kompatibel.
+        const legacySeries = !requestedSeries && catalog.some(p => p.series === requestedCrop)
+          ? requestedCrop
+          : ''
+
+        series = requestedSeries || legacySeries || selectedSeries || '5ML'
+
+        crop = legacySeries ? '' : requestedCrop
+
+        if (crop && !Object.hasOwn(categoryMap, crop)) {
+          throw new Error('Unbekannte Kulturkategorie.')
+        }
 
         if (!catalog.some(p => p.series === series)) {
           series = catalog[0].series
@@ -452,6 +463,23 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
 
         for (const cell of potential) {
           productCells.set(cell.h3Index, cell)
+        }
+      }
+
+      // Produktpotenzial auf Zellen mit erfasstem Anbau beschränken.
+      // Der vorhandene Produkt-Score selbst bleibt unverändert.
+      if (isProductMetric && crop) {
+        const matchingCells = new Set(
+          data.filter(cell =>
+            cell.hasCropData &&
+            (cell.cropCategories?.[crop]?.area_ha ?? 0) > 0
+          ).map(cell => cell.h3Index)
+        )
+
+        for (const h3Index of productCells.keys()) {
+          if (!matchingCells.has(h3Index)) {
+            productCells.delete(h3Index)
+          }
         }
       }
 
@@ -476,6 +504,17 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
         let raw: number | null | undefined
 
         if (isProductMetric) {
+          if (crop) {
+            if (!cell.hasCropData || !cell.cropCategories) {
+              continue
+            }
+
+            if ((cell.cropCategories[crop]?.area_ha ?? 0) <= 0) {
+              expression.push(cell.h3Index, 'rgba(0,0,0,0)')
+              continue
+            }
+          }
+
           const product = productCells.get(cell.h3Index)
 
           raw = next === 'productPotential'
@@ -582,14 +621,14 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
 
       setActiveCropCategory(
         map,
-        next === 'cropCategory' ? crop : null
+        next === 'cropCategory' || (isProductMetric && crop) ? crop : null
       )
 
       setBusinessAnalysis(map, {
         metric: next,
         metricLabel: METRICS[next].label,
         crop,
-        cropName: next === 'cropCategory'
+        cropName: next === 'cropCategory' || isProductMetric
           ? categoryMap[crop] ?? crop
           : crop,
         series: isProductMetric ? series : '',
@@ -608,7 +647,7 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
       const isCropMetric = next === 'cropCategory' || next === 'cropType'
       onChangeRef.current?.({
         metric: next,
-        crop: isCropMetric ? crop : null,
+        crop: isCropMetric || isProductMetric ? crop || null : null,
         series: isProductMetric ? series : null
       })
 
@@ -693,6 +732,7 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
           onChange={e =>
             void changeMetric(
               e.target.value as Metric,
+              isProduct ? selectedCrop : '',
               isProduct ? selectedSeries : ''
             )
           }
@@ -756,7 +796,7 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
             disabled={loading}
             style={selectStyle}
             onChange={e =>
-              void changeMetric(metric, e.target.value)
+              void changeMetric(metric, selectedCrop, e.target.value)
             }
           >
             {products.map(product => (
@@ -767,6 +807,28 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
                 John Deere {product.series}
               </option>
             ))}
+          </select>
+        </label>
+      )}
+
+      {isProduct && (
+        <label style={{ fontWeight: 600 }}>
+          Kulturfilter (optional)
+
+          <select
+            value={selectedCrop}
+            disabled={loading}
+            style={selectStyle}
+            onChange={e =>
+              void changeMetric(metric, e.target.value, selectedSeries)
+            }
+          >
+            <option value="">Alle Kulturen</option>
+            {Object.entries(categories)
+              .sort((a, b) => a[1].localeCompare(b[1], 'de'))
+              .map(([key, name]) => (
+                <option key={key} value={key}>{name}</option>
+              ))}
           </select>
         </label>
       )}
@@ -794,7 +856,7 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
           <p style={{ margin: '4px 0', fontSize: 11 }}>
             {selectedProduct.regionalCellCount
               .toLocaleString('de-DE')}
-            {' '}H3-Zellen mit Zuordnungen
+            {' '}H3-Zellen mit Zuordnungen österreichweit
           </p>
         </div>
       )}
@@ -816,6 +878,15 @@ export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAna
       }}>
 
         <strong>{cfg.label}</strong>
+
+        {isProduct && selectedCrop && (
+          <p style={{ fontSize: 11 }}>
+            Kulturfilter: {categories[selectedCrop] ?? selectedCrop}.
+            Nur Regionen mit erfasster Anbaufläche.
+            Der Produkt-Score bleibt unverändert und ist nicht kulturspezifisch.
+            Nicht passende Zellen bleiben transparent.
+          </p>
+        )}
 
         {COLORS.map((color, i) => (
           <div key={color} style={{

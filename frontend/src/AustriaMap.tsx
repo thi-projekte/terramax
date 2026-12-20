@@ -1,3 +1,4 @@
+import { readMapDeepLink } from './kartenmenue/mapDeepLink'
 import { getCropAnalysis } from './cropAnalysisState'
 import { appendCropPotential } from './cropPotentialPopup'
 import { loadRegionalAgriculture } from './regionalPotential'
@@ -785,7 +786,17 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
     let marker: mapboxgl.Marker | undefined
     let unbindKamera: (() => void) | undefined
 
-    startRef.current ??= startKamera(fokusRef.current, loadKamera(), introGesehen())
+    const deepLink = ['#/karte', '#/strategie'].includes(window.location.hash)
+      ? readMapDeepLink(window.location.search)
+      : null
+
+    const linkedKamera = deepLink?.status === 'valid'
+      ? deepLink.config.kamera
+      : null
+
+    startRef.current ??= linkedKamera
+      ? { kamera: linkedKamera, intro: false }
+      : startKamera(fokusRef.current, loadKamera(), introGesehen())
     const start = startRef.current
     if (start.intro) merkeIntro()
 

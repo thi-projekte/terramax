@@ -4,6 +4,8 @@ import { ROLES, hasRole } from '../roles'
 import type { KartenFokus } from '../kartenFokus'
 import { loadDeliveryDay, saveDeliveryDay } from '../settings'
 import NotificationBell from '../NotificationBell'
+import MapAssistant from '../assistant/MapAssistant'
+import { readMapDeepLink } from '../kartenmenue/mapDeepLink'
 import SettingsMenu from '../SettingsMenu'
 import Schnellerfassung from '../lead/Schnellerfassung'
 import { useMitteilungen } from '../mitteilungen/mitteilungen'
@@ -63,6 +65,7 @@ export default function AppShell() {
   })
   const view = lastView[mode]
   const [captureOpen, setCaptureOpen] = useState(false)
+  const [mapRequest, setMapRequest] = useState(0)
   // Handy (≤ 640px): Seitenleiste als Schublade. Ab Tablet: ein- und ausklappbar (Icon-Leiste), Zustand gemerkt;
   // ohne gemerkten Wert startet sie auf Tablets (< 1200px) eingeklappt.
   const [navOpen, setNavOpen] = useState(false)
@@ -162,6 +165,37 @@ export default function AppShell() {
     [goto, kartenFokus, leadFokus, oeffneLead, mitteilungen],
   )
 
+  const applyAssistantMap = useCallback(
+    (config: unknown): boolean => {
+      const encoded = JSON.stringify(config)
+      if (!encoded) return false
+
+      const params = new URLSearchParams()
+      params.set('mapConfig', encoded)
+
+      const parsed = readMapDeepLink('?' + params.toString())
+      if (parsed.status !== 'valid') return false
+
+      const target: ViewId = mode === 'dealer'
+        ? 'strategie'
+        : 'karte'
+
+      if (!allowed(target, modes)) return false
+
+      const url = new URL(window.location.href)
+      url.searchParams.set('mapConfig', JSON.stringify(parsed.config))
+      url.hash = hashFor(target)
+
+      window.history.pushState(null, '', url.toString())
+
+      goto(target)
+      setMapRequest((current) => current + 1)
+
+      return true
+    },
+    [goto, mode, modes],
+  )
+
   const entry = navEntry(view)
 
   return (
@@ -227,6 +261,12 @@ export default function AppShell() {
                 +<span className="hide-sm"> Aufgabe zuweisen</span>
               </button>
             )}
+            {modes.length > 0 && (
+              <MapAssistant
+                onApply={applyAssistantMap}
+                canManageTours={mode === 'sales'}
+              />
+            )}
             <NotificationBell
               deliveryDay={deliveryDay}
               onZeigeAufKarte={zeigeAufKarte}
@@ -253,7 +293,7 @@ export default function AppShell() {
                   </div>
                 </div>
               ) : (
-                <ViewOutlet view={view} />
+                <ViewOutlet key={mapRequest} view={view} />
               )}
             </main>
           </div>
