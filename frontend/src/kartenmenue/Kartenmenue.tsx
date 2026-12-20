@@ -167,8 +167,8 @@ function useUndo(update: Update, onRestore: (kamera: Kamera | null) => void) {
     setPrevious(null)
     onRestore(previous.kamera)
   }
-  const remember = (state: KartenmenueState, message: string, kamera: Kamera | null = null) =>
-    setPrevious({ state, message, kamera })
+  const remember = useCallback((state: KartenmenueState, message: string, kamera: Kamera | null = null) =>
+    setPrevious({ state, message, kamera }), [])
   return { previous, remember, undo }
 }
 
@@ -278,7 +278,7 @@ export default function Kartenmenue({
   const visibleOnMap = useMemo(() => effectiveLayers(state.layers, hiddenLayers), [state.layers, hiddenLayers])
   useLayerBinding(map, visibleOnMap)
 
-  const remount = () => setResetKey((key) => key + 1)
+  const remount = useCallback(() => setResetKey((key) => key + 1), [])
   const { previous, remember, undo } = useUndo(update, (vorher) => {
     // Analyse-Einfärbung zurücksetzen und mit der wiederhergestellten Auswahl neu einhängen
     onResetAnalysis?.()
@@ -289,7 +289,7 @@ export default function Kartenmenue({
   const ansichten = useMeineAnsichten(eigeneAnsichten, open?.id === 'ebenen')
 
   /** Lädt eine gespeicherte Ansicht wie ein Preset, rückgängig machbar; false bei unlesbarer config. */
-  const loadConfig = (config: AnsichtConfig, message: string): void => {
+  const loadConfig = useCallback((config: AnsichtConfig, message: string): void => {
     remember(state, message, config.kamera ? kamera?.get() ?? null : null)
     update((s) => applyView(s, config))
     if (!sameAnalysis(state.analysis, config.analysis)) {
@@ -297,7 +297,7 @@ export default function Kartenmenue({
       remount()
     }
     if (config.kamera) kamera?.fly(config.kamera)
-  }
+  }, [remember, state, kamera, update, onResetAnalysis, remount])
 
   const loadView = (view: MapView): boolean => {
     const config = parseConfig(view.config)
@@ -310,26 +310,48 @@ export default function Kartenmenue({
 
   useEffect(() => {
     if (!map) return
-    if (!['#/karte', '#/strategie'].includes(window.location.hash)) return
+    let active = true
+    let retry: number | undefined
 
-    const result = readMapDeepLink(window.location.search)
-    if (result.status === 'absent') return
+    const applyDeepLink = () => {
+      if (!active) return
+      window.clearTimeout(retry)
+      if (!['#/karte', '#/strategie'].includes(window.location.hash)) return
 
-    // Erst laden, wenn auch der Kartenausschnitt übernommen werden kann.
-    if (result.status === 'valid' && result.config.kamera && !kamera?.get()) return
+      const result = readMapDeepLink(window.location.search)
+      if (result.status === 'absent') return
 
-    const url = new URL(window.location.href)
-    url.searchParams.delete(MAP_CONFIG_PARAM)
-    window.history.replaceState(window.history.state, '', url.href)
+      // Warten, bis der Kartenausschnitt tatsächlich gelesen werden kann.
+      // Bei einem neuen Render bzw. einer Navigation wird der Versuch neu geplant.
+      if (result.status === 'valid' && result.config.kamera && !kamera?.get()) {
+        if (kamera) retry = window.setTimeout(applyDeepLink, 100)
+        return
+      }
 
-    if (result.status === 'invalid') {
-      setDeepLinkError(true)
-      return
+      const url = new URL(window.location.href)
+      url.searchParams.delete(MAP_CONFIG_PARAM)
+      window.history.replaceState(window.history.state, '', url.href)
+
+      if (result.status === 'invalid') {
+        setDeepLinkError(true)
+        return
+      }
+
+      setDeepLinkError(false)
+      loadConfig(result.config, 'Kartenansicht aus Link geladen')
     }
 
-    setDeepLinkError(false)
-    loadConfig(result.config, 'Kartenansicht aus Link geladen')
-  })
+    // Initialer URL-Abgleich nach dem Commit; spätere Navigationen sind Ereignisse.
+    queueMicrotask(applyDeepLink)
+    window.addEventListener('hashchange', applyDeepLink)
+    window.addEventListener('popstate', applyDeepLink)
+    return () => {
+      active = false
+      window.clearTimeout(retry)
+      window.removeEventListener('hashchange', applyDeepLink)
+      window.removeEventListener('popstate', applyDeepLink)
+    }
+  }, [map, kamera, loadConfig])
 
   const eigene: EigeneAnsichten | null = eigeneAnsichten
     ? { ansichten, onLoad: loadView, currentConfig: () => toConfig(state, kamera?.get() ?? null) }

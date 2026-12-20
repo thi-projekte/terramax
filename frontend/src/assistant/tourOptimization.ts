@@ -76,7 +76,7 @@ export async function aktuelleTour(): Promise<Snapshot> {
 
   const tour = await getTour(tourId)
 
-  if (tour.status !== 'in_progress' ||
+  if ((tour.status !== 'in_progress' && tour.status !== 'planned') ||
       tour.processInstanceId !== task.processInstanceId) {
     throw new Error('Keine passende laufende Tour gefunden.')
   }

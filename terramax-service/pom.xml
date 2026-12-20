@@ -80,12 +80,12 @@
             <groupId>io.quarkiverse.mcp</groupId>
             <artifactId>quarkus-mcp-server-http</artifactId>
         </dependency>
-        <!-- @OidcSecurity: Claims wie dealer_id und sub in @TestSecurity-Tests setzen -->
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-test-security</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- @OidcSecurity: Claims wie dealer_id und sub in @TestSecurity-Tests setzen -->
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-test-security-oidc</artifactId>
@@ -107,20 +107,20 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-jdbc-postgresql</artifactId>
         </dependency>
-        <!-- Seit Flyway 10 ist die PostgreSQL-Unterstuetzung ein eigenes Modul -->
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-flyway</artifactId>
         </dependency>
+        <!-- Seit Flyway 10 ist die PostgreSQL-Unterstuetzung ein eigenes Modul -->
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
-        <!-- OpenAI-LLM über LangChain4j (wie im speech-service). Auf Eis: terramax.prioritizer.mode bleibt stub -->
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-rest</artifactId>
         </dependency>
+        <!-- OpenAI-LLM über LangChain4j (wie im speech-service). Auf Eis: terramax.prioritizer.mode bleibt stub -->
         <dependency>
             <groupId>io.quarkiverse.langchain4j</groupId>
             <artifactId>quarkus-langchain4j-openai</artifactId>

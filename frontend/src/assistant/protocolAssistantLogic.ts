@@ -35,6 +35,17 @@ export function istProtokollerstellung(text: string): boolean {
 }
 
 export function istProtokollabfrage(text: string): boolean {
+  const input = text.toLowerCase()
+
+  if (
+    input.includes('besuchsergebnis') ||
+    input.includes('besuchsstatus') ||
+    (input.includes('ergebnis') &&
+      (input.includes('tour') || input.includes('besuch')))
+  ) {
+    return false
+  }
+
   return (
     /letzte[nmrs]?|zuletzt/i.test(text) &&
     /protokoll|besuch|besprochen|gespräch/i.test(text) &&
@@ -99,7 +110,7 @@ export async function aktuellerProtokollBesuch(
   )
 
   if (tour.processInstanceId !== task.processInstanceId ||
-      tour.status !== 'in_progress' ||
+      (tour.status !== 'in_progress' && tour.status !== 'planned') ||
       kunde?.status !== 'OFFEN') {
     throw new Error(
       'Der Kundenbesuch ist nicht mehr offen oder gehört zu einer anderen Tour.',

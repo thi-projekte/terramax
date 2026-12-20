@@ -37,7 +37,11 @@ import {
 } from './followUpQuery'
 import type { FollowUpTask } from '../api/followUpApi'
 import AssistantEmail from './AssistantEmail'
-import AssistantEmailHistory, { isEmailHistoryQuestion } from './AssistantEmailHistory'
+import AssistantEmailHistory from './AssistantEmailHistory'
+import { isEmailHistoryQuestion } from './emailHistoryQuestion'
+import AssistantMarketRanking from './AssistantMarketRanking'
+import AssistantMarketProfile from './AssistantMarketProfile'
+import { marketRanking, type MarketRegion, type MarketSelection } from './assistantMarketMap'
 import './MapAssistant.css'
 
 type AssistantResponse = {
@@ -61,7 +65,8 @@ type ChatMessage = {
 }
 
 type Props = {
-  onApply: (config: unknown) => boolean
+  onApply: (config: unknown, selection?: MarketSelection) => boolean
+  onShowRegions: (selection: MarketSelection) => boolean
   canManageTours?: boolean
 }
 
@@ -91,7 +96,7 @@ function assistantContext(response?: AssistantResponse) {
   }
 }
 
-export default function MapAssistant({ onApply, canManageTours = false }: Readonly<Props>) {
+export default function MapAssistant({ onApply, onShowRegions, canManageTours = false }: Readonly<Props>) {
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -258,10 +263,10 @@ export default function MapAssistant({ onApply, canManageTours = false }: Readon
     ) {
       appendMessage({
         role: 'assistant',
-        text: 'Ich öffne die Produktkarte mit den Filtern deiner vorherigen Rangliste. Sie zeigt alle passenden Regionen.',
+        text: 'Ich zeige die nummerierten Regionen deiner vorherigen Rangliste auf der Produktkarte.',
       })
 
-      apply(previous.data.mapConfig)
+      showRanking(previous.data, undefined, true)
       return true
     }
 
@@ -270,7 +275,9 @@ export default function MapAssistant({ onApply, canManageTours = false }: Readon
       assistantRoute(previous.action, previous.data) &&
       isRoutePreviewQuestion(text)
     ) {
-      const message = 'Hier ist die Routenvorschau deiner vorherigen Besuchsauswahl.'
+      const message = previous.action === 'visit_results'
+        ? 'Hier sind die gespeicherten Besuchsergebnisse.'
+        : 'Hier ist die Routenvorschau deiner vorherigen Besuchsauswahl.'
 
       appendMessage({
         role: 'assistant',
@@ -352,6 +359,7 @@ export default function MapAssistant({ onApply, canManageTours = false }: Readon
           'region_profile',
           'list_tours',
           'tour_details',
+            'visit_results',
           'next_visit',
           'recommend_visits',
           'plan_tour',
@@ -378,6 +386,7 @@ export default function MapAssistant({ onApply, canManageTours = false }: Readon
         text: response.message,
         response,
       })
+      if (response.action === 'top_regions') showRanking(response.data)
     } catch {
       appendMessage({
         role: 'assistant',
@@ -391,6 +400,22 @@ export default function MapAssistant({ onApply, canManageTours = false }: Readon
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     void send(input)
+  }
+
+  function showRanking(data: Record<string, unknown>, selectedId?: string, close = false) {
+    const regions = marketRanking(data)
+    if (!regions.length) return
+    const selection = { regions, selectedId }
+    const success = data.mapConfig != null
+      ? onApply(data.mapConfig, selection)
+      : onShowRegions(selection)
+    setNotice(success ? 'Die nummerierten Regionen werden auf der Karte angezeigt.' : 'Die Regionen konnten nicht angezeigt werden.')
+    if (success && close) setOpen(false)
+  }
+
+  function showProfile(region: MarketRegion) {
+    if (onShowRegions({ regions: [region], selectedId: region.h3Index })) setOpen(false)
+    else setNotice('Die Region konnte nicht angezeigt werden.')
   }
 
   function apply(config: unknown) {
@@ -457,6 +482,7 @@ export default function MapAssistant({ onApply, canManageTours = false }: Readon
                   'Zeige mir die Top-Regionen für Midsize im Maisanbau.',
                   'Zeige mir potenzielle Marktlücken und Wettbewerber.',
                   'Welche Besuchstouren habe ich?',
+                  'Zeige mir die Ergebnisse meiner letzten Besuchstour auf der Karte.',
                   'Welchen Kunden sollte ich zuerst besuchen?',
                   'Welcher Kunde ist als Nächstes dran?',
                   'Optimiere meine verbleibende Besuchstour.',
@@ -480,7 +506,6 @@ export default function MapAssistant({ onApply, canManageTours = false }: Readon
 
             {messages.map((message) => {
               const response = message.response
-              const results = response?.data.results
 
               return (
                 <div
@@ -518,49 +543,13 @@ export default function MapAssistant({ onApply, canManageTours = false }: Readon
                     </button>
                   )}
 
-                  {response?.action === 'top_regions' &&
-                    Array.isArray(results) && (
-                      <div className="map-assistant-ranking">
-                        {results.map((row) => (
-                          <div key={row.h3Index}>
-                            <strong>
-                              {row.rank}. {row.region}
-                            </strong>
-                            <span>
-                              {response.data.metric === 'productFarmCount'
-                                ? `${row.syntheticFarmCount} modellierte Betriebe`
-                                : `${row.productPotentialScore} Punkte`}
-                            </span>
-                            <small>{row.h3Index}</small>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-
-                  {response?.action === 'top_regions' &&
-                    response.data.mapConfig != null && (
-                      <>
-                        <button
-                          type="button"
-                          className="btn primary"
-                          onClick={() => apply(response.data.mapConfig)}
-                        >
-                          Passende Produktkarte anzeigen
-                        </button>
-                        <small className="map-assistant-note">
-                          {String(response.data.mapNote ?? '')}
-                        </small>
-                      </>
-                    )}
+                  {response?.action === 'top_regions' && (
+                    <AssistantMarketRanking data={response.data}
+                      onShow={selectedId => showRanking(response.data, selectedId, true)} />
+                  )}
 
                   {response?.action === 'region_profile' && (
-                    <details>
-                      <summary>Regionales Marktprofil</summary>
-                      <pre>
-                        {JSON.stringify(response.data, null, 2)}
-                      </pre>
-                    </details>
+                    <AssistantMarketProfile data={response.data} onShow={showProfile} />
                   )}
 
                   {response && (

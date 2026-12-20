@@ -10,6 +10,12 @@ import java.time.ZoneOffset;
 @ApplicationScoped
 public class EmailHistoryService {
 
+    @Transactional
+    public void validateCustomer(Long customerId, String dealerId) {
+        Customer.findForDealer(customerId, dealerId)
+                .orElseThrow(() -> ApiErrors.notFound("Unbekannter Kunde."));
+    }
+
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     public Long begin(
             Long customerId,

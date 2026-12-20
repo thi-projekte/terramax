@@ -302,3 +302,76 @@
   resize: vertical;
   line-height: 1.5;
 }
+
+.map-assistant-market-ranking,
+.map-assistant-market-profile {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.map-assistant-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  border: 1px solid #ddd8e4;
+  border-radius: 9px;
+  padding: 9px;
+  text-align: left;
+  background: #fff;
+  color: #252033;
+  cursor: pointer;
+}
+.map-assistant-rank-row:hover,
+.map-assistant-rank-row:focus-visible {
+  border-color: #7925d3;
+  background: #f8f2ff;
+}
+.map-assistant-rank-number {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 50%;
+  background: #7925d3;
+  color: #fff;
+  font-weight: 800;
+}
+.map-assistant-rank-info {
+  flex: 1;
+  min-width: 0;
+}
+.map-assistant-rank-info small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.map-assistant-market-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+}
+.map-assistant-market-figures > div {
+  padding: 10px;
+  border: 1px solid #ddd8e4;
+  border-radius: 9px;
+  background: #fff;
+  color: #252033;
+}
+.map-assistant-market-figures dt {
+  font-size: 11px;
+  color: #62596d;
+}
+.map-assistant-market-figures dd {
+  margin: 3px 0 0;
+  font-size: 19px;
+  font-weight: 750;
+}
+.map-assistant-market-crops > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid #ddd8e4;
+  padding: 5px 0;
+}

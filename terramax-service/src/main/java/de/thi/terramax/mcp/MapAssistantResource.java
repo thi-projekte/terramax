@@ -44,8 +44,14 @@ public class MapAssistantResource {
             Pattern.CASE_INSENSITIVE);
 
     private static final Pattern H3 = Pattern.compile(
-            "\\b86[0-9a-f]{13}\\b",
+            "\\b(?:id\\s*[:=]?\\s*)?(86[0-9a-f]{13})\\b",
             Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern TOP = Pattern.compile("\\btop\\b");
+    private static final String COUNT = "(\\d+|ein|eine|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)";
+    private static final Pattern TOP_COUNT = Pattern.compile("\\btop[\\s-]*" + COUNT + "\\b");
+    private static final Pattern REGION_COUNT = Pattern.compile(
+            "\\b" + COUNT + "\\s+(?:(?:besten|stärksten|führenden)\\s+)?regionen\\b");
 
     @POST
     public Response chat(String body) {
@@ -95,47 +101,9 @@ public class MapAssistantResource {
         String crop = findCrop(input);
         String series = findSeries(message);
 
-        var h3 = H3.matcher(input);
-
-        if (h3.find()) {
-            JsonObject data = new JsonObject(
-                    tools.regionProfile(h3.group(), crop));
-
-            return result(
-                    "region_profile",
-                    "Das regionale Marktprofil wurde geladen.",
-                    data);
-        }
-
-        boolean top = input.contains("top")
-                || input.contains("rangliste")
-                || input.contains("beste regionen")
-                || input.contains("stärkste regionen");
-
-        if (top) {
-            if (series == null) {
-                return help("Für die Rangliste benötige ich eine "
-                        + "Baureihe oder die Produktgruppe Midsize.");
-            }
-
-            JsonObject data = new JsonObject(tools.topRegions(
-                    "productPotential", series, crop, 10));
-
-            JsonObject map = new JsonObject(tools.buildMapView(
-                    "productPotential",
-                    List.of("marketGrid", "johnDeere"),
-                    crop,
-                    data.getString("series", series)));
-
-            data.put("mapConfig", map.getJsonObject("config"));
-            data.put("mapNote",
-                    "Alle passenden Regionen, nicht nur die Top 10.");
-
-            return result(
-                    "top_regions",
-                    "Die Top-Regionen wurden ermittelt. "
-                            + "Die Potenziale sind modellierte Werte.",
-                    data);
+        JsonObject market = explicitMarketRequest(message, new JsonObject());
+        if (market != null) {
+            return market;
         }
 
         boolean mapRequest = input.contains("karte")
@@ -191,6 +159,153 @@ public class MapAssistantResource {
         }
 
         return result("map", description, data);
+    }
+
+    // Explicit market requests take precedence over a probabilistic map classification.
+    private JsonObject explicitMarketRequest(String message, JsonObject context) {
+        String input = message.toLowerCase(Locale.ROOT);
+        String action = context.getString("action", "");
+        boolean marketContext = List.of("map", "top_regions", "region_profile", "explain").contains(action);
+        String crop = findCrop(input);
+        String series = findSeries(message);
+
+        if (marketContext) {
+            if (series == null) {
+                series = crop != null && !crop.equals(context.getString("crop"))
+                        && "midsize".equals(context.getString("productGroup"))
+                                ? "midsize"
+                                : context.getString("series");
+            }
+            if (crop == null) {
+                crop = context.getString("crop");
+            }
+        }
+
+        var h3 = H3.matcher(input);
+        if (h3.find()) {
+            return marketProfile(h3.group(1), crop);
+        }
+
+        if (input.contains("marktprofil") || input.contains("regionalprofil")
+                || input.contains("region_profile")) {
+            return profileRequest(input, series, crop, context);
+        }
+
+        if (isRankingRequest(input, action)) {
+            return rankingRequest(input, series, crop);
+        }
+        return null;
+    }
+
+    private static boolean isRankingRequest(String input, String previousAction) {
+        if ("top_regions".equals(previousAction)
+                && (input.contains("warum") || input.contains("erklär") || input.contains("begründe"))) {
+            return false;
+        }
+        boolean region = input.contains("region") || input.contains("h3");
+        boolean ranking = TOP.matcher(input).find() || input.contains("rangliste")
+                || input.contains("beste regionen") || input.contains("besten regionen")
+                || input.contains("stärkste regionen") || input.contains("stärksten regionen")
+                || (input.contains("regionen") && input.contains("höchsten"));
+        return ranking && (region || ("top_regions".equals(previousAction)
+                && !input.contains("kunde") && !input.contains("tour")));
+    }
+
+    private static int rankingLimit(String input) {
+        var count = TOP_COUNT.matcher(input);
+        if (!count.find()) {
+            count = REGION_COUNT.matcher(input);
+            if (!count.find()) {
+                return 10;
+            }
+        }
+        String value = count.group(1);
+        return switch (value) {
+            case "ein", "eine", "eins" -> 1;
+            case "zwei" -> 2;
+            case "drei" -> 3;
+            case "vier" -> 4;
+            case "fünf" -> 5;
+            case "sechs" -> 6;
+            case "sieben" -> 7;
+            case "acht" -> 8;
+            case "neun" -> 9;
+            case "zehn" -> 10;
+            default -> parseLimit(value);
+        };
+    }
+
+    private static int parseLimit(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static String rankingMetric(String input) {
+        return input.contains("betriebsanzahl") || input.contains("meisten betrieben")
+                || input.contains("meisten betriebe")
+                        ? "productFarmCount"
+                        : "productPotential";
+    }
+
+    private JsonObject rankingRequest(String input, String series, String crop) {
+        // Reuse the same execution/limit validation as AI-generated ranking intents.
+        return executeIntent(new JsonObject()
+                .put("action", "top_regions")
+                .put("metric", rankingMetric(input))
+                .put("series", series)
+                .put("crop", crop)
+                .put("limit", rankingLimit(input)), new JsonObject());
+    }
+
+    private JsonObject profileRequest(String input, String series, String crop, JsonObject context) {
+        boolean best = input.contains("höchste") || input.contains("beste")
+                || input.contains("bestplatz") || input.contains("erstplatz")
+                || input.contains("erste region") || input.contains("stärkste")
+                || input.contains("rang 1");
+        if (!best) {
+            return help("Welche Region meinst du? Gib eine H3-Zellen-ID an "
+                    + "oder frage nach dem Marktprofil der bestplatzierten Region.");
+        }
+        if (series == null) {
+            return help("Für die beste Region benötige ich eine Baureihe oder Midsize.");
+        }
+
+        String metric = rankingMetric(input);
+        if (!input.contains("produktpotenzial") && !input.contains("produktpotential")
+                && "productFarmCount".equals(context.getString("metric"))) {
+            metric = "productFarmCount";
+        }
+        JsonObject ranking = new JsonObject(tools.topRegions(metric, series, crop, 1));
+        JsonArray rows = ranking.getJsonArray("results", new JsonArray());
+        if (rows.isEmpty()) {
+            return help("Für diese Kombination wurden keine passenden Regionen gefunden.");
+        }
+
+        JsonObject first = rows.getJsonObject(0);
+        // Never invent an index: use only the cell returned by the ranking tool.
+        String h3Index = first.getString("h3Index");
+        if (h3Index == null || !h3Index.matches("86[0-9a-f]{13}")) {
+            return help("Die Rangliste enthält keine gültige H3-Zelle.");
+        }
+
+        JsonObject response = marketProfile(h3Index, crop);
+        response.put("message", "Das Marktprofil der bestplatzierten Region wurde geladen: "
+                + first.getString("region", h3Index) + ". Baureihe: "
+                + ranking.getString("series", series) + ".");
+        response.getJsonObject("data")
+                .put("series", ranking.getString("series", series))
+                .put("metric", metric)
+                .put("rankingRegion", first.getString("region"))
+                .put("rankingValue", first.getValue("rankingValue"));
+        return response;
+    }
+
+    private JsonObject marketProfile(String h3Index, String crop) {
+        return result("region_profile", "Das regionale Marktprofil wurde geladen.",
+                new JsonObject(tools.regionProfile(h3Index, crop)));
     }
 
     private static String findSeries(String message) {
@@ -287,6 +402,16 @@ public class MapAssistantResource {
 
         if (cancellation != null) {
             return tourChat.execute(cancellation, context);
+        }
+
+        JsonObject visitResults = VisitResultsIntent.parse(message);
+        if (visitResults != null) {
+            return tourChat.execute(visitResults, context);
+        }
+
+        JsonObject market = explicitMarketRequest(message, context);
+        if (market != null) {
+            return market;
         }
 
         if (aiConfigured()) {

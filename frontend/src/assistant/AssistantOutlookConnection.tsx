@@ -21,16 +21,28 @@ export default function AssistantOutlookConnection() {
   }, [])
 
   useEffect(() => {
-    void refresh()
+    let active = true
+    let request = 0
 
-    const onFocus = () => void refresh()
+    const onFocus = () => {
+      const current = ++request
+      getOutlookStatus()
+        .then(value => {
+          if (active && current === request) setStatus(value)
+        })
+        .catch(() => {
+          if (active && current === request) setNotice('Outlook-Status konnte nicht geladen werden.')
+        })
+    }
 
+    onFocus()
     window.addEventListener('focus', onFocus)
 
     return () => {
+      active = false
       window.removeEventListener('focus', onFocus)
     }
-  }, [refresh])
+  }, [])
 
   async function connect() {
     if (busy) return

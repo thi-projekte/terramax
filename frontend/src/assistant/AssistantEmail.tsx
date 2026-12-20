@@ -1,4 +1,4 @@
-import { useEffect, useRef, useId, useState } from 'react'
+import { useCallback, useEffect, useRef, useId, useState } from 'react'
 import AssistantOutlookConnection from './AssistantOutlookConnection'
 import AssistantOutlookSend from './AssistantOutlookSend'
 
@@ -54,6 +54,19 @@ export default function AssistantEmail({
   const [notice, setNotice] = useState('')
 
   const running = useRef(false)
+  const selectedCustomer = useRef('')
+
+  const selectCustomer = useCallback((id: string) => {
+    if (selectedCustomer.current === id) return
+    selectedCustomer.current = id
+    setCustomerId(id)
+    setContacts([])
+    setContactId('')
+    setDraft(null)
+    setContactsError(false)
+    setContactsLoading(Boolean(id))
+    if (id) setNotice('')
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -130,7 +143,7 @@ export default function AssistantEmail({
         )
 
         if (matches.length === 1) {
-          setCustomerId(String(matches[0].id))
+          selectCustomer(String(matches[0].id))
         }
       })
       .catch(() => {
@@ -145,21 +158,11 @@ export default function AssistantEmail({
     return () => {
       active = false
     }
-  }, [question])
+  }, [question, selectCustomer])
 
   useEffect(() => {
-    let active = true
-
-    setContacts([])
-    setContactId('')
-    setDraft(null)
-    setContactsError(false)
-    setContactsLoading(false)
-
     if (!customerId) return
-
-    setContactsLoading(true)
-    setNotice('')
+    let active = true
 
     getEmailContacts(Number(customerId))
       .then((rows) => {
@@ -246,7 +249,7 @@ export default function AssistantEmail({
         aria-label="Kunde für E-Mail"
         value={customerId}
         disabled={loading || busy}
-        onChange={(e) => setCustomerId(e.target.value)}
+        onChange={(e) => selectCustomer(e.target.value)}
       >
         <option value="">Kunden auswählen</option>
 

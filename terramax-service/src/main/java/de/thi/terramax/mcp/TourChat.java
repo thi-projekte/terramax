@@ -15,6 +15,7 @@ public class TourChat {
     private static final Set<String> ACTIONS = Set.of(
             "list_tours",
             "tour_details",
+            "visit_results",
             "next_visit",
             "recommend_visits",
             "plan_tour",
@@ -32,7 +33,10 @@ public class TourChat {
 
         Long tourId = number(intent.getValue("tourId"));
 
-        if (tourId == null) {
+        if ("visit_results".equals(action) && intent.containsKey("tourId") && tourId == null) {
+            return reply("tour_help", "Bitte gib eine gültige Tour-ID an.", new JsonObject());
+        }
+        if (tourId == null && !"visit_results".equals(action)) {
             tourId = number(context.getValue("tourId"));
         }
 
@@ -40,6 +44,7 @@ public class TourChat {
             return switch (action) {
                 case "list_tours" -> listTours();
                 case "tour_details" -> details(tourId);
+                case "visit_results" -> visitResults(tourId);
                 case "next_visit" -> nextVisit(tourId);
                 case "recommend_visits" -> recommend(tourId);
                 case "plan_tour" -> plan(intent);
@@ -128,6 +133,19 @@ public class TourChat {
         }
 
         return reply("tour_details", text.toString(), data);
+    }
+
+    private JsonObject visitResults(Long tourId) {
+        JsonObject data = new JsonObject(tools.visitResults(tourId));
+        data.put("showRoute", true);
+        JsonObject overview = data.getJsonObject("overview");
+        String text = "Besuchsergebnisse der Tour " + data.getValue("tourId")
+                + "\nDatum: " + data.getValue("tourDate")
+                + "\nStatus: " + status(data.getString("status"))
+                + "\nDokumentiert: " + overview.getValue("anzahlDokumentiert")
+                + "\nÜbersprungen: " + overview.getValue("anzahlUebersprungen")
+                + "\nOffen: " + overview.getValue("anzahlOffen");
+        return reply("visit_results", text, data);
     }
 
     private JsonObject nextVisit(Long tourId) {

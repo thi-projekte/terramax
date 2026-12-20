@@ -77,7 +77,11 @@ public class FollowUpTaskResource {
         String owner = user.requireSubject();
 
         return FollowUpTask.<FollowUpTask> list(
-                "ownerSubject = ?1 order by createdAt desc, id desc",
+                "select task from FollowUpTask task "
+                        + "join fetch task.protocol p "
+                        + "join fetch p.tour "
+                        + "where task.ownerSubject = ?1 "
+                        + "order by task.createdAt desc, task.id desc",
                 owner)
                 .stream()
                 .filter(task -> access.isVisible(task.protocol.tour))

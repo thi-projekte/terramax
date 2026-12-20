@@ -114,6 +114,7 @@ export function TourRouteKarte({
       el.className = `route-marker ${haltKlasse(halt, halt.kundeId === ansicht.aktuellKundeId)}`
       el.textContent = String(index + 1)
       el.title = `${index + 1}. ${halt.name}${halt.ort ? `, ${halt.ort}` : ''}`
+      if (halt.resultNote) el.title += ` · ${halt.resultNote}`
       marker.push(
         new mapboxgl.Marker({ element: el })
           .setLngLat([halt.longitude, halt.latitude])

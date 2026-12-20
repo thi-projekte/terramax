@@ -21,21 +21,6 @@ type Entry = {
   status: string
 }
 
-export function isEmailHistoryQuestion(text: string) {
-  if (/^(hat|haben|zeige|welche|wann|was)\b/i.test(text)
-      && /antwort|rückmeldung|geantwortet|reagiert/i.test(text)) {
-    return true
-  }
-
-  if (!/e[\s-]?mail|mail\b|angebot|versandhistorie/i.test(text)) return false
-
-  if (/^(bitte\s+)?(verfass|schreib|formulier|erstell|schick|send)\w*\b/i.test(text)) {
-    return false
-  }
-
-  return /historie|verlauf|verschickt|versendet|gesendet|geschickt|zuletzt|letzte|welche|wann/i.test(text)
-}
-
 function normalize(text: string) {
   return text.toLowerCase()
     .replaceAll('(fiktiv)', '')
@@ -93,15 +78,27 @@ export default function AssistantEmailHistory({ question }: Readonly<{ question:
 
   const [customers, setCustomers] = useState<Customer[]>([])
   const [customer, setCustomer] = useState('')
-  const [entries, setEntries] = useState<Entry[]>([])
+  const [history, setHistory] = useState<{ query: string; entries: Entry[]; error: string } | null>(null)
   const [from, setFrom] = useState(dates[0])
   const [to, setTo] = useState(dates[1])
   const [offersOnly, setOffersOnly] = useState(/angebot/i.test(question))
   const [lastOnly, setLastOnly] = useState(
     /zuletzt|letztes angebot|letzte e-mail/i.test(question)
   )
-  const [busy, setBusy] = useState(true)
-  const [error, setError] = useState('')
+  const [customersLoading, setCustomersLoading] = useState(true)
+  const [customersError, setCustomersError] = useState('')
+
+  const params = new URLSearchParams()
+  if (customer !== 'all') params.set('customerId', customer)
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
+  params.set('offersOnly', String(offersOnly))
+  params.set('limit', lastOnly ? '1' : '101')
+  const query = customer ? params.toString() : ''
+  const currentHistory = query && history?.query === query ? history : null
+  const entries = currentHistory?.entries ?? []
+  const busy = customersLoading || Boolean(query && !currentHistory)
+  const error = customersError || currentHistory?.error || ''
 
   useEffect(() => {
     let active = true
@@ -127,53 +124,36 @@ export default function AssistantEmailHistory({ question }: Readonly<{ question:
         }
       })
       .catch(() => {
-        if (active) setError('Kunden konnten nicht geladen werden.')
+        if (active) setCustomersError('Kunden konnten nicht geladen werden.')
       })
       .finally(() => {
-        if (active) setBusy(false)
+        if (active) setCustomersLoading(false)
       })
 
     return () => { active = false }
   }, [question])
 
   useEffect(() => {
-    if (!customer) return
-
+    if (!query) return
     let active = true
 
-    setBusy(true)
-    setError('')
-    setEntries([])
-
-    const params = new URLSearchParams()
-
-    if (customer !== 'all') params.set('customerId', customer)
-    if (from) params.set('from', from)
-    if (to) params.set('to', to)
-
-    params.set('offersOnly', String(offersOnly))
-    params.set('limit', lastOnly ? '1' : '101')
-
-    terramaxFetch<Entry[]>(`/email-history?${params}`)
+    terramaxFetch<Entry[]>(`/email-history?${query}`)
       .then(rows => {
-        if (active) setEntries(rows)
+        if (active) setHistory({ query, entries: rows, error: '' })
       })
       .catch(() => {
-        if (active) setError('E-Mail-Historie konnte nicht geladen werden.')
-      })
-      .finally(() => {
-        if (active) setBusy(false)
+        if (active) setHistory({ query, entries: [], error: 'E-Mail-Historie konnte nicht geladen werden.' })
       })
 
     return () => { active = false }
-  }, [customer, from, to, offersOnly, lastOnly])
+  }, [query])
 
   return (
     <div className="assistant-cancellation">
       <strong>E-Mail-Historie</strong>
 
       <label htmlFor={fieldId + "-customer"}>Kunde</label>
-      <select id={fieldId + "-customer"} value={customer} onChange={e => setCustomer(e.target.value)}>
+      <select id={fieldId + "-customer"} value={customer} onChange={e => { setHistory(null); setCustomer(e.target.value) }}>
         <option value="">Kunden auswählen</option>
         <option value="all">Alle meine Kunden</option>
 
@@ -184,23 +164,23 @@ export default function AssistantEmailHistory({ question }: Readonly<{ question:
 
       <label>Von{' '}
         <input type="date" value={from}
-          onChange={e => setFrom(e.target.value)} />
+          onChange={e => { setHistory(null); setFrom(e.target.value) }} />
       </label>
 
       <label>Bis{' '}
         <input type="date" value={to}
-          onChange={e => setTo(e.target.value)} />
+          onChange={e => { setHistory(null); setTo(e.target.value) }} />
       </label>
 
       <label>
         <input type="checkbox" checked={offersOnly}
-          onChange={e => setOffersOnly(e.target.checked)} />
+          onChange={e => { setHistory(null); setOffersOnly(e.target.checked) }} />
         {' '}Nur Angebote
       </label>
 
       <label>
         <input type="checkbox" checked={lastOnly}
-          onChange={e => setLastOnly(e.target.checked)} />
+          onChange={e => { setHistory(null); setLastOnly(e.target.checked) }} />
         {' '}Nur letzter Versandeintrag
       </label>
 

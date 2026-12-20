@@ -49,7 +49,9 @@ export default function AssistantOutlookReplies({
   }, [historyId])
 
   useEffect(() => {
-    if (auto) void load()
+    if (!auto) return
+    const timer = window.setTimeout(() => { void load() }, 0)
+    return () => window.clearTimeout(timer)
   }, [auto, load])
 
   async function copyPrompt(reply: Reply) {

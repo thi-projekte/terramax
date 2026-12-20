@@ -54,6 +54,8 @@ public class OutlookResource {
     @Inject
     ObjectMapper mapper;
 
+    // Local Outlook prototype: fixed test mailbox and localhost callback.
+    // Server deployment requires a separate OAuth configuration.
     private static final String EXPECTED_MAILBOX = "terramax.sales@outlook.com";
 
     private static final String REDIRECT_URI = "http://localhost:8088/outlook/callback";
@@ -186,7 +188,7 @@ public class OutlookResource {
                     .state(state)
                     .codeChallenge(challenge(verifier))
                     .codeChallengeMethod("S256")
-                    .responseMode(com.microsoft.aad.msal4j.ResponseMode.QUERY)
+                    .responseMode(com.microsoft.aad.msal4j.ResponseMode.FORM_POST)
                     .build();
 
             String authorizationUrl = microsoft()
@@ -460,6 +462,8 @@ public class OutlookResource {
             throw new WebApplicationException("Kunde fehlt.", 400);
         }
 
+        user.requireSubject();
+        emailHistory.validateCustomer(request.customerId(), user.requireDealerId());
         return sendInternal(request, true);
     }
 
@@ -486,16 +490,6 @@ public class OutlookResource {
 
         String subject = user.requireSubject().toString();
         user.requireDealerId();
-
-        Connection connection = connections.get(subject);
-
-        if (!configured()
-                || connection == null
-                || !connection.expiresAt().isAfter(Instant.now())) {
-
-            throw new WebApplicationException(
-                    "Bitte Outlook erneut verbinden.", 409);
-        }
 
         if (request == null
                 || request.subject() == null
@@ -528,6 +522,16 @@ public class OutlookResource {
         }
 
         var pdfPayload = validatedPdf(request.attachment());
+
+        Connection connection = connections.get(subject);
+
+        if (!configured()
+                || connection == null
+                || !connection.expiresAt().isAfter(Instant.now())) {
+
+            throw new WebApplicationException(
+                    "Bitte Outlook erneut verbinden.", 409);
+        }
 
         if (!sending.add(subject)) {
             throw new WebApplicationException(

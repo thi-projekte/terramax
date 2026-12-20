@@ -6,7 +6,9 @@ import RegionalAnalysis from './RegionalAnalysis'
 import { resetRegionalAnalysis } from './regionalAnalysisReset'
 import { isMarketGridPopupActive } from './cellPopupMode'
 import { addRegionalDetailsButton } from './regionalPopup'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { AssistantMarketMapContext } from './assistant/assistantMarketMapContext'
+import { useAssistantMarketMarkers } from './assistant/useAssistantMarketMarkers'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import './mapFullscreen.css'
@@ -549,6 +551,9 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
   const [leadsOhneAdresse, setLeadsOhneAdresse] = useState(0)
   // Karte für das Kartenmenü (#185); als State, damit das Menü sie bekommt, sobald sie erzeugt ist
   const [mapInstance, setMapInstance] = useState<mapboxgl.Map | null>(null)
+  const marketSelection = useContext(AssistantMarketMapContext)
+  const initialMarketSelection = useRef(marketSelection)
+  useAssistantMarketMarkers(mapInstance, marketSelection)
 
   // #184: Mapbox an Änderungen der Containergröße anpassen.
   useEffect(() => {
@@ -794,9 +799,11 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
       ? deepLink.config.kamera
       : null
 
-    startRef.current ??= linkedKamera
-      ? { kamera: linkedKamera, intro: false }
-      : startKamera(fokusRef.current, loadKamera(), introGesehen())
+    startRef.current ??= initialMarketSelection.current
+      ? { kamera: OESTERREICH, intro: false }
+      : linkedKamera
+        ? { kamera: linkedKamera, intro: false }
+        : startKamera(fokusRef.current, loadKamera(), introGesehen())
     const start = startRef.current
     if (start.intro) merkeIntro()
 

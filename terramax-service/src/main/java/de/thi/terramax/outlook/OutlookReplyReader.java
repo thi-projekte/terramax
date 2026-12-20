@@ -37,7 +37,7 @@ public class OutlookReplyReader {
         return "'" + text.replace("'", "''") + "'";
     }
 
-    private JsonNode get(String path, String token) {
+    JsonNode get(String path, String token) {
         try {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://graph.microsoft.com/v1.0" + path))

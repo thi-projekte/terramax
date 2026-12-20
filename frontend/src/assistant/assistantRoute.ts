@@ -37,10 +37,51 @@ function stop(value: unknown, isPlan: boolean): RouteHalt | null {
   }
 }
 
+const VISIT_STATUS_TEXT = {
+  OFFEN: 'Offen',
+  DOKUMENTIERT: 'Dokumentiert',
+  UEBERSPRUNGEN: 'Übersprungen',
+} as const
+
+function resultStop(value: unknown, visits: unknown[]): RouteHalt | null {
+  const halt = stop(value, false)
+  const row = record(value)
+  const status = row.status
+  if (!halt || (status !== 'OFFEN' && status !== 'DOKUMENTIERT' && status !== 'UEBERSPRUNGEN')) return null
+
+  const detail = record(visits.find((v) => record(v).kundeId === row.customerId))
+  const notes: string[] = [VISIT_STATUS_TEXT[status]]
+  if (status === 'UEBERSPRUNGEN' && typeof row.skipReason === 'string' && row.skipReason.trim()) {
+    notes.push(`Grund: ${row.skipReason}`)
+  }
+  if (Array.isArray(detail.protokollIds)) {
+    const ids = detail.protokollIds.filter((id: unknown) =>
+      typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
+    if (ids.length > 0) notes.push(`Protokolle: ${ids.join(', ')}`)
+  }
+  if (halt.latitude === null || halt.longitude === null) notes.push('Keine Kartenkoordinaten')
+  return { ...halt, status, resultNote: notes.join(' · ') }
+}
+
+function visitResultsRoute(data: Record<string, unknown>): RouteAnsicht | null {
+  const overview = record(data.overview)
+  const visits = Array.isArray(overview.besuche) ? overview.besuche : []
+  if (!Array.isArray(data.customers)) return null
+  const halte = [...data.customers]
+    .sort((a, b) => Number(record(a).position ?? 0) - Number(record(b).position ?? 0))
+    .map((row) => resultStop(row, visits))
+    .filter((halt): halt is RouteHalt => halt !== null)
+  if (halte.length === 0) return null
+  const datum = typeof data.tourDate === 'string' ? ` · ${data.tourDate}` : ''
+  return { art: 'historie', titel: `Besuchsergebnisse der Tour${datum}`, halte }
+}
+
 export function assistantRoute(
   action: string,
   data: Record<string, unknown>,
 ): RouteAnsicht | null {
+  if (action === 'visit_results') return visitResultsRoute(data)
+
   let rows: unknown
   let titel: string
 

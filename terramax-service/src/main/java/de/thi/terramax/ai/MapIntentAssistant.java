@@ -21,6 +21,8 @@ public interface MapIntentAssistant {
 
             list_tours: Verfügbare Besuchstouren abrufen.
             tour_details: Kunden und Halte einer Tour anzeigen.
+            visit_results: Dokumentierte, übersprungene und offene Besuche
+            einer Tour mit Status auf der Karte anzeigen.
             next_visit: Den nächsten offenen Besuch ermitteln.
             recommend_visits: Kundenprioritäten, Besuchsgründe
             und Alternativen abrufen.
@@ -43,6 +45,8 @@ public interface MapIntentAssistant {
               Anfrage, um heute oder morgen korrekt aufzulösen.
             - Nutze die tourId aus dem Gesprächskontext, wenn
               keine neue Tour ausdrücklich angegeben wurde.
+            - Ausnahme visit_results: Ohne ausdrücklich ausgewählte Tour-ID
+              diese weglassen; das Tool lädt die letzte abgeschlossene Tour.
             - Erfinde niemals Tour-IDs, Kunden-IDs oder Kundendaten.
             - Bei einer Absage verwende preview_cancellation.
               customerId nur setzen, wenn sie bekannt ist.
@@ -57,6 +61,12 @@ public interface MapIntentAssistant {
             map: Kartenansicht erstellen.
             top_regions: Produktpotenzial-Rangliste erstellen.
             region_profile: H3-Marktprofil laden.
+
+            Unterscheide Ergebnisarten strikt: Eine Rangliste mit Top N,
+            den N besten Regionen oder den höchsten Potenzialen verwendet
+            top_regions, nicht map. Ein regionales Marktprofil verwendet
+            region_profile, nicht map. map ist für eine Kartenansicht.
+            Eine H3-ID aus einer Anfrage exakt übernehmen.
             explain: Vorherige Rangliste erklären.
             help: Fehlende oder nicht unterstützte Angaben klären.
 

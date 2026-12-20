@@ -61,6 +61,30 @@ public class TourTools {
         return json(tours.get(resolveTour(tourId)));
     }
 
+    @Tool(name = "visit_results", description = "Zeigt die Besuchsergebnisse einer sichtbaren Tour mit Koordinaten, Status und Protokoll-IDs. Ohne ID: letzte abgeschlossene Tour.")
+    @Transactional
+    public String visitResults(
+            @ToolArg(description = "Tour-ID", required = false) Long tourId) {
+        long id = tourId != null ? tourId : latestCompletedTour(tours.list());
+        TourDto tour = tours.get(id);
+        return json(Map.of(
+                "tourId", tour.id(),
+                "tourDate", tour.tourDate(),
+                "status", tour.status(),
+                "customers", tour.customers(),
+                "overview", tours.overview(id)));
+    }
+
+    static long latestCompletedTour(List<TourSummaryDto> visible) {
+        return visible.stream()
+                .filter(t -> "completed".equals(t.status()))
+                .max(Comparator.comparing(TourSummaryDto::tourDate)
+                        .thenComparing(TourSummaryDto::id))
+                .orElseThrow(() -> new ToolCallException(
+                        "Keine abgeschlossene sichtbare Tour. Bitte Tour-ID angeben."))
+                .id();
+    }
+
     @Tool(name = "next_visit", description = "Ermittelt den nächsten offenen Besuch in der bestehenden Tourreihenfolge.")
     @Transactional
     public String nextVisit(
