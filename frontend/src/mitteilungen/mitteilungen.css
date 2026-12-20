@@ -10,3 +10,8 @@
 .mitteilung:has(.mitteilung-link):hover { background: var(--panel-2); }
 .mitteilung-link:hover .strong { text-decoration: underline; }
 .mitteilung-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+
+/* Gelesen/ungelesen und archivieren/zurückholen (#193) */
+.mitteilung-aktionen { display: flex; gap: 6px; flex-shrink: 0; }
+.mitteilungen-filter { margin-bottom: 8px; }
+@media (max-width: 640px) { .mitteilung { flex-wrap: wrap; } }

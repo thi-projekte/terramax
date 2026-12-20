@@ -27,6 +27,7 @@ Ein Topic je publizierendem Service. Die Art des Events steht im Feld `type`, ni
 |---|---|---|---|---|---|
 | `terramax.process.events` | `process-engine` (CIB Seven) | `notifications` | `processInstanceId` | 3 | 7 Tage |
 | `terramax.speech.events` | `speech-service` | `notifications` | `visitId` | 3 | 7 Tage |
+| `terramax.notification.status` | `notifications` | `notifications` | `<userid>:<Mitteilungs-ID>` | 3 | dauerhaft (compacted: letzter Stand je Key) |
 
 - **Key:** Alle Events einer Tour bzw. eines Besuchs landen in derselben Partition und bleiben dadurch in Reihenfolge.
 - **Anlegen:** Topics legt nur der Container `kafka-init` an (Root-`docker-compose.yml`), automatisches Anlegen ist abgeschaltet. Ein neues Topic wird dort **und** hier eingetragen.
@@ -136,6 +137,25 @@ Beispiel `data` für `transcription.completed`:
 }
 ```
 
+## Status-Events (`terramax.notification.status`)
+
+Producer und Consumer ist `notifications` selbst (#193). Markiert ein User eine Mitteilung als gelesen, ungelesen oder archiviert, schreibt der Service den neuen Stand als Event; nach einem Neustart liest er das Topic von vorn und kennt den Status wieder. So gilt der Status geräteübergreifend, und `notifications` braucht keine Datenbank.
+
+Key ist `<userid>:<Mitteilungs-ID>`, `subject` die ID der Mitteilung, `userid` der Keycloak-`sub` des Users, dem der Status gehört. Der Status gilt je User: Liest ein Dealer Principal einen Lead, bleibt er für die anderen Dealer Principals des Händlers ungelesen. Das Topic ist *compacted*: Kafka behält je Key nur das neueste Event, dafür ohne Ablauf nach 7 Tagen. Jedes Event trägt deshalb den vollständigen Stand, nicht nur die Änderung.
+
+| `type` (Präfix `de.thi.terramax.notification.`) | Wann | `data` |
+|---|---|---|
+| `status.changed` | User markiert gelesen/ungelesen, archiviert bzw. holt aus dem Archiv zurück, klickt die Mitteilung an | `read`, `archived` |
+
+Beispiel `data`:
+
+```json
+{
+  "read": true,
+  "archived": false
+}
+```
+
 ## Betrieb
 
 Kafka läuft im gemeinsamen Stack (Root-`docker-compose.yml`) und besteht aus drei Containern:
@@ -143,7 +163,7 @@ Kafka läuft im gemeinsamen Stack (Root-`docker-compose.yml`) und besteht aus dr
 | Container | Was er ist | Läuft | Erreichbar |
 |---|---|---|---|
 | `kafka` | Der eigentliche Kafka-Server (Broker). Nimmt Nachrichten von den Producern an, speichert sie in den Topics und liefert sie an die Consumer aus. Läuft im KRaft-Modus, verwaltet sich also selbst und braucht keinen ZooKeeper. | dauerhaft | nur im Netzwerk `kafka-intern` unter `kafka:9092`, kein Port nach außen |
-| `kafka-init` | Hilfscontainer, der beim Deploy die beiden Topics `terramax.process.events` und `terramax.speech.events` anlegt (Bedeutung siehe [Topics](#topics)). Er wartet, bis `kafka` bereit ist, legt fehlende Topics an (vorhandene bleiben unverändert) und beendet sich danach. Der Status *Exited (0)* ist deshalb richtig und kein Fehler. | nur kurz beim Deploy | – |
+| `kafka-init` | Hilfscontainer, der beim Deploy die Topics `terramax.process.events`, `terramax.speech.events` und `terramax.notification.status` anlegt (Bedeutung siehe [Topics](#topics)). Er wartet, bis `kafka` bereit ist, legt fehlende Topics an (vorhandene bleiben unverändert) und beendet sich danach. Der Status *Exited (0)* ist deshalb richtig und kein Fehler. | nur kurz beim Deploy | – |
 | `kafka-ui` | Weboberfläche für Entwickler ([Kafbat UI](https://github.com/kafbat/kafka-ui)). Zeigt Topics, Nachrichten und Consumer-Gruppen an und kann zum Testen Nachrichten senden und Topics anlegen. Für den Betrieb der Services nicht nötig. | dauerhaft | über den Nginx Proxy Manager (`kafka-ui:8080`), nur mit Login |
 
 Die Daten von `kafka` liegen im Volume `terramax-kafka-data` und überleben einen Redeploy.

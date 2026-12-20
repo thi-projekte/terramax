@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import keycloak from '../keycloak'
-import { LEAD_CAPTURED, fetchNotifications, streamNotifications, type Notification } from '../api/notificationApi'
+import {
+  LEAD_CAPTURED,
+  fetchNotifications,
+  setNotificationStatus,
+  streamNotifications,
+  type Notification,
+} from '../api/notificationApi'
 import { getLeads, type Lead } from '../api/terramaxApi'
 
 // Mitteilungen für den Dealer Principal: neue Leads seiner Sales Professionals (Event lead.captured über den
-// notification-service). Welche schon gelesen sind, merkt sich der Browser je Nutzer (localStorage).
+// notification-service). Gelesen/archiviert speichert der notification-service je Nutzer (#193), damit es auf
+// allen Geräten gleich ist. Gelesen wird eine Mitteilung nur durch Klick oder Knopf, nicht schon durchs Ansehen.
 
 const NEU_LADEN_MS = 60_000
 
@@ -15,24 +22,25 @@ export type Mitteilung = {
   /** Der Lead aus dem terramax-service, null, wenn er dort nicht (mehr) als Lead geführt wird */
   lead: Lead | null
   ungelesen: boolean
+  archiviert: boolean
 }
 
+export type MitteilungStatus = { read?: boolean; archived?: boolean }
+
 export type MitteilungenState = {
+  /** Nicht archiviert, neueste zuerst (Glocke, Lagebild, Mitteilungen) */
   eintraege: Mitteilung[] | null
+  /** Archiviert (Filter „Archiviert“) */
+  archiviert: Mitteilung[]
+  /** Ungelesen und nicht archiviert: Zähler an der Glocke */
   ungelesen: number
   error: string | null
   loading: boolean
   reload: () => void
-  /** Alle bis jetzt als gelesen markieren */
+  /** Status einzelner Mitteilungen setzen (gelesen/ungelesen, archivieren/zurückholen) */
+  markieren: (ids: string[], status: MitteilungStatus) => void
+  /** Alle ungelesenen als gelesen markieren */
   alleGelesen: () => void
-}
-
-function storageKey(): string {
-  return `mitteilungenGelesen:${keycloak.tokenParsed?.sub ?? ''}`
-}
-
-function gelesenBis(): number {
-  return Number(localStorage.getItem(storageKey()) ?? 0)
 }
 
 function zeit(n: Notification): number {
@@ -40,7 +48,7 @@ function zeit(n: Notification): number {
 }
 
 /** Leads, die andere erfasst haben; neueste zuerst. */
-function leadMitteilungen(notifications: Notification[], leads: Lead[], bis: number): Mitteilung[] {
+function leadMitteilungen(notifications: Notification[], leads: Lead[]): Mitteilung[] {
   const sub = keycloak.tokenParsed?.sub
   const byId = new Map(leads.map((l) => [l.customerId, l]))
   return notifications
@@ -48,7 +56,14 @@ function leadMitteilungen(notifications: Notification[], leads: Lead[], bis: num
     .sort((a, b) => zeit(b) - zeit(a))
     .map((n) => {
       const customerId = n.data!.customerId as number
-      return { id: n.id, time: n.time, customerId, lead: byId.get(customerId) ?? null, ungelesen: zeit(n) > bis }
+      return {
+        id: n.id,
+        time: n.time,
+        customerId,
+        lead: byId.get(customerId) ?? null,
+        ungelesen: !n.read,
+        archiviert: n.archived,
+      }
     })
 }
 
@@ -58,7 +73,6 @@ export function useMitteilungen(aktiv: boolean): MitteilungenState {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(aktiv)
   const [version, setVersion] = useState(0)
-  const [bis, setBis] = useState(gelesenBis)
 
   useEffect(() => {
     if (!aktiv) return
@@ -115,23 +129,36 @@ export function useMitteilungen(aktiv: boolean): MitteilungenState {
     setVersion((v) => v + 1)
   }, [])
 
-  const alleGelesen = useCallback(() => {
-    const jetzt = Date.now()
-    localStorage.setItem(storageKey(), String(jetzt))
-    setBis(jetzt)
-  }, [])
+  // Sofort anzeigen, dann speichern; schlägt das fehl: Meldung und vom Server neu laden
+  const markieren = useCallback(
+    (ids: string[], status: MitteilungStatus) => {
+      if (ids.length === 0) return
+      setRoh(
+        (r) => r && { ...r, notifications: r.notifications.map((n) => (ids.includes(n.id) ? { ...n, ...status } : n)) },
+      )
+      setNotificationStatus(ids, status).catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : String(e))
+        reload()
+      })
+    },
+    [reload],
+  )
 
   return useMemo(() => {
-    const eintraege = roh ? leadMitteilungen(roh.notifications, roh.leads, bis) : null
+    const alle = roh ? leadMitteilungen(roh.notifications, roh.leads) : null
+    const eintraege = alle?.filter((m) => !m.archiviert) ?? null
+    const ungelesenIds = eintraege?.filter((m) => m.ungelesen).map((m) => m.id) ?? []
     return {
       eintraege,
-      ungelesen: eintraege?.filter((m) => m.ungelesen).length ?? 0,
+      archiviert: alle?.filter((m) => m.archiviert) ?? [],
+      ungelesen: ungelesenIds.length,
       error,
       loading,
       reload,
-      alleGelesen,
+      markieren,
+      alleGelesen: () => markieren(ungelesenIds, { read: true }),
     }
-  }, [roh, bis, error, loading, reload, alleGelesen])
+  }, [roh, error, loading, reload, markieren])
 }
 
 /** „03.12.2026, 09:15“ */

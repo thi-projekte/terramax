@@ -225,15 +225,6 @@ function NotificationBell({ deliveryDay, onZeigeAufKarte, onOeffneLead, mitteilu
     // Neue Leads für den Dealer Principal (#190); für Sales Professionals immer 0
     const neueLeads = mitteilungen?.ungelesen ?? 0
 
-    // Wer die Glocke geöffnet hatte, hat die neuen Leads gesehen: beim Schließen als gelesen markieren
-    // (wie beim Verlassen der Ansicht Mitteilungen)
-    const alleGelesen = mitteilungen?.alleGelesen
-    const warOffen = useRef(false)
-    useEffect(() => {
-        if (warOffen.current && !open) alleGelesen?.()
-        warOffen.current = open
-    }, [open, alleGelesen])
-
     return (
         <div className="bell">
             <button className="bell-button" aria-label="Notifications" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -255,6 +246,11 @@ function NotificationBell({ deliveryDay, onZeigeAufKarte, onOeffneLead, mitteilu
                         <div className="bell-more">
                             <div className="bell-header">
                                 <span className="bell-heading">Neue Leads</span>
+                                {mitteilungen.ungelesen > 0 && (
+                                    <button type="button" className="bell-text-button" onClick={mitteilungen.alleGelesen}>
+                                        Alle gelesen
+                                    </button>
+                                )}
                             </div>
                             {mitteilungen.eintraege.length === 0 ? (
                                 <p className="bell-status">Keine neuen Leads.</p>
@@ -268,6 +264,8 @@ function NotificationBell({ deliveryDay, onZeigeAufKarte, onOeffneLead, mitteilu
                                             onOeffneLead={
                                                 onOeffneLead
                                                     ? (customerId) => {
+                                                          // Klick = gelesen (#193), dann Glocke zu und zum Lead
+                                                          if (m.ungelesen) mitteilungen.markieren([m.id], { read: true })
                                                           setOpen(false)
                                                           onOeffneLead(customerId)
                                                       }

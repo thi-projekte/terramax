@@ -1,15 +1,24 @@
-import { useEffect } from 'react'
+import { useState } from 'react'
 import MitteilungsListe from '../mitteilungen/MitteilungsListe'
 import { useShell } from '../shell/shellContext'
 import { Card, Loading } from '../ui/components'
 
-// Dealer Principal: neue Leads der Sales Professionals (notification-service, Event lead.captured)
+type Filter = 'ungelesen' | 'alle' | 'archiviert'
+
+const LEER: Record<Filter, string> = {
+  ungelesen: 'Alles gelesen.',
+  alle: 'Noch keine Mitteilungen.',
+  archiviert: 'Nichts archiviert.',
+}
+
+// Dealer Principal: neue Leads der Sales Professionals (notification-service, Event lead.captured).
+// Gelesen/ungelesen, archivieren und Filter (#193).
 export default function Mitteilungen() {
   const { mitteilungen, oeffneLead } = useShell()
-  const { eintraege, error, loading, reload, alleGelesen, ungelesen } = mitteilungen
-
-  // Wer die Ansicht geöffnet hat, hat die Mitteilungen gesehen; die Markierung „neu“ bleibt bis zum Verlassen
-  useEffect(() => () => alleGelesen(), [alleGelesen])
+  const { eintraege, archiviert, error, loading, reload, alleGelesen, markieren, ungelesen } = mitteilungen
+  const [filter, setFilter] = useState<Filter>('alle')
+  const liste =
+    filter === 'archiviert' ? archiviert : filter === 'ungelesen' ? eintraege?.filter((m) => m.ungelesen) : eintraege
 
   return (
     <Card
@@ -31,7 +40,26 @@ export default function Mitteilungen() {
       }
     >
       <Loading error={error} loading={loading && !eintraege} />
-      {eintraege && <MitteilungsListe eintraege={eintraege} onOeffneLead={oeffneLead} />}
+      <div className="seg mitteilungen-filter" role="group" aria-label="Mitteilungen filtern">
+        <button type="button" className={filter === 'ungelesen' ? 'on' : ''} onClick={() => setFilter('ungelesen')}>
+          Ungelesen ({ungelesen})
+        </button>
+        <button type="button" className={filter === 'alle' ? 'on' : ''} onClick={() => setFilter('alle')}>
+          Alle ({eintraege?.length ?? 0})
+        </button>
+        <button type="button" className={filter === 'archiviert' ? 'on' : ''} onClick={() => setFilter('archiviert')}>
+          Archiviert ({archiviert.length})
+        </button>
+      </div>
+      {liste && (
+        <MitteilungsListe
+          eintraege={liste}
+          onOeffneLead={oeffneLead}
+          onMarkieren={markieren}
+          mitAktionen
+          leerText={LEER[filter]}
+        />
+      )}
     </Card>
   )
 }

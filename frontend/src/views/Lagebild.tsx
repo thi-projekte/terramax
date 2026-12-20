@@ -55,7 +55,11 @@ export default function Lagebild() {
       >
         <Loading error={mitteilungen.error} loading={mitteilungen.loading && !mitteilungen.eintraege} />
         {mitteilungen.eintraege && (
-          <MitteilungsListe eintraege={mitteilungen.eintraege.slice(0, 3)} onOeffneLead={oeffneLead} />
+          <MitteilungsListe
+            eintraege={mitteilungen.eintraege.slice(0, 3)}
+            onOeffneLead={oeffneLead}
+            onMarkieren={mitteilungen.markieren}
+          />
         )}
         <button type="button" className="btn sm" onClick={() => goto('mitteilungen')}>
           Alle Mitteilungen

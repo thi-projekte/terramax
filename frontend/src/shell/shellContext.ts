@@ -25,10 +25,12 @@ export const ShellContext = createContext<Shell>({
   leadFokus: null,
   mitteilungen: {
     eintraege: null,
+    archiviert: [],
     ungelesen: 0,
     error: null,
     loading: false,
     reload: () => {},
+    markieren: () => {},
     alleGelesen: () => {},
   },
 })
