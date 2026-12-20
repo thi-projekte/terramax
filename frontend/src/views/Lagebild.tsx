@@ -5,6 +5,7 @@ import { useShell } from '../shell/shellContext'
 import { Card, ComingSoon, KpiCard, Loading, Section } from '../ui/components'
 import RegionTable from './RegionTable'
 import MitteilungsListe from '../mitteilungen/MitteilungsListe'
+import { istLead } from '../mitteilungen/mitteilungen'
 
 // Dealer-Startseite (Prototyp: viewLagebild)
 export default function Lagebild() {
@@ -56,7 +57,7 @@ export default function Lagebild() {
         <Loading error={mitteilungen.error} loading={mitteilungen.loading && !mitteilungen.eintraege} />
         {mitteilungen.eintraege && (
           <MitteilungsListe
-            eintraege={mitteilungen.eintraege.slice(0, 3)}
+            eintraege={mitteilungen.eintraege.filter(istLead).slice(0, 3)}
             onOeffneLead={oeffneLead}
             onMarkieren={mitteilungen.markieren}
           />

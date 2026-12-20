@@ -4,10 +4,14 @@ import de.thi.terramax.ai.JudgementException;
 import de.thi.terramax.ai.RecommendationJudge;
 import de.thi.terramax.ai.RecommendationJudge.Judgement;
 import de.thi.terramax.alert.WeeklyAlertRules.Candidate;
+import de.thi.terramax.alert.WeeklyAlertsDto.AlertDto;
+import de.thi.terramax.customer.Customer;
+import de.thi.terramax.dealer.Dealer;
 import de.thi.terramax.recommendation.BasedOn;
 import de.thi.terramax.recommendation.ConfidenceLevel;
 import de.thi.terramax.recommendation.Placement;
 import de.thi.terramax.recommendation.RecommendationPolicy;
+import de.thi.terramax.recommendation.TourRecommendationsDto.RecommendationConfidence;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -17,9 +21,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jboss.logging.Logger;
 
 /**
@@ -84,6 +90,21 @@ public class WeeklyAlertService {
         return WeeklyAlert.listByBatch(batchId);
     }
 
+    /** Hinweise der Woche fertig für Glocke und Kafka: mit Kunden, Platz und Konfidenz (#191: auch für den Zeitplan) */
+    public WeeklyAlertsDto weekly(String dealerId, LocalDate deliveredOn) {
+        List<WeeklyAlert> alerts = alerts(dealerId, deliveredOn);
+
+        Set<Long> ids = alerts.stream().map(a -> a.customerId).collect(Collectors.toSet());
+        Map<Long, Customer> customers = ids.isEmpty() ? Map.of()
+                : Customer.<Customer> list("id in ?1", ids).stream()
+                        .collect(Collectors.toMap(c -> c.id, Function.identity()));
+        Dealer dealer = Dealer.findById(dealerId);
+        return new WeeklyAlertsDto(dealerId, dealer == null ? null : dealer.name, deliveredOn,
+                alerts.stream().anyMatch(a -> a.score != null), list(alerts, Placement.PLAN, customers),
+                list(alerts, Placement.ALTERNATIVE, customers),
+                (int) alerts.stream().filter(a -> a.placement == Placement.HIDDEN).count());
+    }
+
     private Map<Long, Judgement> judgeAll(List<Candidate> candidates) {
         try {
             return judge.judge(AlertJudging.RUBRIC, candidates.stream().map(AlertJudging::item).toList()).stream()
@@ -143,5 +164,25 @@ public class WeeklyAlertService {
         a.confidence = entry.level();
         a.placement = placement;
         return a;
+    }
+
+    /** Hinweise eines Platzes: sichtbare nach Rang, „Mehr anzeigen“ beste Note zuerst (wie gespeichert sortiert). */
+    private static List<AlertDto> list(List<WeeklyAlert> alerts, Placement placement, Map<Long, Customer> customers) {
+        Stream<WeeklyAlert> stream = alerts.stream().filter(a -> a.placement == placement);
+        if (placement == Placement.ALTERNATIVE) {
+            stream = stream.sorted(Comparator
+                    .comparing((WeeklyAlert a) -> a.score == null ? 0 : a.score, Comparator.reverseOrder())
+                    .thenComparingInt(a -> a.rank));
+        }
+        return stream.map(a -> toDto(a, customers.get(a.customerId))).toList();
+    }
+
+    private static AlertDto toDto(WeeklyAlert a, Customer customer) {
+        return new AlertDto(a.kind.value() + "-" + a.customerId, a.kind.value(), a.kind.label(), a.customerId,
+                customer == null ? null : customer.name, customer == null ? null : customer.region,
+                customer != null && customer.status.isOpenLead(), a.reason, a.basedOnList(),
+                a.kind.source(), new RecommendationConfidence(a.confidence.value(), a.score, a.judgeReason),
+                customer == null ? null : customer.latitude, customer == null ? null : customer.longitude,
+                customer == null ? null : customer.crmUrl);
     }
 }

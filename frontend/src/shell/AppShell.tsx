@@ -2,9 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import keycloak from '../keycloak'
 import { ROLES, hasRole } from '../roles'
 import type { KartenFokus } from '../kartenFokus'
-import { loadDeliveryDay, saveDeliveryDay } from '../settings'
 import NotificationBell from '../NotificationBell'
-import SettingsMenu from '../SettingsMenu'
 import Schnellerfassung from '../lead/Schnellerfassung'
 import { useMitteilungen } from '../mitteilungen/mitteilungen'
 import { Modal } from '../ui/components'
@@ -90,15 +88,14 @@ export default function AppShell() {
     return () => window.removeEventListener('keydown', onKey)
   }, [navOpen])
 
-  const [deliveryDay, setDeliveryDay] = useState(() => loadDeliveryDay(username))
   // „Auf der Karte zeigen“ aus der Glocke (#131); beim Wechsel in eine andere Ansicht vergessen,
   // sonst flöge die Karte beim nächsten Öffnen wieder dorthin
   const [kartenFokus, setKartenFokus] = useState<KartenFokus | null>(null)
   // „Lead öffnen“ aus der Glocke; wie kartenFokus beim Wechsel in eine andere Ansicht vergessen
   const [leadFokus, setLeadFokus] = useState<{ customerId: number; key: number } | null>(null)
 
-  // Neue Leads aus dem Vertrieb für den Dealer Principal (notification-service)
-  const mitteilungen = useMitteilungen(modes.includes('dealer'))
+  // Mitteilungen aus dem notification-service für alle (#191): Hinweise der Woche (Team) und neue Leads (Dealer Principal)
+  const mitteilungen = useMitteilungen(true)
 
   // Hash immer auf die aktuelle Ansicht setzen
   useEffect(() => {
@@ -160,8 +157,16 @@ export default function AppShell() {
   }, [modes, mode])
 
   const shell: Shell = useMemo(
-    () => ({ goto, openCapture: () => setCaptureOpen(true), kartenFokus, leadFokus, oeffneLead, mitteilungen }),
-    [goto, kartenFokus, leadFokus, oeffneLead, mitteilungen],
+    () => ({
+      goto,
+      openCapture: () => setCaptureOpen(true),
+      kartenFokus,
+      leadFokus,
+      zeigeAufKarte,
+      oeffneLead,
+      mitteilungen,
+    }),
+    [goto, kartenFokus, leadFokus, zeigeAufKarte, oeffneLead, mitteilungen],
   )
 
   const entry = navEntry(view)
@@ -230,18 +235,10 @@ export default function AppShell() {
               </button>
             )}
             <NotificationBell
-              deliveryDay={deliveryDay}
               onZeigeAufKarte={zeigeAufKarte}
               onOeffneLead={oeffneLead}
-              mitteilungen={modes.includes('dealer') ? mitteilungen : undefined}
+              mitteilungen={mitteilungen}
               onAlleMitteilungen={() => goto('mitteilungen')}
-            />
-            <SettingsMenu
-              deliveryDay={deliveryDay}
-              onDeliveryDayChange={(day) => {
-                setDeliveryDay(day)
-                saveDeliveryDay(username, day)
-              }}
             />
           </header>
           <div className="viewscroll">

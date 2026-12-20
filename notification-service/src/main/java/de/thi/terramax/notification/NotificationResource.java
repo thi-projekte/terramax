@@ -32,7 +32,8 @@ import java.util.stream.Stream;
  * <p>
  * Ein Dealer Principal (Rolle {@value #DEALER_PRINCIPAL}, Claim {@code dealer_id}) bekommt zusätzlich die
  * Benachrichtigungen an seinen Händler, z. B. neue Leads seiner Sales Professionals. Was er selbst ausgelöst hat, steht
- * dort nicht noch einmal.
+ * dort nicht noch einmal. Alle mit Claim {@code dealer_id} bekommen außerdem die Hinweise der Woche ihres Händlers
+ * (#191).
  */
 @Path("/notifications")
 @Authenticated
@@ -116,6 +117,10 @@ public class NotificationResource {
         String dealerKey = dealerKey();
         Stream<Notification> all = dealerKey == null ? own
                 : Stream.concat(own, store.forUser(dealerKey).stream().filter(n -> !Objects.equals(n.actor(), sub)));
+        String teamKey = teamKey();
+        if (teamKey != null) {
+            all = Stream.concat(all, store.forUser(teamKey).stream());
+        }
         Map<String, Notification> byId = new LinkedHashMap<>();
         all.forEach(n -> byId.putIfAbsent(n.id(), n));
         return byId.values().stream()
@@ -132,13 +137,24 @@ public class NotificationResource {
     @ResponseHeader(name = "X-Accel-Buffering", value = "no")
     public Multi<Notification> stream() {
         String sub = jwt.getSubject();
-        Multi<Notification> own = stream.forUser(sub);
+        Multi<Notification> all = stream.forUser(sub);
         String dealerKey = dealerKey();
-        if (dealerKey == null) {
-            return own;
+        if (dealerKey != null) {
+            all = Multi.createBy().merging().streams(all,
+                    stream.forUser(dealerKey).filter(n -> !Objects.equals(n.actor(), sub)));
         }
-        Multi<Notification> dealer = stream.forUser(dealerKey).filter(n -> !Objects.equals(n.actor(), sub));
-        return Multi.createBy().merging().streams(own, dealer);
+        String teamKey = teamKey();
+        if (teamKey != null) {
+            all = Multi.createBy().merging().streams(all, stream.forUser(teamKey));
+        }
+        return all;
+    }
+
+    /** Team des eigenen Händlers: alle mit Claim {@code dealer_id}, Sales und Dealer Principals (#191). */
+    private String teamKey() {
+        Object dealerId = jwt.getClaim("dealer_id");
+        return dealerId == null || dealerId.toString().isBlank() ? null
+                : NotificationStore.teamKey(dealerId.toString());
     }
 
     /** Schlüssel des eigenen Händlers, nur für Dealer Principals mit Claim {@code dealer_id}. */

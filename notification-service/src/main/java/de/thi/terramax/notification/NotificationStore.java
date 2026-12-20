@@ -9,19 +9,25 @@ import java.util.Map;
 
 /**
  * Hält die Benachrichtigungen je Empfänger im Arbeitsspeicher. Empfänger ist ein Benutzer (Keycloak-{@code sub}) oder
- * ein Händler ({@link #dealerKey(String)}). Nach einem Neustart ist der Speicher leer; der Consumer liest das Topic
- * dann von vorn.
+ * ein Händler ({@link #dealerKey(String)}, {@link #teamKey(String)}). Nach einem Neustart ist der Speicher leer; der
+ * Consumer liest das Topic dann von vorn.
  */
 @ApplicationScoped
 public class NotificationStore {
 
     private static final String DEALER_PREFIX = "dealer:";
+    private static final String TEAM_PREFIX = "team:";
 
     private final Map<String, List<Notification>> byUser = new HashMap<>();
 
     /** Schlüssel für die Benachrichtigungen an alle Dealer Principals eines Händlers. */
     public static String dealerKey(String dealerId) {
         return DEALER_PREFIX + dealerId;
+    }
+
+    /** Schlüssel für Events an das ganze Team eines Händlers, Sales und Dealer Principals (#191). */
+    public static String teamKey(String dealerId) {
+        return TEAM_PREFIX + dealerId;
     }
 
     public synchronized boolean add(String userId, Notification notification) {
