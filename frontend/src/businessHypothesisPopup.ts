@@ -3,6 +3,12 @@ import { getBusinessAnalysis } from './businessAnalysisState'
 import { getBusinessHypothesis } from './businessHypotheses'
 import { getCropAnalysis } from './cropAnalysisState'
 import { getProductAnalysis } from './productAnalysisState'
+import { fetchEnrichedGeoDetails } from './enrichedGeoLayer'
+import { fetchRegionalProducts } from './productGeoLayer'
+import { marktpotenzialDerZelle } from './regionalProfileView'
+import { renderRegionAssessmentCompact } from './regionKi/regionAssessmentView'
+import { buildRegionFacts } from './regionKi/regionFacts'
+import './regionalProfile.css'
 
 import {
   assessMarket,
@@ -100,6 +106,32 @@ export function appendBusinessHypothesis(
   addBlock('Allgemeine Geschäftshypothese', base.hypothesis)
   addBlock('Empfohlene Vertriebsmaßnahme', assessment.action)
   addBlock('Einschränkung', assessment.limitation)
+
+  // #186: KI-Einschätzung der Region, erst beim Aufklappen, damit nicht jeder Klick auf die Karte das LLM fragt
+  const ki = document.createElement('div')
+  ki.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:11px'
+  ki.setAttribute('aria-live', 'polite')
+  section.append(ki)
+  let gestartet = false
+  section.addEventListener('toggle', () => {
+    if (!section.open || gestartet) return
+    gestartet = true
+    void renderRegionAssessmentCompact(ki, async () => {
+      const [details, potentialScore, produkte, ebenen] = await Promise.all([
+        fetchEnrichedGeoDetails(h3Index),
+        // gleiche Quellen wie im Marktprofil, damit beide dieselbe (gecachte) Einschätzung bekommen
+        marktpotenzialDerZelle(h3Index).catch(() => null),
+        fetchRegionalProducts(h3Index).catch(() => null),
+        context.karte ? context.karte().catch(() => null) : null
+      ])
+      return buildRegionFacts(details, h3Index, {
+        potentialScore,
+        coverage: context.coverage,
+        nearestDealerKm: context.distanceKm,
+        knownCustomer: context.customer ?? null
+      }, produkte, ebenen)
+    })
+  })
 
   container.append(section)
 }

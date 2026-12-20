@@ -1,3 +1,4 @@
+import type { MapLayerFacts } from './regionKi/mapLayers'
 import type { BusinessHypothesis } from './businessHypotheses'
 
 export type RegionalBusinessContext = {
@@ -5,6 +6,8 @@ export type RegionalBusinessContext = {
   coverage?: number | null
   customer?: boolean
   distanceKm?: number | null
+  /** #186: was die übrigen Kartenebenen zur Zelle zeigen, erst bei Bedarf berechnet */
+  karte?: () => Promise<MapLayerFacts | null>
 }
 
 type Assessment = {

@@ -1,5 +1,7 @@
 import { contextualPotential } from './contextualPotential'
 import { getCropAnalysis } from './cropAnalysisState'
+import { getProductAnalysis } from './productAnalysisState'
+import { getBusinessAnalysis } from './businessAnalysisState'
 import type { GeoJSONSource } from 'mapbox-gl'
 import { appendCropPotential } from './cropPotentialPopup'
 import { addRegionalDetailsButton } from './regionalPopup'
@@ -11,6 +13,7 @@ import { computePotential } from './potentialLayer'
 import { classifyCell, CELL_COLOURS, type CellColour } from './cellColors'
 import { haversineKm, type Highlight } from './potentialScore'
 import { isCellStatusPopupActive } from './cellPopupMode'
+import { mapLayerFacts, territoryOutletOf } from './regionKi/mapLayers'
 
 const STATUS_TEXT: Record<CellColour, string> = {
   yellow: 'Empfehlung',
@@ -249,21 +252,36 @@ export async function addCellColourLayer(
 
       box.append(confidence)
 
+      // #186: Kartenebenen für die KI-Einschätzung, erst wenn Popup oder Profil sie brauchen
+      const cell = String(props.h3Index)
+      let ebenen: Promise<ReturnType<typeof mapLayerFacts>> | null = null
+      const karte = () => {
+        ebenen ??= territoryOutletOf(cell)
+          .catch(() => null)
+          .then(outlet => mapLayerFacts(
+            base, getCropAnalysis(map), cell, isochroneCells !== null, outlet, getProductAnalysis(map),
+            getBusinessAnalysis(map)
+          ))
+        return ebenen
+      }
+
       appendCropPotential(
         box,
         map,
-        String(props.h3Index),
+        cell,
         {
           score,
           coverage: score === null ? null : coverage,
           customer: Number(props.customer) === 1,
-          distanceKm: distance
+          distanceKm: distance,
+          karte
         }
       )
-       addRegionalDetailsButton(box, String(props.h3Index), {
+       addRegionalDetailsButton(box, cell, {
         abdeckung: coverage,
         entfernungKm: distance,
-        kunde: Number(props.customer) === 1
+        kunde: Number(props.customer) === 1,
+        karte
       })
 
       setTimeout(() => {
