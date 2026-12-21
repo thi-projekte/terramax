@@ -12,6 +12,7 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import './mapFullscreen.css'
 import { GESTEN_LOCALE, istTouchGeraet } from './kooperativeGesten'
 import {
+  getLocationAt,
   loadLocationLayers,
   type LocationCategory,
   type LocationLoadResult
@@ -312,6 +313,8 @@ const sites: SiteCollection = {
     })
     map.on('click', 'ticket19-sites-points', (event) => {
       if (isSimulationMode()) return
+      // Liegt deckungsgleich auf dem John-Deere-Standort; dessen Popup (locationLayer.ts) hat Vorrang
+      if (getLocationAt(map, event.point)) return
       const name = event.features?.[0]?.properties?.name ?? 'Teststandort'
       new mapboxgl.Popup().setLngLat(event.lngLat)
         .setText(String(name)).addTo(map)

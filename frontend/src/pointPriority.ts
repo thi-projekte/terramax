@@ -1,4 +1,4 @@
-import type { GeoJSONFeature, Map as MapboxMap } from 'mapbox-gl'
+import type { GeoJSONFeature, Map as MapboxMap, PointLike } from 'mapbox-gl'
 import { LOCATION_CATEGORIES, clusterLayerId, pointLayerId } from './locationLayer'
 
 // Klick auf die Karte: Mapbox feuert `click` für jeden Layer unter dem Cursor. Liegt ein Punkt mit eigenem Popup
@@ -15,25 +15,19 @@ export const CLICKABLE_POINT_LAYER_IDS: readonly string[] = [
   'ticket19-customer-points'
 ]
 
-/** Toleranz um den Klickpunkt in Pixeln, für ungenaues Tippen auf Touch-Geräten */
-const CLICK_TOLERANCE_PX = 4
-
 type PointMap = Pick<MapboxMap, 'getLayer' | 'getLayoutProperty' | 'queryRenderedFeatures'>
 
-/** Oberster sichtbarer anklickbarer Punkt an der Bildschirmposition, sonst undefined. */
+/**
+ * Oberster sichtbarer anklickbarer Punkt an der Bildschirmposition, sonst undefined. Bewusst ohne Toleranz: Die
+ * Punkte selbst reagieren nur auf exakte Treffer, sonst bliebe knapp daneben jedes Popup aus.
+ */
 export function getClickablePointAt(
   map: PointMap,
-  point: Readonly<{ x: number; y: number }>
+  point: PointLike
 ): GeoJSONFeature | undefined {
   const layers = CLICKABLE_POINT_LAYER_IDS.filter(
     (id) => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'
   )
   if (layers.length === 0) return undefined
-  return map.queryRenderedFeatures(
-    [
-      [point.x - CLICK_TOLERANCE_PX, point.y - CLICK_TOLERANCE_PX],
-      [point.x + CLICK_TOLERANCE_PX, point.y + CLICK_TOLERANCE_PX]
-    ],
-    { layers }
-  )[0]
+  return map.queryRenderedFeatures(point, { layers })[0]
 }

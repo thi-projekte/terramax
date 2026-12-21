@@ -6,6 +6,7 @@ import AustriaMap from './AustriaMap'
 import { addCellColourLayer } from './cellColourLayer'
 import { addCustomerPopups } from './customerPopups'
 import { addLeadLayer } from './leadLayer'
+import { fetchLocations, type LocationCollection } from './locationLayer'
 import { fakeMap } from './test/fakeMap'
 
 // Klick auf eine H3-Zelle: Liegt dort ein Punkt, öffnet nur dessen Popup, sonst das der Zelle. Getestet werden die
@@ -26,6 +27,10 @@ vi.mock('mapbox-gl', () => ({
       }
       setDOMContent(node: HTMLElement) {
         this.text = node.textContent ?? ''
+        return this
+      }
+      setText(text: string) {
+        this.text = text
         return this
       }
       addTo() {
@@ -61,9 +66,12 @@ vi.mock('./potentialLayer', () => ({
 vi.mock('./contextualPotential', () => ({ contextualPotential: () => ({ highlights: [] }) }))
 vi.mock('./locationLayer', async (original) => ({
   ...(await original<typeof import('./locationLayer')>()),
-  // Fahrzeitzonen (Ticket #19) laden hier nicht, das ist für die Klicks egal
+  // Fahrzeitzonen (Ticket #19) laden nur im Test dafür, sonst bleibt die Anfrage offen
   fetchLocations: vi.fn(() => new Promise(() => {})),
   loadLocationLayers: vi.fn(async () => {})
+}))
+vi.mock('./IsochroneLayer', () => ({
+  getIsochrone: vi.fn(async () => ({ type: 'FeatureCollection', features: [] }))
 }))
 vi.mock('./api/terramaxApi', () => ({
   getLeads: vi.fn(async () => [
@@ -179,6 +187,47 @@ describe('Zellstatus-Popup (cell-colours-fill, Marktlücken an)', () => {
     fire('click:cell-colours-fill', clickEvent({ h3Index: H3, hectares: 12 }))
     await settle()
     expect(state.popups).toEqual([])
+  })
+})
+
+describe('Standort der Fahrzeitberechnung (ticket19-sites-points)', () => {
+  const site: LocationCollection = {
+    type: 'FeatureCollection',
+    features: [{
+      type: 'Feature',
+      properties: { id: 'JD1', name: 'John Deere Test', category: 'john_deere' },
+      geometry: { type: 'Point', coordinates: [14, 48] }
+    }]
+  }
+
+  async function loadedMap() {
+    vi.mocked(fetchLocations).mockResolvedValueOnce(site)
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })))
+    const helper = setup([], 'none')
+    state.map = helper.map
+    render(<AustriaMap />)
+    helper.fire('load')
+    await waitFor(() =>
+      expect(helper.fake.on).toHaveBeenCalledWith('click', 'ticket19-sites-points', expect.any(Function))
+    )
+    return helper
+  }
+
+  it.each(['locations-john_deere-points', 'locations-john_deere-clusters'])(
+    'Standort aus %s an derselben Stelle: kein eigenes Popup',
+    async (layer) => {
+      const { fire, place, addLayer } = await loadedMap()
+      addLayer(layer)
+      place(layer, 100, 100)
+      fire('click:ticket19-sites-points', clickEvent({ name: 'John Deere Test' }))
+      expect(state.popups).toEqual([])
+    }
+  )
+
+  it('ohne Standort an der Stelle: Popup mit dem Namen wie bisher', async () => {
+    const { fire } = await loadedMap()
+    fire('click:ticket19-sites-points', clickEvent({ name: 'John Deere Test' }))
+    expect(state.popups).toEqual(['John Deere Test'])
   })
 })
 

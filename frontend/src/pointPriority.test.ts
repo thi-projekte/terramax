@@ -1,9 +1,9 @@
-import type { Map as MapboxMap } from 'mapbox-gl'
+import type { Map as MapboxMap, Point } from 'mapbox-gl'
 import { describe, expect, it } from 'vitest'
 import { CLICKABLE_POINT_LAYER_IDS, getClickablePointAt } from './pointPriority'
 import { fakeMap } from './test/fakeMap'
 
-const at = { x: 100, y: 100 }
+const at = { x: 100, y: 100 } as Point
 
 function setup(...args: Parameters<typeof fakeMap>) {
   const helper = fakeMap(...args)
@@ -49,10 +49,10 @@ describe('getClickablePointAt', () => {
     expect(getClickablePointAt(map, at)).toBeUndefined()
   })
 
-  it('Toleranz: 4 px daneben zählt noch, 5 px nicht mehr', () => {
-    const { map, place } = setup(['customers-circles'])
-    place('customers-circles', 104, 96)
-    expect(getClickablePointAt(map, at)).toBeDefined()
-    expect(getClickablePointAt(map, { x: 99, y: 100 })).toBeUndefined()
+  it('fragt nur den exakten Klickpunkt ab, ohne Toleranz', () => {
+    const { map, fake, place } = setup(['customers-circles'])
+    place('customers-circles', 101, 100)
+    expect(getClickablePointAt(map, at)).toBeUndefined()
+    expect(fake.queryRenderedFeatures.mock.calls[0][0]).toEqual({ x: 100, y: 100 })
   })
 })

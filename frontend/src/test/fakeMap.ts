@@ -3,7 +3,6 @@ import type { LayerMap } from '../kartenmenue/applyLayers'
 
 type Handler = (event?: unknown) => void
 type ScreenPoint = { x: number; y: number }
-type Box = [[number, number], [number, number]]
 type PlacedFeature = { layer: { id: string }; x: number; y: number }
 
 /**
@@ -22,12 +21,9 @@ export function fakeMap(layerIds: string[], initial: Record<string, 'visible' | 
     setLayoutProperty: vi.fn((id: string, _name: string, value: string) => {
       layers.set(id, value)
     }),
-    queryRenderedFeatures: vi.fn((area: ScreenPoint | Box, options: { layers: string[] }) => {
-      const [[x1, y1], [x2, y2]] = Array.isArray(area) ? area : [[area.x, area.y], [area.x, area.y]]
-      return placed.filter(
-        ({ layer, x, y }) => options.layers.includes(layer.id) && x >= x1 && x <= x2 && y >= y1 && y <= y2
-      )
-    }),
+    queryRenderedFeatures: vi.fn((point: ScreenPoint, options: { layers: string[] }) =>
+      placed.filter(({ layer, x, y }) => options.layers.includes(layer.id) && x === point.x && y === point.y)
+    ),
     on: vi.fn((type: string, layer: string | Handler, handler?: Handler) => {
       const k = key(type, layer)
       handlers.set(k, [...(handlers.get(k) ?? []), handler ?? (layer as Handler)])
