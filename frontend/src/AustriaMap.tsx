@@ -4,6 +4,7 @@ import { loadRegionalAgriculture } from './regionalPotential'
 import RegionalAnalysis from './RegionalAnalysis'
 import { resetRegionalAnalysis } from './regionalAnalysisReset'
 import { isMarketGridPopupActive } from './cellPopupMode'
+import { getClickablePointAt } from './pointPriority'
 import { addRegionalDetailsButton } from './regionalPopup'
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
@@ -312,6 +313,8 @@ const sites: SiteCollection = {
     })
     map.on('click', 'ticket19-sites-points', (event) => {
       if (isSimulationMode()) return
+      // Liegt deckungsgleich auf dem John-Deere-Standort; dessen Popup (locationLayer.ts) hat Vorrang
+      if (getLocationAt(map, event.point)) return
       const name = event.features?.[0]?.properties?.name ?? 'Teststandort'
       new mapboxgl.Popup().setLngLat(event.lngLat)
         .setText(String(name)).addTo(map)
@@ -922,8 +925,8 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
           if (!isMarketGridPopupActive(map)) return
           const cell = event.features?.[0]
           if (!cell) return
-          // Standort an dieser Stelle hat Vorrang (dessen Popup öffnet locationLayer)
-          if (getLocationAt(map, event.point)) return
+          // Kunde, Lead oder Standort an dieser Stelle hat Vorrang und öffnet sein eigenes Popup
+          if (getClickablePointAt(map, event.point)) return
 
           const h3Index = String(
             cell.properties?.h3Index ?? 'unbekannt'
