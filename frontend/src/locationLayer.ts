@@ -280,9 +280,9 @@ export function createPopupElement(content: PopupContent): HTMLElement {
 // ---------- Karte ----------
 
 const sourceId = (c: LocationCategory) => `locations-${c}`
-const clusterLayerId = (c: LocationCategory) => `locations-${c}-clusters`
+export const clusterLayerId = (c: LocationCategory) => `locations-${c}-clusters`
 const countLayerId = (c: LocationCategory) => `locations-${c}-count`
-const pointLayerId = (c: LocationCategory) => `locations-${c}-points`
+export const pointLayerId = (c: LocationCategory) => `locations-${c}-points`
 
 /** Alle Mapbox-Layer einer Kategorie (Cluster, Zahl, Punkt), z. B. für das Kartenmenü. */
 export const locationLayerIds = (c: LocationCategory): string[] => [
@@ -407,8 +407,8 @@ function zoomIntoCluster(
 }
 
 /**
- * Oberster sichtbarer Standort (Punkt oder Cluster) an der Bildschirmposition, sonst undefined. Wird auch vom
- * H3-Layer genutzt: Liegt dort ein Standort, hat dieser Vorrang.
+ * Oberster sichtbarer Standort (Punkt oder Cluster) an der Bildschirmposition, sonst undefined. Den Vorrang aller
+ * Punkte vor den H3-Zellen regelt pointPriority.ts.
  */
 export function getLocationAt(
   map: mapboxgl.Map,

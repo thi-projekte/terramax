@@ -4,6 +4,7 @@ import { loadRegionalAgriculture } from './regionalPotential'
 import RegionalAnalysis from './RegionalAnalysis'
 import { resetRegionalAnalysis } from './regionalAnalysisReset'
 import { isMarketGridPopupActive } from './cellPopupMode'
+import { getClickablePointAt } from './pointPriority'
 import { addRegionalDetailsButton } from './regionalPopup'
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl from 'mapbox-gl'
@@ -11,7 +12,6 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import './mapFullscreen.css'
 import { GESTEN_LOCALE, istTouchGeraet } from './kooperativeGesten'
 import {
-  getLocationAt,
   loadLocationLayers,
   type LocationCategory,
   type LocationLoadResult
@@ -922,8 +922,8 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
           if (!isMarketGridPopupActive(map)) return
           const cell = event.features?.[0]
           if (!cell) return
-          // Standort an dieser Stelle hat Vorrang (dessen Popup öffnet locationLayer)
-          if (getLocationAt(map, event.point)) return
+          // Kunde, Lead oder Standort an dieser Stelle hat Vorrang und öffnet sein eigenes Popup
+          if (getClickablePointAt(map, event.point)) return
 
           const h3Index = String(
             cell.properties?.h3Index ?? 'unbekannt'
