@@ -130,3 +130,23 @@ Lokal erfolgreich geprüft:
 - Kartensteuerung und kontextbezogene Folgefragen
 - Kombinierte Kultur- und Produktfilter
 - Persönliche Kartenansichten
+
+## Outlook: Empfängereingabe und Autorisierung
+
+- Die manuelle Eingabe der Empfängeradresse ist bewusst vorgesehen,
+  damit Sales Professionals auch alternative Ansprechpartner und
+  E-Mail-Adressen verwenden können.
+- Die Empfängeradresse wird nicht mit hinterlegten Kundenkontakten
+  abgeglichen. Der Sales Professional muss die Adresse vor dem
+  bestätigten Versand selbst prüfen.
+- Die Händler-Kunden-Zuordnung wird serverseitig geprüft.
+- Der Versandvorgang wird dem ausgewählten Kunden zugeordnet.
+- Der Microsoft-Graph-Status 202 bestätigt die Annahme der
+  Versandanforderung, nicht die tatsächliche Zustellung.
+- Der OAuth-Autorisierungscode wird vorübergehend serverseitig
+  gespeichert und nicht mehr als URL-Parameter weitergegeben.
+- PKCE, State-Prüfung, Browser-Cookie und die einmalige Verarbeitung
+  der Anmeldung bleiben erhalten.
+- Die Outlook-Anbindung ist weiterhin als lokaler Prototyp
+  konfiguriert. Für ein produktives Deployment ist eine separate
+  OAuth-Konfiguration erforderlich.

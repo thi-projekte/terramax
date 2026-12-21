@@ -252,6 +252,38 @@ class MapAssistantTest {
         assertEquals("llm", response.getString("mode"));
     }
 
+    @Test
+    void cropWordPartsDoNotTriggerWrongCrop() {
+        assertEquals(
+                cropFor("Weizen"),
+                cropFor("Maischen und Weizen"));
+
+        assertEquals(
+                "pulses",
+                cropFor("Rapsodie und Soja"));
+    }
+
+    @Test
+    void agriculturalCompoundWordsStillWork() {
+        assertEquals("maize", cropFor("Silomais"));
+        assertEquals("maize", cropFor("Körnermais"));
+        assertEquals("oilseed", cropFor("Winterraps"));
+        assertEquals("pulses", cropFor("Sojabohnen"));
+        assertEquals("vineyard", cropFor("Weinbauregionen"));
+    }
+
+    private String cropFor(String crop) {
+        JsonObject result = assistant.process(
+                "Erstelle eine Karte für " + crop + " mit 6M");
+
+        assertEquals("map", result.getString("action"));
+
+        return result.getJsonObject("data")
+                .getJsonObject("config")
+                .getJsonObject("analysis")
+                .getString("crop");
+    }
+
     private void configureAiReturningMap() {
         assistant.apiKey = Optional.of("test-key");
         assistant.ai = new MapIntentAssistant() {

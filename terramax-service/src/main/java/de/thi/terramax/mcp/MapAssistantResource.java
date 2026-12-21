@@ -328,15 +328,15 @@ public class MapAssistantResource {
     }
 
     private static String findCrop(String input) {
-        if (input.contains("weinbau") || input.contains("weinregion")) {
+        if (containsCrop(input, "weinbau(?:regionen?|betriebe?|flächen?|gebiete?)?|weinregionen?")) {
             return "vineyard";
         }
 
-        if (input.contains("obstbau")) {
+        if (containsCrop(input, "obstbau(?:regionen?|betriebe?|flächen?|gebiete?)?")) {
             return "orchard";
         }
 
-        if (input.contains("mais")) {
+        if (containsCrop(input, "(?:silo|körner|futter|zucker|saat)?mais(?:anbau|flächen?|regionen?|felder?)?")) {
             return "maize";
         }
 
@@ -350,7 +350,7 @@ public class MapAssistantResource {
             return "grassland";
         }
 
-        if (input.contains("kartoffel")) {
+        if (containsCrop(input, "(?:speise|stärke|pflanz)?kartoffeln?")) {
             return "potatoes";
         }
 
@@ -358,11 +358,12 @@ public class MapAssistantResource {
             return "vegetables";
         }
 
-        if (input.contains("raps") || input.contains("sonnenblumen")) {
+        if (containsCrop(input, "(?:winter|sommer|öl)?raps(?:anbau|flächen?|regionen?|felder?)?")
+                || containsCrop(input, "sonnenblumen?")) {
             return "oilseed";
         }
 
-        if (input.contains("soja") || input.contains("erbsen")) {
+        if (containsCrop(input, "soja(?:bohnen?)?") || containsCrop(input, "(?:futter|acker)?erbsen?")) {
             return "pulses";
         }
 
@@ -371,6 +372,14 @@ public class MapAssistantResource {
         }
 
         return null;
+    }
+
+    private static boolean containsCrop(String input, String expression) {
+        return Pattern.compile(
+                "\\b(?:" + expression + ")\\b",
+                Pattern.UNICODE_CHARACTER_CLASS)
+                .matcher(input)
+                .find();
     }
 
     private static JsonObject result(

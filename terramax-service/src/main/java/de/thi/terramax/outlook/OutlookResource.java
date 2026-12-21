@@ -82,7 +82,9 @@ public class OutlookResource {
             String subject,
             String verifier,
             String browserProof,
-            Instant expiresAt) {
+            Instant expiresAt,
+            boolean callbackReceived,
+            String authorizationCode) {
     }
 
     private record Connection(
@@ -97,7 +99,7 @@ public class OutlookResource {
             String mailbox) {
     }
 
-    private boolean configured() {
+    boolean configured() {
         return !env("OUTLOOK_CLIENT_ID").isBlank()
                 && !env("OUTLOOK_CLIENT_SECRET").isBlank()
                 && REDIRECT_URI.equals(env("OUTLOOK_REDIRECT_URI"))
@@ -161,6 +163,20 @@ public class OutlookResource {
                 connection == null ? null : connection.mailbox());
     }
 
+    synchronized void registerPending(
+            String subject, String state, String verifier,
+            String proof, Instant expiresAt) {
+
+        String previous = attempts.put(subject, state);
+
+        if (previous != null) {
+            pending.remove(previous);
+        }
+
+        pending.put(state, new Pending(
+                subject, verifier, proof, expiresAt, false, null));
+    }
+
     @POST
     @Path("/connect")
     @RolesAllowed(Roles.SALES_PROFESSIONAL)
@@ -195,17 +211,9 @@ public class OutlookResource {
                     .getAuthorizationRequestUrl(parameters)
                     .toString();
 
-            String previous = attempts.put(subject, state);
-
-            if (previous != null) {
-                pending.remove(previous);
-            }
-
-            pending.put(state, new Pending(
-                    subject,
-                    verifier,
-                    proof,
-                    Instant.now().plusSeconds(300)));
+            registerPending(
+                    subject, state, verifier, proof,
+                    Instant.now().plusSeconds(300));
 
             return Response.ok(Map.of(
                     "authorizationUrl", authorizationUrl))
@@ -232,8 +240,33 @@ public class OutlookResource {
             @jakarta.ws.rs.FormParam("code") String code,
             @jakarta.ws.rs.FormParam("error") String error) {
 
-        if (state == null || state.length() > 256
-                || !pending.containsKey(state)) {
+        if (state == null || state.length() > 256) {
+            return callbackResponse(
+                    400, "Ungültige Outlook-Anmeldesitzung.");
+        }
+
+        Pending flow = pending.get(state);
+
+        if (flow == null
+                || flow.callbackReceived()
+                || !flow.expiresAt().isAfter(Instant.now())) {
+            return callbackResponse(
+                    400, "Ungültige Outlook-Anmeldesitzung.");
+        }
+
+        String authorizationCode = error == null && code != null && !code.isBlank()
+                ? code
+                : null;
+
+        Pending received = new Pending(
+                flow.subject(),
+                flow.verifier(),
+                flow.browserProof(),
+                flow.expiresAt(),
+                true,
+                authorizationCode);
+
+        if (!pending.replace(state, flow, received)) {
             return callbackResponse(
                     400, "Ungültige Outlook-Anmeldesitzung.");
         }
@@ -241,14 +274,6 @@ public class OutlookResource {
         String target = REDIRECT_URI + "?state="
                 + java.net.URLEncoder.encode(
                         state, java.nio.charset.StandardCharsets.UTF_8);
-
-        if (error != null || code == null || code.isBlank()) {
-            target += "&error=authorization_failed";
-        } else {
-            target += "&code="
-                    + java.net.URLEncoder.encode(
-                            code, java.nio.charset.StandardCharsets.UTF_8);
-        }
 
         return Response.seeOther(URI.create(target))
                 .header("Cache-Control", "no-store")
@@ -262,8 +287,6 @@ public class OutlookResource {
     @Produces(MediaType.TEXT_PLAIN)
     public Response callback(
             @QueryParam("state") String state,
-            @QueryParam("code") String code,
-            @QueryParam("error") String error,
             @CookieParam("TerraMaxOutlookFlow") String proof) {
 
         if (!configured() || state == null || proof == null) {
@@ -274,6 +297,7 @@ public class OutlookResource {
         Pending flow = pending.get(state);
 
         if (flow == null
+                || !flow.callbackReceived()
                 || !flow.expiresAt().isAfter(Instant.now())
                 || !flow.browserProof().equals(proof)
                 || !pending.remove(state, flow)) {
@@ -282,14 +306,14 @@ public class OutlookResource {
                     400, "Outlook-Anmeldesitzung ungültig oder abgelaufen.");
         }
 
-        if (error != null || code == null || code.isBlank()) {
+        if (flow.authorizationCode() == null) {
             return callbackResponse(
                     400, "Outlook-Anmeldung wurde nicht abgeschlossen.");
         }
 
         try {
             var parameters = AuthorizationCodeParameters
-                    .builder(code, URI.create(REDIRECT_URI))
+                    .builder(flow.authorizationCode(), URI.create(REDIRECT_URI))
                     .scopes(SCOPES)
                     .codeVerifier(flow.verifier())
                     .build();
@@ -334,10 +358,11 @@ public class OutlookResource {
                             400, "Diese Verbindung ist nicht mehr aktuell.");
                 }
 
-                connections.put(flow.subject(), new Connection(
+                rememberConnection(
+                        flow.subject(),
                         result.accessToken(),
                         EXPECTED_MAILBOX,
-                        result.expiresOnDate().toInstant()));
+                        result.expiresOnDate().toInstant());
             }
 
             return callbackResponse(
@@ -486,6 +511,21 @@ public class OutlookResource {
         }
     }
 
+    void rememberConnection(
+            String subject, String accessToken,
+            String mailbox, Instant expiresAt) {
+
+        connections.put(subject,
+                new Connection(accessToken, mailbox, expiresAt));
+    }
+
+    int sendGraphMail(HttpRequest request)
+            throws java.io.IOException, InterruptedException {
+
+        return http.send(request,
+                HttpResponse.BodyHandlers.ofString()).statusCode();
+    }
+
     private Response sendInternal(SendRequest request, boolean track) {
 
         String subject = user.requireSubject().toString();
@@ -597,11 +637,9 @@ public class OutlookResource {
                             mapper.writeValueAsString(payload)))
                     .build();
 
-            HttpResponse<String> result = http.send(
-                    graphRequest,
-                    HttpResponse.BodyHandlers.ofString());
+            int graphStatus = sendGraphMail(graphRequest);
 
-            if (result.statusCode() == 202) {
+            if (graphStatus == 202) {
                 boolean historySaved = finishHistory(
                         historyId, "ACCEPTED", 202);
 
@@ -613,17 +651,17 @@ public class OutlookResource {
             }
 
             finishHistory(historyId,
-                    result.statusCode() >= 500 ? "UNKNOWN" : "FAILED",
-                    result.statusCode());
+                    graphStatus >= 500 ? "UNKNOWN" : "FAILED",
+                    graphStatus);
 
-            if (result.statusCode() == 401) {
+            if (graphStatus == 401) {
                 connections.remove(subject, connection);
             }
 
             return Response.status(502)
                     .entity(Map.of(
                             "accepted", false,
-                            "graphStatus", result.statusCode()))
+                            "graphStatus", graphStatus))
                     .build();
 
         } catch (WebApplicationException e) {

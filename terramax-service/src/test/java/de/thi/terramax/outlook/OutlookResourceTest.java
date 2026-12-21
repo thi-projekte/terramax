@@ -24,6 +24,9 @@ class OutlookResourceTest {
     TestData testData;
     @Inject
     EmailHistoryService history;
+    @Inject
+    tools.jackson.databind.ObjectMapper mapper;
+
     private TestData.Fixture f;
 
     @BeforeEach
@@ -101,5 +104,98 @@ class OutlookResourceTest {
                 UUID.randomUUID().toString());
         given().get("/outlook/replies/{id}", foreign).then().statusCode(404);
         given().get("/outlook/replies/{id}", colleague).then().statusCode(404);
+    }
+
+    @Test
+    void successfulGraphSendPersistsAcceptedHistory() {
+        String recipient = "manual@example.invalid";
+
+        var resource = new OutlookResource() {
+            @Override
+            boolean configured() {
+                return true;
+            }
+
+            @Override
+            int sendGraphMail(java.net.http.HttpRequest request) {
+                org.junit.jupiter.api.Assertions.assertEquals(
+                        "https://graph.microsoft.com/v1.0/me/sendMail",
+                        request.uri().toString());
+
+                org.junit.jupiter.api.Assertions.assertEquals(
+                        "POST", request.method());
+
+                return 202;
+            }
+        };
+
+        resource.mapper = mapper;
+        resource.emailHistory = history;
+
+        resource.user = new de.thi.terramax.security.CurrentUser(null, null) {
+            @Override
+            public String requireSubject() {
+                return TestData.SALES_SUB;
+            }
+
+            @Override
+            public String requireDealerId() {
+                return TestData.DEALER;
+            }
+
+            @Override
+            public String displayName() {
+                return "Test Sales";
+            }
+        };
+
+        resource.rememberConnection(
+                TestData.SALES_SUB,
+                "synthetic-test-token",
+                "sender@example.invalid",
+                java.time.Instant.now().plusSeconds(600));
+
+        var response = resource.sendEmail(
+                new OutlookResource.SendRequest(
+                        recipient,
+                        "Testangebot",
+                        "Synthetische Testnachricht.",
+                        true,
+                        null,
+                        f.huber()));
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                202, response.getStatus());
+
+        var body = (Map<?, ?>) response.getEntity();
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                Boolean.TRUE, body.get("accepted"));
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                Boolean.TRUE, body.get("historySaved"));
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                recipient, body.get("recipient"));
+
+        var entry = (de.thi.terramax.email.EmailHistory) io.quarkus.narayana.jta.QuarkusTransaction
+                .requiringNew().call(() -> de.thi.terramax.email.EmailHistory.<de.thi.terramax.email.EmailHistory> find(
+                        "customerId = ?1 and recipient = ?2",
+                        f.huber(), recipient)
+                        .firstResult());
+
+        org.junit.jupiter.api.Assertions.assertNotNull(entry);
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                "ACCEPTED", entry.status);
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                Integer.valueOf(202), entry.graphStatus);
+
+        org.junit.jupiter.api.Assertions.assertNotNull(
+                entry.acceptedAt);
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                recipient, entry.recipient);
     }
 }
