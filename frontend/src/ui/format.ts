@@ -69,6 +69,11 @@ export function besuchszeit(startedAt: string | null, finishedAt: string | null)
   return '–'
 }
 
+/** Heutiges Datum als JJJJ-MM-TT in Ortszeit (toISOString wäre UTC und nach Mitternacht noch der Vortag) */
+export function heuteLokal(jetzt = new Date()): string {
+  return new Date(jetzt.getTime() - jetzt.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+}
+
 export type FollowUpStatus = 'offen' | 'ueberfaellig' | 'erledigt'
 
 /** Follow-up eines Protokolls: null ohne Follow-up; heute als JJJJ-MM-TT */
