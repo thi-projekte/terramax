@@ -32,7 +32,7 @@ services:
 
   terramax-service:
     # Image aus .github/workflows/terramax-service.yml
-    image: ghcr.io/thi-projekte/terramax-terramax-service:${TERRAMAX_SERVICE_TAG:-0.3.0}
+    image: ghcr.io/thi-projekte/terramax-terramax-service:${TERRAMAX_SERVICE_TAG:-0.4.0}
     restart: unless-stopped
     environment:
       TERRAMAX_FRONTEND_URL: ${TERRAMAX_FRONTEND_URL:-https://terramax.winfprojekt.de}
@@ -97,7 +97,7 @@ services:
 
   speech-service:
     # Image aus .github/workflows/speech-service.yml
-    image: ghcr.io/thi-projekte/terramax-speech-service:${SPEECH_SERVICE_TAG:-0.2.2}
+    image: ghcr.io/thi-projekte/terramax-speech-service:${SPEECH_SERVICE_TAG:-0.2.3}
     restart: unless-stopped
     environment:
       # Öffentliche Adresse, weil sie als Aussteller (iss) in den Tokens steht
@@ -125,7 +125,7 @@ services:
 
   frontend:
     # Feste Release-Version (Git-Tag frontend-x.y.z); neue Version siehe frontend/README.md
-    image: ghcr.io/thi-projekte/terramax-frontend:0.4.0
+    image: ghcr.io/thi-projekte/terramax-frontend:0.5.0
     restart: unless-stopped
     networks:
       - nginx-proxy-manager   # erreichbar für den Nginx Proxy Manager
@@ -135,7 +135,7 @@ services:
 
   notification-service:
     # Image aus .github/workflows/notification-service.yml (Git-Tag notification-0.1.0)
-    image: ghcr.io/thi-projekte/terramax-notification-service:0.1.2
+    image: ghcr.io/thi-projekte/terramax-notification-service:0.2.0
     restart: unless-stopped
     environment:
       # Öffentliche Adresse, weil sie als Aussteller (iss) in den Tokens steht
@@ -161,7 +161,7 @@ services:
 
   process-engine:
     # Image aus .github/workflows/process-engine.yml
-    image: ghcr.io/thi-projekte/terramax-process-engine:${PROCESS_ENGINE_TAG:-0.2.1}
+    image: ghcr.io/thi-projekte/terramax-process-engine:${PROCESS_ENGINE_TAG:-0.3.0}
     restart: unless-stopped
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://process-engine-db:5432/process_engine
@@ -295,7 +295,7 @@ services:
 
   geo-service:
     # Feste Release-Version (Git-Tag geo-x.y.z); siehe geo-service/README.md
-    image: ghcr.io/thi-projekte/terramax-geo-service:0.1.0
+    image: ghcr.io/thi-projekte/terramax-geo-service:0.1.1
     restart: unless-stopped
     environment:
       QUARKUS_DATASOURCE_DB_KIND: postgresql
