@@ -34,7 +34,7 @@ export default function Strategie() {
           sub="Ebenen (Gebiete, Kunden, White Spots, Wettbewerber) in der Legende links unten"
           flush
         >
-          <AustriaMap showCoverage={false} fokus={kartenFokus} />
+          <AustriaMap gapsOnlyWithZones fokus={kartenFokus} />
         </Card>
         <Card title="Top-10-Gebiete">
           <ComingSoon title="Rangliste nach Prioritätsscore folgt" />
