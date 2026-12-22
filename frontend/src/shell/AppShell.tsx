@@ -13,7 +13,7 @@ import Schnellerfassung from '../lead/Schnellerfassung'
 import { useMitteilungen } from '../mitteilungen/mitteilungen'
 import { Modal } from '../ui/components'
 import { MODE_LABEL, START_VIEW, hashFor, navEntry, viewFromHash, type Mode, type ViewId } from './navigation'
-import { ShellContext, type Shell } from './shellContext'
+import { ShellContext, type Fokus, type Shell } from './shellContext'
 import Sidebar from './Sidebar'
 import ViewOutlet from './ViewOutlet'
 import './shell.css'
@@ -98,6 +98,8 @@ export default function AppShell() {
   const [kartenFokus, setKartenFokus] = useState<KartenFokus | null>(null)
   // „Lead öffnen“ aus der Glocke; wie kartenFokus beim Wechsel in eine andere Ansicht vergessen
   const [leadFokus, setLeadFokus] = useState<{ customerId: number; key: number } | null>(null)
+  // Kunde, Tour oder Protokoll aus einem Verweis (Tourdetails, Protokolle); wie leadFokus beim Wechsel vergessen
+  const [fokus, setFokus] = useState<Fokus | null>(null)
 
   // Neue Leads aus dem Vertrieb für den Dealer Principal (notification-service)
   const mitteilungen = useMitteilungen(modes.includes('dealer'))
@@ -116,6 +118,7 @@ export default function AppShell() {
       setMarketSelection(null)
       setKartenFokus(null)
       setLeadFokus(null)
+      setFokus(null)
       setNavOpen(false)
       if (window.location.hash !== hashFor(next)) window.history.pushState(null, '', hashFor(next))
       document.querySelector('.viewscroll')?.scrollTo({ top: 0 })
@@ -146,6 +149,36 @@ export default function AppShell() {
     [goto, modes],
   )
 
+  // Verweise aus Tourdetails und Protokollen. Kunden und Protokolle gibt es nur im Vertrieb.
+  const oeffneKunde = useMemo(
+    () =>
+      modes.includes('sales')
+        ? (customerId: number) => {
+            goto('leads')
+            setFokus({ art: 'kunde', id: customerId, key: Date.now() })
+          }
+        : undefined,
+    [goto, modes],
+  )
+  const oeffneProtokoll = useMemo(
+    () =>
+      modes.includes('sales')
+        ? (protocolId: number) => {
+            goto('protokolle')
+            setFokus({ art: 'protokoll', id: protocolId, key: Date.now() })
+          }
+        : undefined,
+    [goto, modes],
+  )
+  const oeffneTour = useCallback(
+    (tourId: number) => {
+      const dealerSicht = modes.includes('dealer') && (mode === 'dealer' || !modes.includes('sales'))
+      goto(dealerSicht ? 'touren' : 'tour')
+      setFokus({ art: 'tour', id: tourId, key: Date.now() })
+    },
+    [goto, modes, mode],
+  )
+
   // Zurück-/Vorwärts-Taste und Links mit #/ansicht
   useEffect(() => {
     const onHash = () => {
@@ -166,8 +199,19 @@ export default function AppShell() {
   }, [modes, mode])
 
   const shell: Shell = useMemo(
-    () => ({ goto, openCapture: () => setCaptureOpen(true), kartenFokus, leadFokus, oeffneLead, mitteilungen }),
-    [goto, kartenFokus, leadFokus, oeffneLead, mitteilungen],
+    () => ({
+      goto,
+      openCapture: () => setCaptureOpen(true),
+      kartenFokus,
+      leadFokus,
+      oeffneLead,
+      fokus,
+      oeffneKunde,
+      oeffneTour,
+      oeffneProtokoll,
+      mitteilungen,
+    }),
+    [goto, kartenFokus, leadFokus, oeffneLead, fokus, oeffneKunde, oeffneTour, oeffneProtokoll, mitteilungen],
   )
 
   const applyAssistantMap = useCallback(

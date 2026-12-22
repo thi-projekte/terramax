@@ -38,7 +38,12 @@ function ProtocolList({ customerId }: { customerId: number }) {
             <span className="small muted">{datum(p.createdAt)}</span>
           </div>
           {p.outcome && <p className="small">{p.outcome}</p>}
-          {p.followUpDate && <span className="tag warn">Follow-up {datum(p.followUpDate)}</span>}
+          {p.followUpDate && (
+            <span className={`tag ${p.followUpDoneAt ? 'good' : 'warn'}`}>
+              Follow-up {datum(p.followUpDate)}
+              {p.followUpDoneAt ? ' · erledigt' : ''}
+            </span>
+          )}
         </div>
       ))}
     </div>

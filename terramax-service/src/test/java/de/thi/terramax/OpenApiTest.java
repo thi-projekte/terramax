@@ -22,7 +22,7 @@ class OpenApiTest {
             "/tours/{tourId}/stops/{customerId}/start,post", "/tours/{tourId}/stops/{customerId}/skip,post",
             "/tours/{tourId}/stops/{customerId}/complete,post", "/tours/{tourId}/stops/{customerId},delete",
             "/tours/{tourId}/protocols,post", "/protocols/{id},get", "/protocols/{id},put",
-            "/protocols/{id},patch", "/protocols/{id},delete" })
+            "/protocols/{id},patch", "/protocols/{id},delete", "/protocols/{id}/follow-up,put" })
     void engineEndpointsAreDocumented(String path, String method) {
         given().queryParam("format", "json").when().get("/q/openapi").then().statusCode(200)
                 .body("paths", hasKey(path)).body("paths.'" + path + "'." + method + ".summary", notNullValue());
@@ -43,7 +43,7 @@ class OpenApiTest {
     @CsvSource({ "/tours,post", "/tours/{id},patch", "/tours/{tourId}/stops/{customerId}/start,post",
             "/tours/{tourId}/stops/{customerId}/skip,post", "/tours/{tourId}/stops/{customerId}/complete,post",
             "/tours/{tourId}/protocols,post", "/protocols/{id},put", "/protocols/{id},patch",
-            "/tours/{id}/abort,post" })
+            "/protocols/{id}/follow-up,put", "/tours/{id}/abort,post" })
     void engineRequestsHaveExamples(String path, String method) {
         given().queryParam("format", "json").when().get("/q/openapi").then()
                 .body("paths.'" + path + "'." + method + ".requestBody.content.'application/json'.examples",
