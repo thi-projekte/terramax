@@ -44,7 +44,8 @@ export const NAV: NavEntry[] = [
   { id: 'steuerung', icon: '👥', label: 'Vertriebssteuerung', mode: 'dealer' },
   { id: 'touren', icon: '➜', label: 'Touren', mode: 'dealer' },
   { id: 'quellen', icon: '⬈', label: 'Lead-Quellen', mode: 'dealer' },
-  { id: 'mitteilungen', icon: '✉', label: 'Mitteilungen', mode: 'dealer' },
+  // Für alle (#191): Hinweise der Woche fürs Team, neue Leads für den Dealer Principal
+  { id: 'mitteilungen', icon: '✉', label: 'Mitteilungen', mode: null },
   { id: 'modell', icon: 'ƒ', label: 'Bewertungsmodell', mode: null },
 ]
 

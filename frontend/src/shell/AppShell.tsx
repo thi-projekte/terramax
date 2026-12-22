@@ -2,13 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import keycloak from '../keycloak'
 import { ROLES, hasRole } from '../roles'
 import type { KartenFokus } from '../kartenFokus'
-import { loadDeliveryDay, saveDeliveryDay } from '../settings'
 import NotificationBell from '../NotificationBell'
 import MapAssistant from '../assistant/MapAssistant'
 import { AssistantMarketMapContext } from '../assistant/assistantMarketMapContext'
 import type { MarketSelection } from '../assistant/assistantMarketMap'
 import { readMapDeepLink } from '../kartenmenue/mapDeepLink'
-import SettingsMenu from '../SettingsMenu'
 import Schnellerfassung from '../lead/Schnellerfassung'
 import { useMitteilungen } from '../mitteilungen/mitteilungen'
 import { Modal } from '../ui/components'
@@ -96,7 +94,6 @@ export default function AppShell() {
     return () => window.removeEventListener('keydown', onKey)
   }, [navOpen])
 
-  const [deliveryDay, setDeliveryDay] = useState(() => loadDeliveryDay(username))
   // „Auf der Karte zeigen“ aus der Glocke (#131); beim Wechsel in eine andere Ansicht vergessen,
   // sonst flöge die Karte beim nächsten Öffnen wieder dorthin
   const [kartenFokus, setKartenFokus] = useState<KartenFokus | null>(null)
@@ -105,8 +102,8 @@ export default function AppShell() {
   // Kunde, Tour oder Protokoll aus einem Verweis (Tourdetails, Protokolle); wie leadFokus beim Wechsel vergessen
   const [fokus, setFokus] = useState<Fokus | null>(null)
 
-  // Neue Leads aus dem Vertrieb für den Dealer Principal (notification-service)
-  const mitteilungen = useMitteilungen(modes.includes('dealer'))
+  // Mitteilungen aus dem notification-service für alle (#191): Hinweise der Woche (Team) und neue Leads (Dealer Principal)
+  const mitteilungen = useMitteilungen(true)
 
   // Hash immer auf die aktuelle Ansicht setzen
   useEffect(() => {
@@ -206,6 +203,7 @@ export default function AppShell() {
       openCapture: () => setCaptureOpen(true),
       kartenFokus,
       leadFokus,
+      zeigeAufKarte,
       oeffneLead,
       fokus,
       oeffneKunde,
@@ -213,7 +211,18 @@ export default function AppShell() {
       oeffneProtokoll,
       mitteilungen,
     }),
-    [goto, kartenFokus, leadFokus, oeffneLead, fokus, oeffneKunde, oeffneTour, oeffneProtokoll, mitteilungen],
+    [
+      goto,
+      kartenFokus,
+      leadFokus,
+      zeigeAufKarte,
+      oeffneLead,
+      fokus,
+      oeffneKunde,
+      oeffneTour,
+      oeffneProtokoll,
+      mitteilungen,
+    ],
   )
 
   const applyAssistantMap = useCallback(
@@ -331,18 +340,10 @@ export default function AppShell() {
               />
             )}
             <NotificationBell
-              deliveryDay={deliveryDay}
               onZeigeAufKarte={zeigeAufKarte}
               onOeffneLead={oeffneLead}
-              mitteilungen={modes.includes('dealer') ? mitteilungen : undefined}
+              mitteilungen={mitteilungen}
               onAlleMitteilungen={() => goto('mitteilungen')}
-            />
-            <SettingsMenu
-              deliveryDay={deliveryDay}
-              onDeliveryDayChange={(day) => {
-                setDeliveryDay(day)
-                saveDeliveryDay(username, day)
-              }}
             />
           </header>
           <div className="viewscroll">

@@ -5,6 +5,8 @@ const NOTIFICATION_URL: string = import.meta.env.VITE_NOTIFICATION_URL || 'http:
 
 /** Typ des Events, wenn ein Sales Professional einen Lead erfasst hat (speech-service). */
 export const LEAD_CAPTURED = 'de.thi.terramax.speech.lead.captured'
+/** Hinweis der Woche vom terramax-service (#191) */
+export const ALERT_WEEKLY = 'de.thi.terramax.alert.weekly'
 
 /** Notification im notification-service */
 export type Notification = {

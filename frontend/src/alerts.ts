@@ -1,8 +1,9 @@
 import type { Bewertung } from './empfehlung/empfehlung'
-import { terramaxGet } from './terramaxApi'
+import type { KartenFokus } from './kartenFokus'
+import { ebeneFuerBetrieb } from './kartenmenue/fokusEbene'
 
-// Wöchentliche Hinweise für die Glocke (#24) mit Konfidenz (#131). Die Hinweise erzeugt der terramax-service aus den
-// echten Daten des Händlers (GET /alerts/weekly), je Händler und Zustelltag einmal.
+// Wöchentliche Hinweise (#24) mit Konfidenz (#131). Die Hinweise erzeugt der terramax-service jeden Montag aus den
+// echten Daten des Händlers und schickt sie über Kafka an den notification-service (#191).
 
 export type AlertKind = 'follow_up' | 'skipped_visit' | 'new_lead' | 'long_unvisited'
 
@@ -30,28 +31,6 @@ export type Alert = Readonly<{
     crmUrl: string | null
 }>
 
-export type WeeklyAlerts = Readonly<{
-    dealerId: string
-    dealerName: string | null
-    /** JJJJ-MM-TT */
-    deliveredOn: string
-    judged: boolean
-    /** sichtbar, wichtigster zuerst (höchstens 5) */
-    alerts: readonly Alert[]
-    /** für „Mehr anzeigen“, beste Note zuerst */
-    more: readonly Alert[]
-    /** Anzahl ausgeblendeter Hinweise mit niedriger Konfidenz */
-    hidden: number
-}>
-
-export function getLastDeliveryDate(deliveryDay: number, today = new Date()): Date {
-    const date = new Date(today)
-    date.setHours(0, 0, 0, 0)
-    const daysSinceDelivery = (date.getDay() - deliveryDay + 7) % 7
-    date.setDate(date.getDate() - daysSinceDelivery)
-    return date
-}
-
 /** Datum als JJJJ-MM-TT in lokaler Zeit (toISOString würde nach UTC umrechnen). */
 export function isoDate(date: Date): string {
     const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -59,6 +38,17 @@ export function isoDate(date: Date): string {
     return `${date.getFullYear()}-${month}-${day}`
 }
 
-export function fetchWeeklyAlerts(deliveredOn: string): Promise<WeeklyAlerts> {
-    return terramaxGet<WeeklyAlerts>(`/alerts/weekly?deliveredOn=${encodeURIComponent(deliveredOn)}`)
+/** Ziel für „Auf der Karte zeigen“ (Glocke und Mitteilungen), null ohne Koordinaten */
+export function kartenZiel(alert: Alert): Omit<KartenFokus, 'key'> | null {
+    if (alert.latitude === null || alert.longitude === null) return null
+    return {
+        name: alert.customerName ?? 'Unbekannter Kunde',
+        region: alert.region,
+        anlass: alert.reason,
+        latitude: alert.latitude,
+        longitude: alert.longitude,
+        crmUrl: alert.crmUrl,
+        // Kunden stehen nicht sicher in der Kunden-Ebene (CRM-Export, andere IDs), dann keine Ebene
+        ebene: ebeneFuerBetrieb({ lead: alert.lead }),
+    }
 }

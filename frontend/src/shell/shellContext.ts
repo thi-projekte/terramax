@@ -15,6 +15,8 @@ export type Shell = {
   kartenFokus: KartenFokus | null
   /** Lead, dessen Detail die Leads-Ansicht öffnen soll („Lead öffnen“ aus der Glocke); key wie bei kartenFokus */
   leadFokus: { customerId: number; key: number } | null
+  /** „Auf der Karte zeigen“ aus Glocke und Mitteilungen (#191) */
+  zeigeAufKarte?: (ziel: Omit<KartenFokus, 'key'>) => void
   /** Lead in der Leads-Ansicht öffnen; nur mit Rolle Sales Professional */
   oeffneLead?: (customerId: number) => void
   /** Kunde, Tour oder Protokoll, das die Zielansicht öffnen soll; key wie bei kartenFokus */
@@ -25,7 +27,7 @@ export type Shell = {
   oeffneTour: (tourId: number) => void
   /** Protokoll in „Protokolle“ öffnen; nur mit Rolle Sales Professional */
   oeffneProtokoll?: (protocolId: number) => void
-  /** Mitteilungen des Dealer Principal (neue Leads aus dem Vertrieb), einmal in der Shell geladen */
+  /** Mitteilungen (Hinweise der Woche, neue Leads), einmal in der Shell geladen */
   mitteilungen: MitteilungenState
 }
 
