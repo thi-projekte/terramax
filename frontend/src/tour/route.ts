@@ -22,6 +22,7 @@ export type RouteHalt = {
   longitude: number | null
   status: StopStatus
   lead?: boolean
+  resultNote?: string
 }
 
 /** Was die Karte zeigt: ein Entwurf in "Besuchsplan prüfen", die laufende Tour oder eine Tour aus der Historie. */

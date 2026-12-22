@@ -35,6 +35,8 @@ services:
     image: ghcr.io/thi-projekte/terramax-terramax-service:${TERRAMAX_SERVICE_TAG:-0.2.2}
     restart: unless-stopped
     environment:
+      TERRAMAX_FRONTEND_URL: ${TERRAMAX_FRONTEND_URL:-https://terramax.winfprojekt.de}
+      TERRAMAX_GEO_URL: ${TERRAMAX_GEO_URL:-https://terramax-geo.winfprojekt.de}
       # Öffentliche Adresse, weil sie als Aussteller (iss) in den Tokens steht
       QUARKUS_OIDC_AUTH_SERVER_URL: https://terramax-keycloak.winfprojekt.de/realms/terramax
       # Falls Keycloak beim Start dieses Stacks gerade nicht erreichbar ist

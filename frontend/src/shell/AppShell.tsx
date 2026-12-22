@@ -4,6 +4,10 @@ import { ROLES, hasRole } from '../roles'
 import type { KartenFokus } from '../kartenFokus'
 import { loadDeliveryDay, saveDeliveryDay } from '../settings'
 import NotificationBell from '../NotificationBell'
+import MapAssistant from '../assistant/MapAssistant'
+import { AssistantMarketMapContext } from '../assistant/assistantMarketMapContext'
+import type { MarketSelection } from '../assistant/assistantMarketMap'
+import { readMapDeepLink } from '../kartenmenue/mapDeepLink'
 import SettingsMenu from '../SettingsMenu'
 import Schnellerfassung from '../lead/Schnellerfassung'
 import { useMitteilungen } from '../mitteilungen/mitteilungen'
@@ -63,6 +67,8 @@ export default function AppShell() {
   })
   const view = lastView[mode]
   const [captureOpen, setCaptureOpen] = useState(false)
+  const [mapRequest, setMapRequest] = useState(0)
+  const [marketSelection, setMarketSelection] = useState<MarketSelection | null>(null)
   // Handy (≤ 640px): Seitenleiste als Schublade. Ab Tablet: ein- und ausklappbar (Icon-Leiste), Zustand gemerkt;
   // ohne gemerkten Wert startet sie auf Tablets (< 1200px) eingeklappt.
   const [navOpen, setNavOpen] = useState(false)
@@ -107,6 +113,7 @@ export default function AppShell() {
       const nextMode = navEntry(next).mode ?? mode
       setMode(nextMode)
       setLastView((prev) => ({ ...prev, [nextMode]: next }))
+      setMarketSelection(null)
       setKartenFokus(null)
       setLeadFokus(null)
       setNavOpen(false)
@@ -142,6 +149,7 @@ export default function AppShell() {
   // Zurück-/Vorwärts-Taste und Links mit #/ansicht
   useEffect(() => {
     const onHash = () => {
+      setMarketSelection(null)
       const next = viewFromHash(window.location.hash)
       if (next && allowed(next, modes)) {
         const nextMode = navEntry(next).mode ?? mode
@@ -162,6 +170,47 @@ export default function AppShell() {
     [goto, kartenFokus, leadFokus, oeffneLead, mitteilungen],
   )
 
+  const applyAssistantMap = useCallback(
+    (config: unknown, selection?: MarketSelection): boolean => {
+      const encoded = JSON.stringify(config)
+      if (!encoded) return false
+
+      const params = new URLSearchParams()
+      params.set('mapConfig', encoded)
+
+      const parsed = readMapDeepLink('?' + params.toString())
+      if (parsed.status !== 'valid') return false
+
+      const target: ViewId = mode === 'dealer'
+        ? 'strategie'
+        : 'karte'
+
+      if (!allowed(target, modes)) return false
+
+      const url = new URL(window.location.href)
+      url.searchParams.set('mapConfig', JSON.stringify(selection ? { ...parsed.config, kamera: null } : parsed.config))
+      url.hash = hashFor(target)
+
+      window.history.pushState(null, '', url.toString())
+
+      goto(target)
+      setMarketSelection(selection ?? null)
+      setMapRequest((current) => current + 1)
+
+      return true
+    },
+    [goto, mode, modes],
+  )
+
+  const showAssistantRegions = useCallback((selection: MarketSelection): boolean => {
+    const target: ViewId = mode === 'dealer' ? 'strategie' : 'karte'
+    if (!allowed(target, modes)) return false
+    goto(target)
+    setMarketSelection(selection)
+    setMapRequest(current => current + 1)
+    return true
+  }, [goto, mode, modes])
+
   const entry = navEntry(view)
 
   return (
@@ -176,6 +225,7 @@ export default function AppShell() {
           view={view}
           displayName={displayName}
           onMode={(m) => {
+            setMarketSelection(null)
             setMode(m)
             setNavOpen(false)
             window.history.pushState(null, '', hashFor(lastView[m]))
@@ -227,6 +277,13 @@ export default function AppShell() {
                 +<span className="hide-sm"> Aufgabe zuweisen</span>
               </button>
             )}
+            {modes.length > 0 && (
+              <MapAssistant
+                onApply={applyAssistantMap}
+                onShowRegions={showAssistantRegions}
+                canManageTours={mode === 'sales'}
+              />
+            )}
             <NotificationBell
               deliveryDay={deliveryDay}
               onZeigeAufKarte={zeigeAufKarte}
@@ -253,7 +310,9 @@ export default function AppShell() {
                   </div>
                 </div>
               ) : (
-                <ViewOutlet view={view} />
+                <AssistantMarketMapContext.Provider value={marketSelection}>
+                  <ViewOutlet key={mapRequest} view={view} />
+                </AssistantMarketMapContext.Provider>
               )}
             </main>
           </div>
