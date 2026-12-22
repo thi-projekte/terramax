@@ -102,6 +102,23 @@ export default function Besuchstour({ basis = null, onRoute, onTourEnde }: Reado
     return naechster
   }, [])
 
+  // Nach einer bestätigten Aktion des KI-Assistenten neu laden.
+  useEffect(() => {
+    const refresh = () => {
+      void aktualisieren()
+        .then(() => onTourEnde?.())
+        .catch(() => {
+          setFehler('Die Besuchstour konnte nicht neu geladen werden.')
+        })
+    }
+
+    window.addEventListener('terramax-tour-changed', refresh)
+
+    return () => {
+      window.removeEventListener('terramax-tour-changed', refresh)
+    }
+  }, [aktualisieren, onTourEnde])
+
   // Beim Öffnen: laufende Tour aus der Engine laden (Tour-Status bleibt erhalten, auch nach Schließen der App)
   useEffect(() => {
     let aktiv = true
@@ -261,8 +278,10 @@ export default function Besuchstour({ basis = null, onRoute, onTourEnde }: Reado
   } else if (task && plan.length > 0) {
     routenAnsicht = {
       art: 'laufend',
-      titel: `Laufende Tour${tourDatum}`,
-      halte: halteAusPlan(plan),
+      titel: `Verbleibende Tour${tourDatum}`,
+      halte: halteAusPlan(plan).filter(
+        (halt) => halt.status === 'OFFEN',
+      ),
       aktuellKundeId: kunde?.kundeId,
     }
   }

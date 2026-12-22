@@ -146,6 +146,7 @@ export function addRegionalDetailsButton(
   container.append(button)
 
   let loaded = false
+  let disposed = false
 
   button.onclick = async () => {
     if (!dialog.isConnected) document.body.append(dialog)
@@ -163,6 +164,7 @@ export function addRegionalDetailsButton(
 
     try {
       const data = await fetchEnrichedGeoDetails(h3Index)
+      if (disposed) return
       content.replaceChildren()
 
       const { schritte, quellen } = renderRegionalProfile(content, data, h3Index, kontext, () => dialog.close())
@@ -187,5 +189,11 @@ export function addRegionalDetailsButton(
     } finally {
       button.disabled = false
     }
+  }
+  return () => {
+    disposed = true
+    if (dialog.open) dialog.close()
+    dialog.remove()
+    button.remove()
   }
 }

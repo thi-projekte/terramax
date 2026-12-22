@@ -17,7 +17,7 @@ const LEER: Record<Filter, string> = {
 // Filter nach Status (#193). Sales sehen die Hinweise der Woche, Dealer Principals zusätzlich die neuen Leads.
 export default function Mitteilungen() {
   const { mitteilungen, oeffneLead, zeigeAufKarte } = useShell()
-  const { eintraege, archiviert, error, loading, reload, alleGelesen, markieren, ungelesen } = mitteilungen
+  const { eintraege, archiviert, error, speicherFehler, loading, reload, alleGelesen, markieren, ungelesen } = mitteilungen
   const [filter, setFilter] = useState<Filter>('alle')
   const [artFilter, setArtFilter] = useState<Art | 'alle'>('alle')
   const nachStatus =
@@ -46,6 +46,11 @@ export default function Mitteilungen() {
       }
     >
       <Loading error={error} loading={loading && !eintraege} />
+      {speicherFehler && (
+        <p className="hint crit" role="alert">
+          Änderung nicht gespeichert: {speicherFehler}
+        </p>
+      )}
       <div className="mitteilungen-filterzeile">
       <div className="seg mitteilungen-filter" role="group" aria-label="Mitteilungen filtern">
         <button type="button" className={filter === 'alle' ? 'on' : ''} onClick={() => setFilter('alle')}>

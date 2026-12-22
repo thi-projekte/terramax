@@ -11,6 +11,7 @@ import Strategie from '../views/Strategie'
 import Erreichbarkeit from '../views/Erreichbarkeit'
 import Standort from '../views/Standort'
 import Steuerung from '../views/Steuerung'
+import Touren from '../views/Touren'
 import Quellen from '../views/Quellen'
 import Mitteilungen from '../views/Mitteilungen'
 import Bewertungsmodell from '../views/Bewertungsmodell'
@@ -27,6 +28,7 @@ const VIEWS: Record<ViewId, ComponentType> = {
   erreichbarkeit: Erreichbarkeit,
   standort: Standort,
   steuerung: Steuerung,
+  touren: Touren,
   quellen: Quellen,
   mitteilungen: Mitteilungen,
   modell: Bewertungsmodell,

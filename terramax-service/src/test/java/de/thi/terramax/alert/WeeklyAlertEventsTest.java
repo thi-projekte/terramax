@@ -92,6 +92,35 @@ class WeeklyAlertEventsTest {
     }
 
     @Test
+    void allHintsOfAWeekShareTheDeliveryTime() {
+        testData.addFollowUp(f.ownTour(), f.huber(), OffsetDateTime.now(), today.plusDays(2), "Angebot schicken");
+
+        job.deliver(today);
+
+        // Verschiedene Zeiten würden die Reihenfolge im Frontend umdrehen (neueste zuerst)
+        List<String> times = sent().stream().map(m -> json(m).get("time").asString()).toList();
+        assertTrue(times.size() > 1, "zu wenige Hinweise für den Test");
+        assertEquals(List.of(WeeklyAlertJob.deliveryTime(today).toString()), times.stream().distinct().toList());
+    }
+
+    @Test
+    void aFailedWeekIsSentAgain() {
+        testData.addFollowUp(f.ownTour(), f.huber(), OffsetDateTime.now(), today.plusDays(2), "Angebot schicken");
+        job.deliver(today);
+        List<Message<String>> first = sent();
+        Message<String> failed = first.stream().filter(m -> TestData.DEALER.equals(key(m))).findFirst().orElseThrow();
+        List<String> ofDealer = first.stream().filter(m -> TestData.DEALER.equals(key(m)))
+                .map(m -> json(m).get("id").asString()).toList();
+
+        failed.nack(new IllegalStateException("Kafka nicht erreichbar")).toCompletableFuture().join();
+        sink().clear();
+        job.deliver(today);
+
+        // Nur der betroffene Händler, mit denselben IDs (für den notification-service Duplikate)
+        assertEquals(ofDealer, sent().stream().map(m -> json(m).get("id").asString()).toList());
+    }
+
+    @Test
     void deliveryDayIsMondayAtSix() {
         LocalDate monday = LocalDate.of(2026, 12, 21);
         assertEquals(monday.minusWeeks(1), WeeklyAlertJob.deliveredOn(monday.atTime(5, 59)));

@@ -1,5 +1,6 @@
 package de.thi.terramax.alert;
 
+import de.thi.terramax.common.ClockProducer;
 import de.thi.terramax.customer.Customer;
 import io.quarkus.scheduler.Scheduled;
 import io.quarkus.scheduler.Scheduled.ConcurrentExecution;
@@ -8,6 +9,7 @@ import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
 import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -39,7 +41,11 @@ public class WeeklyAlertJob {
     @Inject
     Clock clock;
 
-    /** Seit dem Start dieser Instanz gesendet, je Händler und Zustelltag */
+    /**
+     * Seit dem Start dieser Instanz gesendet, je Händler und Zustelltag. Nimmt Kafka einen Hinweis nicht an, fällt die
+     * Woche wieder heraus und der nächste Lauf sendet sie noch einmal; schon zugestellte Hinweise erkennt der
+     * notification-service an der festen ID.
+     */
     private final Set<String> sent = ConcurrentHashMap.newKeySet();
 
     @Scheduled(every = "15m", delayed = "30s", concurrentExecution = ConcurrentExecution.SKIP)
@@ -54,6 +60,11 @@ public class WeeklyAlertJob {
         return now.isBefore(monday.atTime(START)) ? monday.minusWeeks(1) : monday;
     }
 
+    /** Zeitpunkt der Zustellung: der Zustelltag um 06:00, unabhängig davon, wann tatsächlich gesendet wird */
+    static Instant deliveryTime(LocalDate deliveredOn) {
+        return deliveredOn.atTime(START).atZone(ClockProducer.ZONE).toInstant();
+    }
+
     @ActivateRequestContext
     void deliver(LocalDate deliveredOn) {
         for (String dealerId : dealersWithCustomers()) {
@@ -62,7 +73,7 @@ public class WeeklyAlertJob {
                 continue;
             }
             try {
-                events.publish(service.weekly(dealerId, deliveredOn));
+                events.publish(service.weekly(dealerId, deliveredOn), () -> sent.remove(key));
             } catch (RuntimeException e) {
                 sent.remove(key); // beim nächsten Lauf erneut versuchen
                 LOG.errorf("Hinweise der Woche für %s nicht erzeugt: %s", dealerId, e.getMessage());

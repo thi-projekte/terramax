@@ -4,7 +4,6 @@ import de.thi.terramax.alert.WeeklyAlertsDto.AlertDto;
 import io.smallrye.reactive.messaging.kafka.api.OutgoingKafkaRecordMetadata;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -36,13 +35,18 @@ public class AlertEvents {
     @Inject
     ObjectMapper objectMapper;
 
-    /** Ein Event je Hinweis aus der Glocke und aus „Mehr anzeigen“; ausgeblendete werden nicht gesendet. */
-    public void publish(WeeklyAlertsDto weekly) {
-        weekly.alerts().forEach(alert -> publish(weekly, alert, "shown"));
-        weekly.more().forEach(alert -> publish(weekly, alert, "more"));
+    /**
+     * Ein Event je Hinweis aus der Glocke und aus „Mehr anzeigen“; ausgeblendete werden nicht gesendet.
+     *
+     * @param onFailure
+     *            läuft für jeden Hinweis, den Kafka nicht angenommen hat (auch später, in einem anderen Thread)
+     */
+    public void publish(WeeklyAlertsDto weekly, Runnable onFailure) {
+        weekly.alerts().forEach(alert -> publish(weekly, alert, "shown", onFailure));
+        weekly.more().forEach(alert -> publish(weekly, alert, "more", onFailure));
     }
 
-    private void publish(WeeklyAlertsDto weekly, AlertDto alert, String placement) {
+    private void publish(WeeklyAlertsDto weekly, AlertDto alert, String placement, Runnable onFailure) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("deliveredOn", weekly.deliveredOn().toString());
         data.putAll(objectMapper.convertValue(alert, new TypeReference<Map<String, Object>>() {
@@ -55,7 +59,9 @@ public class AlertEvents {
         event.put("id", "alert:" + weekly.dealerId() + ":" + weekly.deliveredOn() + ":" + alert.id());
         event.put("type", TYPE);
         event.put("source", "/terramax-service");
-        event.put("time", Instant.now().toString());
+        // Für alle Hinweise der Woche gleich: Das Frontend sortiert nach Zeit, bei gleicher Zeit bleibt die Reihenfolge
+        // des Versands (wichtigster zuerst)
+        event.put("time", WeeklyAlertJob.deliveryTime(weekly.deliveredOn()).toString());
         event.put("subject", alert.id());
         // An alle Nutzer des Händlers, Sales und Dealer Principals (#191)
         event.put("audience", AUDIENCE_TEAM);
@@ -73,12 +79,14 @@ public class AlertEvents {
                     .withNack(e -> {
                         LOG.errorf("Hinweis %s für %s nicht zugestellt: %s", alert.id(), weekly.dealerId(),
                                 e.getMessage());
+                        onFailure.run();
                         return CompletableFuture.completedFuture(null);
                     });
             emitter.send(message);
         } catch (RuntimeException e) {
             // z. B. Puffer voll, weil Kafka länger nicht erreichbar ist
             LOG.errorf("Hinweis %s für %s nicht gesendet: %s", alert.id(), weekly.dealerId(), e.getMessage());
+            onFailure.run();
         }
     }
 }

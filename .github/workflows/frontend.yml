@@ -62,7 +62,7 @@ jobs:
           VITE_KEYCLOAK_URL: ${{ vars.VITE_KEYCLOAK_URL || 'https://terramax-keycloak.winfprojekt.de' }}
           VITE_API_URL: ${{ vars.VITE_API_URL || 'http://localhost:8080' }}
           VITE_LOCATION_SERVICE_URL: ${{ vars.VITE_LOCATION_SERVICE_URL || 'https://terramax-service.winfprojekt.de' }}
-          VITE_TERRAMAX_URL: ${{ vars.VITE_TERRAMAX_URL }}
+          VITE_TERRAMAX_URL: ${{ vars.VITE_TERRAMAX_URL || vars.VITE_LOCATION_SERVICE_URL || 'https://terramax-service.winfprojekt.de' }}
           VITE_ENGINE_URL: ${{ vars.VITE_ENGINE_URL || 'https://terramax-engine.winfprojekt.de/engine-rest' }}
           VITE_SPEECH_API_URL: ${{ vars.VITE_SPEECH_API_URL || 'https://terramax-speech.winfprojekt.de' }}
           VITE_GEO_SERVICE_URL: ${{ vars.VITE_GEO_SERVICE_URL || 'https://terramax-geo.winfprojekt.de' }}
@@ -107,7 +107,7 @@ jobs:
             VITE_KEYCLOAK_URL=${{ vars.VITE_KEYCLOAK_URL || 'https://terramax-keycloak.winfprojekt.de' }}
             VITE_API_URL=${{ vars.VITE_API_URL || 'http://localhost:8080' }}
             VITE_LOCATION_SERVICE_URL=${{ vars.VITE_LOCATION_SERVICE_URL || 'https://terramax-service.winfprojekt.de' }}
-            VITE_TERRAMAX_URL=${{ vars.VITE_TERRAMAX_URL }}
+            VITE_TERRAMAX_URL=${{ vars.VITE_TERRAMAX_URL || vars.VITE_LOCATION_SERVICE_URL || 'https://terramax-service.winfprojekt.de' }}
             VITE_ENGINE_URL=${{ vars.VITE_ENGINE_URL || 'https://terramax-engine.winfprojekt.de/engine-rest' }}
             VITE_SPEECH_API_URL=${{ vars.VITE_SPEECH_API_URL || 'https://terramax-speech.winfprojekt.de' }}
             VITE_GEO_SERVICE_URL=${{ vars.VITE_GEO_SERVICE_URL || 'https://terramax-geo.winfprojekt.de' }}

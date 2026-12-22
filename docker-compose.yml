@@ -32,9 +32,11 @@ services:
 
   terramax-service:
     # Image aus .github/workflows/terramax-service.yml
-    image: ghcr.io/thi-projekte/terramax-terramax-service:${TERRAMAX_SERVICE_TAG:-0.2.2}
+    image: ghcr.io/thi-projekte/terramax-terramax-service:${TERRAMAX_SERVICE_TAG:-0.3.0}
     restart: unless-stopped
     environment:
+      TERRAMAX_FRONTEND_URL: ${TERRAMAX_FRONTEND_URL:-https://terramax.winfprojekt.de}
+      TERRAMAX_GEO_URL: ${TERRAMAX_GEO_URL:-https://terramax-geo.winfprojekt.de}
       # Öffentliche Adresse, weil sie als Aussteller (iss) in den Tokens steht
       QUARKUS_OIDC_AUTH_SERVER_URL: https://terramax-keycloak.winfprojekt.de/realms/terramax
       # Falls Keycloak beim Start dieses Stacks gerade nicht erreichbar ist
@@ -42,7 +44,13 @@ services:
       QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://terramax-db:5432/terramax
       QUARKUS_DATASOURCE_USERNAME: terramax
       QUARKUS_DATASOURCE_PASSWORD: ${TERRAMAX_DB_PASSWORD:?TERRAMAX_DB_PASSWORD in Portainer setzen}
-      CORS_ORIGINS: ${TERRAMAX_CORS_ORIGINS}
+      CORS_ORIGINS: "${TERRAMAX_CORS_ORIGINS:-https://terramax.winfprojekt.de},https://login.microsoftonline.com,https://login.live.com,null"
+      # Optional Outlook integration.
+      # Configure credentials in Portainer.
+      OUTLOOK_CLIENT_ID: ${OUTLOOK_CLIENT_ID:-}
+      OUTLOOK_CLIENT_SECRET: ${OUTLOOK_CLIENT_SECRET:-}
+      OUTLOOK_REDIRECT_URI: ${OUTLOOK_REDIRECT_URI:-https://terramax-service.winfprojekt.de/outlook/callback}
+      OUTLOOK_TENANT: ${OUTLOOK_TENANT:-consumers}
       # Optional, nur für die Bewertung der Empfehlungen (llm) und die LLM-Priorisierung (auf Eis). Wert nur in
       # Portainer setzen. Ohne Wert käme ein leerer String an, an dem Quarkus beim Start scheitert; deshalb der
       # Platzhalter (wird in den Modi stub und off nie benutzt)
@@ -117,7 +125,7 @@ services:
 
   frontend:
     # Feste Release-Version (Git-Tag frontend-x.y.z); neue Version siehe frontend/README.md
-    image: ghcr.io/thi-projekte/terramax-frontend:0.3.2
+    image: ghcr.io/thi-projekte/terramax-frontend:0.4.0
     restart: unless-stopped
     networks:
       - nginx-proxy-manager   # erreichbar für den Nginx Proxy Manager

@@ -100,7 +100,7 @@ function NotificationBell({ onZeigeAufKarte, onOeffneLead, mitteilungen, onAlleM
     const [mehr, setMehr] = useState(false)
     // höchstens ein Hinweis aufgeklappt, damit die Liste kurz bleibt
     const [aufgeklappt, setAufgeklappt] = useState<string | null>(null)
-    const { eintraege, ungelesen, error, loading, markieren, alleGelesen } = mitteilungen
+    const { eintraege, ungelesen, error, speicherFehler, loading, markieren, alleGelesen } = mitteilungen
 
     const lesen = (m: Mitteilung) => {
         if (m.ungelesen) markieren([m.id], { read: true })
@@ -197,6 +197,11 @@ function NotificationBell({ onZeigeAufKarte, onOeffneLead, mitteilungen, onAlleM
                                 Erneut versuchen
                             </button>
                         </div>
+                    )}
+                    {speicherFehler && (
+                        <p className="bell-status" role="alert">
+                            Änderung nicht gespeichert: {speicherFehler}
+                        </p>
                     )}
                     {eintraege &&
                         REIHENFOLGE.map((art) => {

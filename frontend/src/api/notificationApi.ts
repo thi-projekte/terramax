@@ -53,7 +53,7 @@ export async function setNotificationStatus(
     body: JSON.stringify({ ids, ...status }),
   })
   if (!response.ok) {
-    throw new Error(`Status konnte nicht gespeichert werden (Status ${response.status})`)
+    throw new Error(`Der Server antwortet mit ${response.status}`)
   }
 }
 
