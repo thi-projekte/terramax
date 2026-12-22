@@ -1,6 +1,12 @@
 .mitteilungen { list-style: none; margin: 0; padding: 0; }
 .mitteilung { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
 .mitteilung:last-child { border-bottom: none; }
-.mitteilung-text { flex: 1; min-width: 0; }
-.mitteilung.ungelesen .mitteilung-text > div:first-child { font-weight: 600; }
+.mitteilung-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mitteilung.ungelesen .mitteilung-text > :first-child { font-weight: 600; }
 .nav .badge { margin-left: auto; }
+
+/* Die ganze Mitteilung ist klickbar und führt zum Ziel (#192) */
+.mitteilung-link { padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mitteilung:has(.mitteilung-link):hover { background: var(--panel-2); }
+.mitteilung-link:hover .strong { text-decoration: underline; }
+.mitteilung-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
