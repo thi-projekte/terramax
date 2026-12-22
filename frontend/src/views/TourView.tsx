@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Besuchstour from '../tour/Besuchstour'
 import { getMyDealer, getTours } from '../api/terramaxApi'
 import { useApi } from '../api/useApi'
@@ -34,6 +34,12 @@ export default function TourView() {
     setFokusErledigt(fokus.key)
     setGewaehlt(fokus.id)
   }
+  // Wie beim Klick auf eine Zeile zu den Details scrollen, sobald sie gerendert sind
+  useEffect(() => {
+    if (fokusErledigt == null) return
+    const id = requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    return () => cancelAnimationFrame(id)
+  }, [fokusErledigt])
 
   const sorted = [...(tours.data ?? [])].sort((a, b) => b.tourDate.localeCompare(a.tourDate) || b.id - a.id)
 

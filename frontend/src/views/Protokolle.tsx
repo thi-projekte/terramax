@@ -15,7 +15,7 @@ import { useApi } from '../api/useApi'
 import { KundeVerweis, TourVerweis } from '../shell/Verweise'
 import { useShell } from '../shell/shellContext'
 import { Card, Loading } from '../ui/components'
-import { FOLLOW_UP_LABEL, FOLLOW_UP_TAG, STATUS_LABEL, besuchszeit, datum, followUpStatus, ort } from '../ui/format'
+import { FOLLOW_UP_LABEL, FOLLOW_UP_TAG, STATUS_LABEL, besuchszeit, datum, followUpStatus, heuteLokal, ort } from '../ui/format'
 
 // Besuchsprotokolle (Prototyp: viewProtocols). Die Detailansicht zeigt den Betrieb, den Tourkontext, frühere Protokolle
 // desselben Betriebs und den Stand des Follow-ups (#183).
@@ -49,7 +49,7 @@ export default function Protokolle() {
   const { data, error, loading } = useApi(ladeProtokolle)
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [heute] = useState(() => new Date().toISOString().slice(0, 10))
+  const [heute] = useState(heuteLokal)
   // Nach „erledigt“ oder „verschieben“ die Antwort des Backends statt der geladenen Fassung zeigen
   const [geaendert, setGeaendert] = useState<Map<number, Protocol>>(() => new Map())
 
