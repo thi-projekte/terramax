@@ -34,7 +34,8 @@ nur an, was kommt.
 | Glocke „Hinweise der Woche“ (#24) | `src/NotificationBell.tsx`, `src/alerts.ts` | `GET /alerts/weekly?deliveredOn=…`, erst beim Öffnen geladen |
 | Besuchstour, Schritt „Plan prüfen“ | `src/tour/Schritte.tsx`, `PlanEmpfehlungen.tsx`, `usePlanEmpfehlungen.ts` | `GET /tours/{tourId}/recommendations`, `tourId` aus der Engine |
 
-In der Glocke stehen höchstens fünf Hinweise direkt da, weitere unter „Mehr anzeigen“. Jeder Hinweis ist kompakt
+In der Glocke stehen höchstens drei Hinweise, die sichtbaren zuerst; mittlere füllen nur freie Plätze. Alle stehen in der
+Ansicht „Alle Mitteilungen“, bei mehr als drei führt der Knopf „Alle … anzeigen“ dorthin. Jeder Hinweis ist kompakt
 (Anlass, Kunde, Konfidenz als Balken); ein Klick klappt Quelle, „Basierend auf“, Note und KI-Bewertung auf, dazu zwei
 Knöpfe, immer nur ein Hinweis zugleich:
 

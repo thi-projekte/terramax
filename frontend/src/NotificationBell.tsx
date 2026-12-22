@@ -1,11 +1,9 @@
-import { useId, useState } from 'react'
-import { anzahl } from './empfehlung/empfehlung'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { KartenFokus } from './kartenFokus'
 import { ARTEN, REIHENFOLGE } from './mitteilungen/arten'
 import { darstellung, untertitel, type Ziel } from './mitteilungen/darstellung'
 import {
     istHinweis,
-    type HinweisMitteilung,
     type Mitteilung,
     type MitteilungenState,
 } from './mitteilungen/mitteilungen'
@@ -18,7 +16,7 @@ type Props = {
     onOeffneLead?: (customerId: number) => void
     /** Mitteilungen aus dem notification-service: Hinweise der Woche (Team) und neue Leads (Dealer Principal), #191 */
     mitteilungen: MitteilungenState
-    /** „Alle Mitteilungen anzeigen“: wechselt zur Ansicht Mitteilungen */
+    /** „Alle … anzeigen“: wechselt zur Ansicht „Alle Mitteilungen“ */
     onAlleMitteilungen?: () => void
 }
 
@@ -27,23 +25,17 @@ type ZeileProps = Readonly<{
     nummer: number
     offen: boolean
     onUmschalten: () => void
-    /** führt zum Ziel; ohne Funktion (Ziel hier nicht möglich) kein Knopf */
+    /** führt zum Ziel; ohne Funktion ist das Ziel hier nicht möglich */
     onZiel?: (ziel: Ziel) => void
 }>
 
 // Eine Zeile der Glocke, gefüllt aus der gemeinsamen Darstellung (mitteilungen/darstellung.tsx, #191). Ein Klick auf
-// den Text führt zum Ziel (#192); mit Details klappt der Pfeil sie auf. Ohne Ziel klappt auch der Text auf.
+// den Text führt zum Ziel (#192), einen eigenen Knopf dafür gibt es nur in den Details und in der Ansicht
+// „Mitteilungen“. Mit Details klappt der Pfeil sie auf. Ohne Ziel klappt auch der Text auf.
 function Zeile({ mitteilung, nummer, offen, onUmschalten, onZiel }: ZeileProps) {
     const detailsId = useId()
     const d = darstellung(mitteilung)
     const ziel = d.ziel && onZiel ? d.ziel : null
-    const zielKnopf = ziel && (
-        <div className="bell-actions">
-            <button type="button" className="bell-action" onClick={() => onZiel?.(ziel)}>
-                {ziel.text}
-            </button>
-        </div>
-    )
     return (
         <li className={offen ? 'bell-item bell-item-offen' : 'bell-item'}>
             <span className="bell-rank">{nummer}</span>
@@ -78,18 +70,29 @@ function Zeile({ mitteilung, nummer, offen, onUmschalten, onZiel }: ZeileProps) 
                         </button>
                     )}
                 </div>
-                {d.details
-                    ? offen && (
-                          <div id={detailsId} className="bell-details">
-                              {d.details}
-                              {zielKnopf}
-                          </div>
-                      )
-                    : zielKnopf}
+                {d.details && offen && (
+                    <div id={detailsId} className="bell-details">
+                        {d.details}
+                        {ziel && (
+                            <div className="bell-actions">
+                                <button type="button" className="bell-action" onClick={() => onZiel?.(ziel)}>
+                                    {ziel.text}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </li>
     )
 }
+
+// Weitere Hinweise („more“, z. B. mit mittlerer Konfidenz, #131) hinter die sichtbaren: Sie füllen nur freie Plätze
+const nachrangig = (m: Mitteilung) => istHinweis(m) && m.placement === 'more'
+const wichtigsteZuerst = (liste: Mitteilung[]) => [
+    ...liste.filter((m) => !nachrangig(m)),
+    ...liste.filter(nachrangig),
+]
 
 // Glocke (#24, #191): je Art ein Abschnitt aus der einen Liste des notification-service, in der Reihenfolge der
 // Arten-Tabelle (mitteilungen/arten.ts): Hinweise der Woche fürs ganze Team, neue Leads für den Dealer Principal
@@ -97,7 +100,18 @@ function Zeile({ mitteilung, nummer, offen, onUmschalten, onZiel }: ZeileProps) 
 // #193); Aufklappen allein zählt nicht als gelesen.
 function NotificationBell({ onZeigeAufKarte, onOeffneLead, mitteilungen, onAlleMitteilungen }: Props) {
     const [open, setOpen] = useState(false)
-    const [mehr, setMehr] = useState(false)
+    const glocke = useRef<HTMLDivElement>(null)
+
+    // Ein Klick außerhalb schließt die Glocke. Capture, weil die Karte Klicks selbst verarbeitet und abfangen kann
+    useEffect(() => {
+        if (!open) return
+        const beiKlick = (e: PointerEvent) => {
+            if (!glocke.current?.contains(e.target as Node)) setOpen(false)
+        }
+        document.addEventListener('pointerdown', beiKlick, true)
+        return () => document.removeEventListener('pointerdown', beiKlick, true)
+    }, [open])
+
     // höchstens ein Hinweis aufgeklappt, damit die Liste kurz bleibt
     const [aufgeklappt, setAufgeklappt] = useState<string | null>(null)
     const { eintraege, ungelesen, error, speicherFehler, loading, markieren, alleGelesen } = mitteilungen
@@ -135,51 +149,26 @@ function NotificationBell({ onZeigeAufKarte, onOeffneLead, mitteilungen, onAlleM
         )
     }
 
-    const hinweise = (liste: HinweisMitteilung[]) => {
-        const sichtbar = liste.filter((m) => m.placement === 'shown')
-        const weitere = liste.filter((m) => m.placement === 'more')
-        return (
-            <>
-                {sichtbar.length > 0 && (
-                    <ol className="bell-list">{sichtbar.map((m, index) => zeile(m, index + 1))}</ol>
-                )}
-                {weitere.length > 0 && (
-                    <div className="bell-more">
-                        <button type="button" className="bell-text-button" aria-expanded={mehr} onClick={() => setMehr(!mehr)}>
-                            {/* nicht „mit mittlerer Konfidenz“: über fünf Hinweise hinaus landen hier auch hohe und unbewertete */}
-                            {mehr ? 'Weniger anzeigen' : `Mehr anzeigen (${anzahl(weitere.length, 'weiterer Hinweis', 'weitere Hinweise')})`}
-                        </button>
-                        {mehr && (
-                            <ol className="bell-list">
-                                {weitere.map((m, index) => zeile(m, sichtbar.length + index + 1))}
-                            </ol>
-                        )}
-                    </div>
-                )}
-            </>
-        )
-    }
-
-    // jede andere Art (neue Leads und künftige): die ersten maxGlocke, der Rest in der Ansicht „Mitteilungen“
-    const standard = (liste: Mitteilung[], max: number) => (
+    // Die Glocke zeigt einen Auszug; stehen nicht alle da, führt der Knopf zur vollständigen Liste
+    const auszug = (gezeigt: Mitteilung[], gesamt: number) => (
         <>
-            <ol className="bell-list">{liste.slice(0, max).map((m, index) => zeile(m, index + 1))}</ol>
-            {liste.length > max && alleAnzeigen && (
+            {gezeigt.length > 0 && <ol className="bell-list">{gezeigt.map((m, index) => zeile(m, index + 1))}</ol>}
+            {gesamt > gezeigt.length && alleAnzeigen && (
                 <button type="button" className="bell-alle" onClick={alleAnzeigen}>
-                    Alle {liste.length} in den Mitteilungen anzeigen <span aria-hidden="true">→</span>
+                    Alle {gesamt} anzeigen <span aria-hidden="true">→</span>
                 </button>
             )}
         </>
     )
 
     return (
-        <div className="bell">
-            <button className="bell-button" aria-label="Notifications" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <div className="bell" ref={glocke}>
+            <button className="bell-button" aria-label="Mitteilungen" aria-expanded={open} onClick={() => setOpen(!open)}>
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                     <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
                 </svg>
-                <span>Notifications</span>
+                <span>Mitteilungen</span>
                 {ungelesen > 0 && (
                     <span className="badge" aria-label={`${ungelesen} ungelesene Mitteilungen`}>
                         {ungelesen}
@@ -224,10 +213,8 @@ function NotificationBell({ onZeigeAufKarte, onOeffneLead, mitteilungen, onAlleM
                                     </div>
                                     {liste.length === 0 ? (
                                         <p className="bell-status">{info.leerText}</p>
-                                    ) : art === 'hinweis' ? (
-                                        hinweise(liste.filter(istHinweis))
                                     ) : (
-                                        standard(liste, info.maxGlocke)
+                                        auszug(wichtigsteZuerst(liste).slice(0, info.maxGlocke), liste.length)
                                     )}
                                 </div>
                             )

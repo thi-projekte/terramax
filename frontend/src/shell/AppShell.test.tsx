@@ -117,7 +117,7 @@ describe('Eine Karte in der App (#194)', () => {
     await user.click(menue().getByRole('button', { name: 'Karte' }))
     expect(kartenRahmen().hidden).toBe(false)
     await user.click(screen.getByRole('button', { name: 'Dealer Principal' }))
-    for (const name of ['Erreichbarkeit & Standorte', 'Mitteilungen', 'Nur Karte', 'Lagebild']) {
+    for (const name of ['Erreichbarkeit & Standorte', 'Nur Karte', 'Lagebild']) {
       await user.click(reiter().getByRole('button', { name }))
     }
     expect(karte).toMatchObject({ auf: 1, ab: 0 })
@@ -154,7 +154,7 @@ describe('Eine Karte in der App (#194)', () => {
     expect(karte.props.rolle).toBe('dealer')
     expect(reiter().getByRole('button', { name: 'Leads & Kunden' }).className).toBe('on')
     expect(menue().getByRole('button', { name: 'Karte' }).getAttribute('aria-current')).toBe('page')
-    await user.click(reiter().getByRole('button', { name: 'Mitteilungen' }))
+    await user.click(menue().getByRole('button', { name: 'Alle Mitteilungen' }))
     expect(karte.props.rolle).toBe('dealer')
     expect(karte).toMatchObject({ auf: 1, ab: 0 })
   })
@@ -170,6 +170,17 @@ describe('Eine Karte in der App (#194)', () => {
     expect(karte.props.fokus).toMatchObject({ name: 'Hof' })
   })
 
+  it.each(['sales', 'dealer'])('Mitteilungen sind eine Seite ohne Karte, „Auf der Karte zeigen“ führt zur Karte (%s)', async (rolle) => {
+    const user = start('#/mitteilungen', rolle)
+    expect(menue().getByRole('button', { name: 'Alle Mitteilungen' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.queryByRole('navigation', { name: 'Bereiche neben der Karte' })).toBeNull()
+    expect(karte.auf).toBe(0)
+    await user.click(screen.getByRole('button', { name: 'Auf der Karte zeigen' }))
+    expect(kartenRahmen().hidden).toBe(false)
+    expect(karte.props.fokus).toMatchObject({ name: 'Hof' })
+    expect(menue().getByRole('button', { name: 'Karte' }).getAttribute('aria-current')).toBe('page')
+  })
+
   it('startet Fahrzeit und Standortsimulation aus dem Bereich auf der Karte', async () => {
     const user = start('#/erreichbarkeit', 'dealer')
     await user.click(screen.getByRole('button', { name: 'Fahrzeit auf der Karte zeigen' }))
@@ -182,7 +193,7 @@ describe('Eine Karte in der App (#194)', () => {
     const user = start('#/lagebild', 'dealer')
     const ausblenden = () => screen.queryByRole('button', { name: /Regionen des Assistenten ausblenden/ })
     await user.click(screen.getByRole('button', { name: 'Regionen zeigen' }))
-    await user.click(reiter().getByRole('button', { name: 'Mitteilungen' }))
+    await user.click(reiter().getByRole('button', { name: 'Erreichbarkeit & Standorte' }))
     expect(ausblenden()).toBeTruthy()
     await user.click(ausblenden()!)
     expect(ausblenden()).toBeNull()

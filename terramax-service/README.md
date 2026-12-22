@@ -509,8 +509,8 @@ demselben Muster wie der Besuchsplan: erstellen, bewerten, filtern.
    für *diese* Woche; je ein Beispiel für 1 und 10). Der Bewerter sieht Art,
    Region, Segment, letzten Besuch und Grundlage, keine Namen; Freitexte aus
    Protokoll und Schnellerfassung nur einzeilig und auf 120 Zeichen gekürzt.
-3. **Filtern** mit `RecommendationPolicy`: sichtbar höchstens 5 (wie in #24),
-   weitere und mittlere unter „Mehr anzeigen“ (`more`), niedrige ausgeblendet
+3. **Filtern** mit `RecommendationPolicy`: `shown` höchstens 5 (wie in #24, die Glocke zeigt davon die ersten 3),
+   weitere und mittlere danach (`more`), niedrige ausgeblendet
    (`hidden` zählt sie). Ohne Bewertung wird nichts aussortiert.
 
 Die Liste entsteht **einmal je Händler und Zustelltag** und wird in

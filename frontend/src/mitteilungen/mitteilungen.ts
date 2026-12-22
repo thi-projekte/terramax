@@ -39,7 +39,7 @@ export type Mitteilung =
       alert: Alert
       /** Zustelltag (Montag), JJJJ-MM-TT */
       deliveredOn: string
-      /** „shown“ direkt in der Glocke, „more“ unter „Mehr anzeigen“ */
+      /** „shown“ direkt in der Glocke, „more“ nur, solange dort Platz ist */
       placement: 'shown' | 'more'
     })
 

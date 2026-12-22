@@ -28,7 +28,7 @@ export default function Mitteilungen() {
 
   return (
     <Card
-      title="Mitteilungen"
+      title="Alle Mitteilungen"
       sub={
         eintraege
           ? `${eintraege.length} Mitteilungen${ungelesen > 0 ? `, ${ungelesen} neu` : ''}`

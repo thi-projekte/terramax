@@ -7,8 +7,8 @@ bleibt danach eingehängt. Früher hatte jede von sechs Ansichten ihre eigene Ka
 
 | Rolle | Reiter neben der Karte (Adresse) | ersetzt |
 |---|---|---|
-| Sales Professional | Mein Gebiet (`#/cockpit`), Leads & Kunden (`#/leads`), Mitteilungen (`#/mitteilungen`), Nur Karte (`#/karte`) | Cockpit, Marktkarte, Leads- und Mitteilungsseite |
-| Dealer Principal | Lagebild (`#/lagebild`), Erreichbarkeit & Standorte (`#/erreichbarkeit`), Mitteilungen (`#/mitteilungen`), Nur Karte (`#/strategie`) | Lagebild, Strategische Karte, Erreichbarkeit, Standortsimulation, Mitteilungsseite |
+| Sales Professional | Mein Gebiet (`#/cockpit`), Leads & Kunden (`#/leads`), Nur Karte (`#/karte`) | Cockpit, Marktkarte, Leadsseite |
+| Dealer Principal | Lagebild (`#/lagebild`), Erreichbarkeit & Standorte (`#/erreichbarkeit`), Nur Karte (`#/strategie`) | Lagebild, Strategische Karte, Erreichbarkeit, Standortsimulation |
 
 - In der Seitenleiste gibt es je Rolle einen Eintrag „Karte“. Er führt zu dem Bereich zurück, der zuletzt offen war.
 - Öffnet ein Dealer Principal einen Lead (z. B. aus einer Mitteilung, #192), kommt der Reiter „Leads & Kunden“ dazu, solange
