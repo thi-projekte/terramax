@@ -4,6 +4,10 @@ import { ROLES, hasRole } from '../roles'
 import type { KartenFokus } from '../kartenFokus'
 import { loadDeliveryDay, saveDeliveryDay } from '../settings'
 import NotificationBell from '../NotificationBell'
+import MapAssistant from '../assistant/MapAssistant'
+import { AssistantMarketMapContext } from '../assistant/assistantMarketMapContext'
+import type { MarketSelection } from '../assistant/assistantMarketMap'
+import { readMapDeepLink } from '../kartenmenue/mapDeepLink'
 import SettingsMenu from '../SettingsMenu'
 import Schnellerfassung from '../lead/Schnellerfassung'
 import { useMitteilungen } from '../mitteilungen/mitteilungen'
@@ -29,6 +33,20 @@ function allowed(view: ViewId, modes: Mode[]): boolean {
   return mode === null ? modes.length > 0 : modes.includes(mode)
 }
 
+const HANDY = '(max-width: 640px)'
+const NAV_COLLAPSED_KEY = 'terramax.nav.eingeklappt'
+
+function useMedia(query: string): boolean {
+  const [treffer, setTreffer] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const mql = window.matchMedia(query)
+    const onChange = () => setTreffer(mql.matches)
+    mql.addEventListener('change', onChange)
+    return () => mql.removeEventListener('change', onChange)
+  }, [query])
+  return treffer
+}
+
 export default function AppShell() {
   const modes = useMemo(() => availableModes(), [])
   const username = keycloak.tokenParsed?.preferred_username ?? ''
@@ -49,6 +67,30 @@ export default function AppShell() {
   })
   const view = lastView[mode]
   const [captureOpen, setCaptureOpen] = useState(false)
+  const [mapRequest, setMapRequest] = useState(0)
+  const [marketSelection, setMarketSelection] = useState<MarketSelection | null>(null)
+  // Handy (≤ 640px): Seitenleiste als Schublade. Ab Tablet: ein- und ausklappbar (Icon-Leiste), Zustand gemerkt;
+  // ohne gemerkten Wert startet sie auf Tablets (< 1200px) eingeklappt.
+  const [navOpen, setNavOpen] = useState(false)
+  const istHandy = useMedia(HANDY)
+  const [collapsed, setCollapsed] = useState(() => {
+    const gemerkt = localStorage.getItem(NAV_COLLAPSED_KEY)
+    return gemerkt === null ? window.matchMedia('(max-width: 1199px)').matches : gemerkt === '1'
+  })
+  const toggleCollapsed = () =>
+    setCollapsed((c) => {
+      localStorage.setItem(NAV_COLLAPSED_KEY, c ? '0' : '1')
+      return !c
+    })
+
+  useEffect(() => {
+    if (!navOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNavOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navOpen])
 
   const [deliveryDay, setDeliveryDay] = useState(() => loadDeliveryDay(username))
   // „Auf der Karte zeigen“ aus der Glocke (#131); beim Wechsel in eine andere Ansicht vergessen,
@@ -73,11 +115,15 @@ export default function AppShell() {
       const nextMode = navEntry(next).mode ?? mode
       setMode(nextMode)
       setLastView((prev) => ({ ...prev, [nextMode]: next }))
+      setMarketSelection(null)
       setKartenFokus(null)
       setLeadFokus(null)
       setFokus(null)
+      setNavOpen(false)
       if (window.location.hash !== hashFor(next)) window.history.pushState(null, '', hashFor(next))
       document.querySelector('.viewscroll')?.scrollTo({ top: 0 })
+      // Auf schmalen Bildschirmen scrollt die ganze Seite statt .viewscroll
+      window.scrollTo({ top: 0 })
     },
     [modes, mode],
   )
@@ -136,6 +182,7 @@ export default function AppShell() {
   // Zurück-/Vorwärts-Taste und Links mit #/ansicht
   useEffect(() => {
     const onHash = () => {
+      setMarketSelection(null)
       const next = viewFromHash(window.location.hash)
       if (next && allowed(next, modes)) {
         const nextMode = navEntry(next).mode ?? mode
@@ -167,26 +214,84 @@ export default function AppShell() {
     [goto, kartenFokus, leadFokus, oeffneLead, fokus, oeffneKunde, oeffneTour, oeffneProtokoll, mitteilungen],
   )
 
+  const applyAssistantMap = useCallback(
+    (config: unknown, selection?: MarketSelection): boolean => {
+      const encoded = JSON.stringify(config)
+      if (!encoded) return false
+
+      const params = new URLSearchParams()
+      params.set('mapConfig', encoded)
+
+      const parsed = readMapDeepLink('?' + params.toString())
+      if (parsed.status !== 'valid') return false
+
+      const target: ViewId = mode === 'dealer'
+        ? 'strategie'
+        : 'karte'
+
+      if (!allowed(target, modes)) return false
+
+      const url = new URL(window.location.href)
+      url.searchParams.set('mapConfig', JSON.stringify(selection ? { ...parsed.config, kamera: null } : parsed.config))
+      url.hash = hashFor(target)
+
+      window.history.pushState(null, '', url.toString())
+
+      goto(target)
+      setMarketSelection(selection ?? null)
+      setMapRequest((current) => current + 1)
+
+      return true
+    },
+    [goto, mode, modes],
+  )
+
+  const showAssistantRegions = useCallback((selection: MarketSelection): boolean => {
+    const target: ViewId = mode === 'dealer' ? 'strategie' : 'karte'
+    if (!allowed(target, modes)) return false
+    goto(target)
+    setMarketSelection(selection)
+    setMapRequest(current => current + 1)
+    return true
+  }, [goto, mode, modes])
+
   const entry = navEntry(view)
 
   return (
     <ShellContext.Provider value={shell}>
-      <div className="app">
+      <div className={collapsed ? 'app nav-collapsed' : 'app'}>
         <Sidebar
+          open={navOpen}
+          collapsed={collapsed && !istHandy}
+          onToggleCollapse={istHandy ? undefined : toggleCollapsed}
           modes={modes}
           mode={mode}
           view={view}
           displayName={displayName}
           onMode={(m) => {
+            setMarketSelection(null)
             setMode(m)
+            setNavOpen(false)
             window.history.pushState(null, '', hashFor(lastView[m]))
           }}
           onView={goto}
           onSignOut={() => keycloak.logout()}
           badges={{ mitteilungen: mitteilungen.ungelesen }}
         />
+        {navOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
         <div className="main">
           <header className="topbar">
+            <button
+              type="button"
+              className="nav-toggle"
+              aria-label={navOpen ? 'Menü schließen' : 'Menü öffnen'}
+              aria-expanded={navOpen}
+              aria-controls="app-sidebar"
+              onClick={() => setNavOpen((o) => !o)}
+            >
+              <span aria-hidden="true">☰</span>
+              {!!mitteilungen.ungelesen && <span className="nav-toggle-dot" aria-hidden="true" />}
+            </button>
             <div className="grow">
               <h1>{modes.length > 0 ? entry.label : 'TerraMax'}</h1>
               {modes.length > 0 && (
@@ -196,16 +301,40 @@ export default function AppShell() {
               )}
             </div>
             {mode === 'sales' && modes.includes('sales') && (
-              <button type="button" className="btn primary" onClick={() => setCaptureOpen(true)}>
-                + Interessent erfassen
+              <button
+                type="button"
+                className="btn primary"
+                aria-label="Interessent erfassen"
+                onClick={() => setCaptureOpen(true)}
+              >
+                +<span className="hide-sm"> Interessent erfassen</span>
               </button>
             )}
             {mode === 'dealer' && (
-              <button type="button" className="btn" disabled title="Aufgaben gibt es noch nicht (Backlog)">
-                + Aufgabe zuweisen
+              <button
+                type="button"
+                className="btn"
+                disabled
+                aria-label="Aufgabe zuweisen"
+                title="Aufgaben gibt es noch nicht (Backlog)"
+              >
+                +<span className="hide-sm"> Aufgabe zuweisen</span>
               </button>
             )}
-            <NotificationBell deliveryDay={deliveryDay} onZeigeAufKarte={zeigeAufKarte} onOeffneLead={oeffneLead} />
+            {modes.length > 0 && (
+              <MapAssistant
+                onApply={applyAssistantMap}
+                onShowRegions={showAssistantRegions}
+                canManageTours={mode === 'sales'}
+              />
+            )}
+            <NotificationBell
+              deliveryDay={deliveryDay}
+              onZeigeAufKarte={zeigeAufKarte}
+              onOeffneLead={oeffneLead}
+              mitteilungen={modes.includes('dealer') ? mitteilungen : undefined}
+              onAlleMitteilungen={() => goto('mitteilungen')}
+            />
             <SettingsMenu
               deliveryDay={deliveryDay}
               onDeliveryDayChange={(day) => {
@@ -225,7 +354,9 @@ export default function AppShell() {
                   </div>
                 </div>
               ) : (
-                <ViewOutlet view={view} />
+                <AssistantMarketMapContext.Provider value={marketSelection}>
+                  <ViewOutlet key={mapRequest} view={view} />
+                </AssistantMarketMapContext.Provider>
               )}
             </main>
           </div>

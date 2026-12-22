@@ -35,3 +35,42 @@ export async function fetchNotifications(): Promise<Notification[]> {
   }
   return response.json()
 }
+
+/**
+ * Hört live auf neue Benachrichtigungen (SSE, GET /notifications/stream, #190). EventSource kann keinen Bearer-Token
+ * mitschicken, deshalb fetch mit gestreamter Antwort. Endet, wenn der Server die Verbindung schließt oder `signal`
+ * abbricht; Fehler wirft sie an den Aufrufer weiter. `onOpen` meldet, dass die Verbindung steht.
+ */
+export async function streamNotifications(
+  onNotification: (n: Notification) => void,
+  signal: AbortSignal,
+  onOpen?: () => void,
+): Promise<void> {
+  await keycloak.updateToken(30)
+  const response = await fetch(`${NOTIFICATION_URL}/notifications/stream`, {
+    headers: { Accept: 'text/event-stream', Authorization: `Bearer ${keycloak.token}` },
+    signal,
+  })
+  if (!response.ok || !response.body) {
+    throw new Error(`Live-Mitteilungen nicht verfügbar (Status ${response.status})`)
+  }
+  onOpen?.()
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let puffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) return
+    puffer += value
+    // Ein SSE-Ereignis endet mit einer Leerzeile; ein unvollständiges bleibt im Puffer
+    const ereignisse = puffer.split('\n\n')
+    puffer = ereignisse.pop() ?? ''
+    for (const ereignis of ereignisse) {
+      const data = ereignis
+        .split('\n')
+        .filter((zeile) => zeile.startsWith('data:'))
+        .map((zeile) => zeile.slice(5).trimStart())
+        .join('\n')
+      if (data) onNotification(JSON.parse(data) as Notification)
+    }
+  }
+}

@@ -5,6 +5,13 @@ import { loadCustomers } from './crmExport'
 
 const H3_RESOLUTION = 6
 
+/** Farben der Kunden-Ebene, auch für die Legende im Kartenmenü */
+export const CUSTOMER_COLORS = {
+  cell: '#facc15',
+  point: '#ffffff',
+  pointStroke: '#1d4ed8'
+} as const
+
 export async function addCustomerLayers(map: MapboxMap) {
   try {
     const customers = (await loadCustomers()).map((c) => ({
@@ -54,13 +61,13 @@ export async function addCustomerLayers(map: MapboxMap) {
       id: 'customer-cells-fill',
       type: 'fill',
       source: 'customer-cells',
-      paint: { 'fill-color': '#facc15', 'fill-opacity': 0.45 }
+      paint: { 'fill-color': CUSTOMER_COLORS.cell, 'fill-opacity': 0.45 }
     })
     map.addLayer({
       id: 'customer-cells-lines',
       type: 'line',
       source: 'customer-cells',
-      paint: { 'line-color': '#facc15', 'line-width': 2 }
+      paint: { 'line-color': CUSTOMER_COLORS.cell, 'line-width': 2 }
     })
     map.addLayer({
       id: 'customers-circles',
@@ -68,8 +75,8 @@ export async function addCustomerLayers(map: MapboxMap) {
       source: 'customers',
       paint: {
         'circle-radius': 5,
-        'circle-color': '#ffffff',
-        'circle-stroke-color': '#1d4ed8',
+        'circle-color': CUSTOMER_COLORS.point,
+        'circle-stroke-color': CUSTOMER_COLORS.pointStroke,
         'circle-stroke-width': 2
       }
     })

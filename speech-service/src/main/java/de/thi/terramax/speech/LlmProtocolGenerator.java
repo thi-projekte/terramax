@@ -1,6 +1,6 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.core.JacksonException;
+import tools.jackson.core.JacksonException;
 import de.thi.terramax.speech.ProtocolGenerationException.Reason;
 import dev.langchain4j.exception.HttpException;
 import dev.langchain4j.service.output.OutputParsingException;

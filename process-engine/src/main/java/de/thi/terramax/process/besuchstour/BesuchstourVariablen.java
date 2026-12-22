@@ -33,6 +33,10 @@ public final class BesuchstourVariablen {
     // --- Eingaben aus den User Tasks (lokal je Besuch, bis sie an TerraMax übergeben sind) ---
     public static final String PLAN_BESTAETIGT = "planBestaetigt";
     public static final String UEBERSPRINGEN_GRUND = "ueberspringenGrund";
+    /**
+     * Kunden-IDs aller offenen Besuche, der nächste zuerst: gesetzt, um einen Besuch vorzuziehen oder zu verschieben.
+     */
+    public static final String NEUE_REIHENFOLGE = "neueReihenfolge";
     public static final String BESUCH_BEGONNEN_AM = "besuchBegonnenAm";
     public static final String BESUCH_ABGESCHLOSSEN_AM = "besuchAbgeschlossenAm";
     /** Vom Frontend beim Abbrechen mitgeschickter Grund (optional). */
@@ -73,6 +77,16 @@ public final class BesuchstourVariablen {
             throw new IllegalStateException("Prozessvariable '" + KUNDE_ID + "' fehlt");
         }
         return kundeId;
+    }
+
+    /** Liste von Kunden-IDs, aus Zahlen oder Text (das Frontend schickt Text). */
+    static List<Long> ids(VariableScope scope, String name) {
+        if (!(scope.getVariable(name) instanceof List<?> werte)) {
+            throw new IllegalStateException("Prozessvariable '" + name + "' ist keine Liste von IDs");
+        }
+        List<Long> ids = new ArrayList<>();
+        werte.forEach(wert -> ids.add(alsLong(wert, name)));
+        return ids;
     }
 
     /** Text oder {@code null}, wenn die Variable fehlt oder leer ist. */

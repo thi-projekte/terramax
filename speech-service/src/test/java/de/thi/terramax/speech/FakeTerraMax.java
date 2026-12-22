@@ -1,6 +1,6 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.HeaderParam;
@@ -81,12 +81,12 @@ public class FakeTerraMax {
         saved.put("id", PROTOCOL_ID);
         saved.put("tourId", tourId);
         saved.put("customerId", body.get("customerId").asLong());
-        saved.put("contactPerson", body.get("contactPerson").asText());
+        saved.put("contactPerson", body.get("contactPerson").asString());
         saved.put("topics", body.get("topics"));
-        saved.put("outcome", body.get("outcome").asText());
+        saved.put("outcome", body.get("outcome").asString());
         saved.put("nextSteps", body.get("nextSteps"));
-        saved.put("followUpDate", body.get("followUpDate").asText());
-        saved.put("transcript", body.get("transcript").asText());
+        saved.put("followUpDate", body.get("followUpDate").asString());
+        saved.put("transcript", body.get("transcript").asString());
         saved.put("createdBy", "sub-of-sales");
         saved.put("createdAt", "2026-11-17T10:15:30+01:00");
         // Unbekannte Felder darf der speech-service ignorieren

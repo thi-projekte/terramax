@@ -1,6 +1,7 @@
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { useEffect, useRef } from 'react'
+import { GESTEN_LOCALE, istTouchGeraet } from '../kooperativeGesten'
 import { formatKm, formatMinuten, hatKoordinaten, summe, type Basis, type Etappe, type RouteAnsicht, type RouteHalt } from './route'
 import { useFahrroute, type Fahrroute } from './useFahrroute'
 
@@ -49,6 +50,9 @@ export function TourRouteKarte({
       center: [15.5, 48.2],
       zoom: 6.5,
       attributionControl: false,
+      // Touch: ein Finger scrollt die Seite, zwei verschieben die Karte
+      cooperativeGestures: istTouchGeraet(),
+      locale: GESTEN_LOCALE,
     })
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right')
     map.addControl(new mapboxgl.AttributionControl({ compact: true }))
@@ -110,6 +114,7 @@ export function TourRouteKarte({
       el.className = `route-marker ${haltKlasse(halt, halt.kundeId === ansicht.aktuellKundeId)}`
       el.textContent = String(index + 1)
       el.title = `${index + 1}. ${halt.name}${halt.ort ? `, ${halt.ort}` : ''}`
+      if (halt.resultNote) el.title += ` · ${halt.resultNote}`
       marker.push(
         new mapboxgl.Marker({ element: el })
           .setLngLat([halt.longitude, halt.latitude])

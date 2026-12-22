@@ -36,13 +36,10 @@ export function addCustomerPopups(map: mapboxgl.Map) {
       box.append(none)
     }
 
-    // Kurz warten, damit dieses Popup nach dem Hexagon-Popup oeffnet und oben liegt
-    setTimeout(() => {
-      new mapboxgl.Popup({ closeButton: true })
-        .setLngLat(coordinates)
-        .setDOMContent(box)
-        .addTo(map)
-    }, 0)
+    new mapboxgl.Popup({ closeButton: true })
+      .setLngLat(coordinates)
+      .setDOMContent(box)
+      .addTo(map)
   })
 
   map.on('mouseenter', 'customers-circles', () => {

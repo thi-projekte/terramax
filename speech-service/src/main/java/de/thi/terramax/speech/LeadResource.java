@@ -1,6 +1,6 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import de.thi.terramax.speech.terramax.TerraMaxApi.CreateLeadRequest;
 import de.thi.terramax.speech.terramax.TerraMaxApi.LeadContact;
 import de.thi.terramax.speech.terramax.TerraMaxClient;

@@ -29,7 +29,7 @@ export default function Erreichbarkeit() {
           }
           flush
         >
-          <AustriaMap height="calc(100vh - 230px)" />
+          <AustriaMap />
         </Card>
         <div className="stack">
           <Card title="Mein Händler">

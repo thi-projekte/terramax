@@ -1,0 +1,21 @@
+.assistant-market-pin {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #7925d3;
+  color: white;
+  font: 800 15px/1 system-ui, sans-serif;
+  box-shadow: 0 0 0 2px #4c138e, 0 3px 12px #0009;
+  cursor: pointer;
+  z-index: 4;
+}
+.assistant-market-pin.is-selected,
+.assistant-market-pin:focus-visible {
+  outline: 4px solid #ffc844;
+  outline-offset: 3px;
+  z-index: 5;
+}

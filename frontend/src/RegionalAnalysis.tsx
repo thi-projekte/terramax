@@ -14,7 +14,8 @@ import {
 import { setProductAnalysis } from './productAnalysisState'
 import { calculateCropPotential } from './cropPotential'
 import { setCropAnalysis } from './cropAnalysisState'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { AnalysisSelection } from './kartenmenue/menuState'
 import type {
   Map as MapboxMap,
   ExpressionSpecification
@@ -31,15 +32,11 @@ import {
   calculateRegionalPotential
 } from './regionalPotential'
 
-const COLORS = [
-  '#fce5a4',
-  '#f6ad55',
-  '#e76f51',
-  '#b83280',
-  '#7028a0'
-]
+import { MARKET_GRID_COLORS } from './marketGridStyle'
 
-const UNKNOWN = '#9ca3af'
+const COLORS = MARKET_GRID_COLORS.scale
+
+const UNKNOWN = MARKET_GRID_COLORS.unknown
 const ZERO = '#e5e7eb'
 
 const AGRAR = 'INVEKOS 2024'
@@ -236,6 +233,10 @@ const METRICS = {
 
 type Metric = keyof typeof METRICS
 
+function isMetric(value: string): value is Metric {
+  return Object.hasOwn(METRICS, value)
+}
+
 const GROUPS: Record<string, Metric[]> = {
   'Produktpotenzial – John Deere': [
     'productPotential',
@@ -292,23 +293,30 @@ const GROUPS: Record<string, Metric[]> = {
   ]
 }
 
-type Props = {
+type Props = Readonly<{
   mapRef: { current: MapboxMap | null }
-}
+  /** Gespeicherte Auswahl (#185); wird einmal angewendet, sobald `h3-fill` geladen ist */
+  initialAnalysis?: AnalysisSelection | null
+  /** Meldet die Auswahl nach erfolgreichem Laden */
+  onAnalysisChange?: (analysis: AnalysisSelection) => void
+  /** Im Kartenmenü ohne eigenes Aufklappen und ohne eigene Überschrift */
+  embedded?: boolean
+}>
 
+// Farben mit var(--km-…, alter Wert): im dunklen Kartenmenü (#185) greifen dessen Farben, sonst wie bisher
 const selectStyle = {
   width: '100%',
   padding: 8,
   marginTop: 5,
   marginBottom: 8,
   borderRadius: 6,
-  border: '1px solid #ccc',
-  background: '#fff',
-  color: '#222',
+  border: '1px solid var(--km-field-border, #ccc)',
+  background: 'var(--km-field-bg, #fff)',
+  color: 'var(--km-ink, #222)',
   fontSize: 12
 }
 
-export default function RegionalAnalysis({ mapRef }: Props) {
+export default function RegionalAnalysis({ mapRef, initialAnalysis = null, onAnalysisChange, embedded = false }: Props) {
   const [metric, setMetric] =
     useState<Metric>('marketPotential')
 
@@ -340,9 +348,18 @@ export default function RegionalAnalysis({ mapRef }: Props) {
     key => GROUPS[key].includes(metric)
   ) ?? 'Marktpotenzial'
 
+  // Nach dem Unmount (z. B. Zurücksetzen im Kartenmenü) darf ein noch laufendes Laden nichts mehr ändern
+  const mounted = useRef(true)
+  const initialRef = useRef(initialAnalysis)
+  const onChangeRef = useRef(onAnalysisChange)
+  useEffect(() => {
+    onChangeRef.current = onAnalysisChange
+  }, [onAnalysisChange])
+
   async function changeMetric(
     next: Metric,
-    requestedCrop = ''
+    requestedCrop = '',
+    requestedSeries = ''
   ) {
     const map = mapRef.current
 
@@ -425,7 +442,18 @@ export default function RegionalAnalysis({ mapRef }: Props) {
 
         setProducts(catalog)
 
-        series = requestedCrop || selectedSeries || '5ML'
+        // Bestehende Ansichten mit der Baureihe im crop-Feld bleiben kompatibel.
+        const legacySeries = !requestedSeries && catalog.some(p => p.series === requestedCrop)
+          ? requestedCrop
+          : ''
+
+        series = requestedSeries || legacySeries || selectedSeries || '5ML'
+
+        crop = legacySeries ? '' : requestedCrop
+
+        if (crop && !Object.hasOwn(categoryMap, crop)) {
+          throw new Error('Unbekannte Kulturkategorie.')
+        }
 
         if (!catalog.some(p => p.series === series)) {
           series = catalog[0].series
@@ -435,6 +463,23 @@ export default function RegionalAnalysis({ mapRef }: Props) {
 
         for (const cell of potential) {
           productCells.set(cell.h3Index, cell)
+        }
+      }
+
+      // Produktpotenzial auf Zellen mit erfasstem Anbau beschränken.
+      // Der vorhandene Produkt-Score selbst bleibt unverändert.
+      if (isProductMetric && crop) {
+        const matchingCells = new Set(
+          data.filter(cell =>
+            cell.hasCropData &&
+            (cell.cropCategories?.[crop]?.area_ha ?? 0) > 0
+          ).map(cell => cell.h3Index)
+        )
+
+        for (const h3Index of productCells.keys()) {
+          if (!matchingCells.has(h3Index)) {
+            productCells.delete(h3Index)
+          }
         }
       }
 
@@ -459,6 +504,17 @@ export default function RegionalAnalysis({ mapRef }: Props) {
         let raw: number | null | undefined
 
         if (isProductMetric) {
+          if (crop) {
+            if (!cell.hasCropData || !cell.cropCategories) {
+              continue
+            }
+
+            if ((cell.cropCategories[crop]?.area_ha ?? 0) <= 0) {
+              expression.push(cell.h3Index, 'rgba(0,0,0,0)')
+              continue
+            }
+          }
+
           const product = productCells.get(cell.h3Index)
 
           raw = next === 'productPotential'
@@ -512,7 +568,7 @@ export default function RegionalAnalysis({ mapRef }: Props) {
         expression.push(cell.h3Index, COLORS[index])
       }
 
-      if (mapRef.current !== map) return
+      if (mapRef.current !== map || !mounted.current) return
 
       if (expression.length === 2) {
         map.setPaintProperty(
@@ -565,14 +621,14 @@ export default function RegionalAnalysis({ mapRef }: Props) {
 
       setActiveCropCategory(
         map,
-        next === 'cropCategory' ? crop : null
+        next === 'cropCategory' || (isProductMetric && crop) ? crop : null
       )
 
       setBusinessAnalysis(map, {
         metric: next,
         metricLabel: METRICS[next].label,
         crop,
-        cropName: next === 'cropCategory'
+        cropName: next === 'cropCategory' || isProductMetric
           ? categoryMap[crop] ?? crop
           : crop,
         series: isProductMetric ? series : '',
@@ -588,6 +644,13 @@ export default function RegionalAnalysis({ mapRef }: Props) {
       setSelectedValueCount(validCount)
       setMetric(next)
 
+      const isCropMetric = next === 'cropCategory' || next === 'cropType'
+      onChangeRef.current?.({
+        metric: next,
+        crop: isCropMetric || isProductMetric ? crop || null : null,
+        series: isProductMetric ? series : null
+      })
+
     } catch (e) {
       setError(
         e instanceof Error ? e.message : 'Ladefehler'
@@ -596,6 +659,31 @@ export default function RegionalAnalysis({ mapRef }: Props) {
       setLoading(false)
     }
   }
+
+  const changeMetricRef = useRef(changeMetric)
+  useEffect(() => {
+    changeMetricRef.current = changeMetric
+  })
+
+  // Gespeicherte Auswahl einmal wiederherstellen, sobald das H3-Raster da ist (die Karte lädt asynchron)
+  useEffect(() => {
+    mounted.current = true
+    const initial = initialRef.current
+    if (!initial || !isMetric(initial.metric)) {
+      return () => { mounted.current = false }
+    }
+    const metricToRestore = initial.metric
+    const timer = window.setInterval(() => {
+      if (!mapRef.current?.getLayer('h3-fill')) return
+      window.clearInterval(timer)
+      void changeMetricRef.current(metricToRestore, initial.crop ?? '', initial.series ?? '')
+    }, 250)
+    return () => {
+      mounted.current = false
+      window.clearInterval(timer)
+    }
+    // nur beim Einhängen (mapRef ist stabil): spätere Änderungen kommen über die Auswahl selbst
+  }, [mapRef])
 
   const cfg = METRICS[metric]
 
@@ -610,20 +698,8 @@ export default function RegionalAnalysis({ mapRef }: Props) {
   const isCrop =
     metric === 'cropCategory' || metric === 'cropType'
 
-  return (
-    <details open style={{
-      marginTop: 16,
-      paddingTop: 12,
-      borderTop: '1px solid #ddd'
-    }}>
-
-      <summary style={{
-        cursor: 'pointer',
-        fontWeight: 'bold',
-        fontSize: 13
-      }}>
-        Regionale Marktanalyse
-      </summary>
+  const content = (
+    <>
 
       <label style={{
         display: 'block',
@@ -656,6 +732,7 @@ export default function RegionalAnalysis({ mapRef }: Props) {
           onChange={e =>
             void changeMetric(
               e.target.value as Metric,
+              isProduct ? selectedCrop : '',
               isProduct ? selectedSeries : ''
             )
           }
@@ -719,7 +796,7 @@ export default function RegionalAnalysis({ mapRef }: Props) {
             disabled={loading}
             style={selectStyle}
             onChange={e =>
-              void changeMetric(metric, e.target.value)
+              void changeMetric(metric, selectedCrop, e.target.value)
             }
           >
             {products.map(product => (
@@ -734,14 +811,36 @@ export default function RegionalAnalysis({ mapRef }: Props) {
         </label>
       )}
 
+      {isProduct && (
+        <label style={{ fontWeight: 600 }}>
+          Kulturfilter (optional){' '}
+
+          <select
+            value={selectedCrop}
+            disabled={loading}
+            style={selectStyle}
+            onChange={e =>
+              void changeMetric(metric, e.target.value, selectedSeries)
+            }
+          >
+            <option value="">Alle Kulturen</option>
+            {Object.entries(categories)
+              .sort((a, b) => a[1].localeCompare(b[1], 'de'))
+              .map(([key, name]) => (
+                <option key={key} value={key}>{name}</option>
+              ))}
+          </select>
+        </label>
+      )}
+
       {isProduct && selectedProduct && (
         <div style={{
           padding: 10,
           marginTop: 6,
-          border: '1px solid #bbf7d0',
+          border: '1px solid var(--km-ok-border, #bbf7d0)',
           borderRadius: 7,
-          background: '#f0fdf4',
-          color: '#166534'
+          background: 'var(--km-ok-bg, #f0fdf4)',
+          color: 'var(--km-ok-ink, #166534)'
         }}>
           <strong>
             John Deere {selectedProduct.series}
@@ -757,7 +856,7 @@ export default function RegionalAnalysis({ mapRef }: Props) {
           <p style={{ margin: '4px 0', fontSize: 11 }}>
             {selectedProduct.regionalCellCount
               .toLocaleString('de-DE')}
-            {' '}H3-Zellen mit Zuordnungen
+            {' '}H3-Zellen mit Zuordnungen österreichweit
           </p>
         </div>
       )}
@@ -767,18 +866,27 @@ export default function RegionalAnalysis({ mapRef }: Props) {
       )}
 
       {error && (
-        <p style={{ color: '#b91c1c' }}>{error}</p>
+        <p style={{ color: 'var(--km-error, #b91c1c)' }}>{error}</p>
       )}
 
       <div style={{
         marginTop: 8,
         padding: 10,
         borderRadius: 7,
-        background: '#f8fafc',
-        border: '1px solid #e2e8f0'
+        background: 'var(--km-inset, #f8fafc)',
+        border: '1px solid var(--km-line, #e2e8f0)'
       }}>
 
         <strong>{cfg.label}</strong>
+
+        {isProduct && selectedCrop && (
+          <p style={{ fontSize: 11 }}>
+            Kulturfilter: {categories[selectedCrop] ?? selectedCrop}.
+            Nur Regionen mit erfasster Anbaufläche.
+            Der Produkt-Score bleibt unverändert und ist nicht kulturspezifisch.
+            Nicht passende Zellen bleiben transparent.
+          </p>
+        )}
 
         {COLORS.map((color, i) => (
           <div key={color} style={{
@@ -792,7 +900,8 @@ export default function RegionalAnalysis({ mapRef }: Props) {
               width: 16,
               height: 16,
               borderRadius: 3,
-              flexShrink: 0
+              flexShrink: 0,
+              boxShadow: 'var(--km-chip-ring, none)'
             }} />
 
             {i === 0
@@ -831,7 +940,7 @@ export default function RegionalAnalysis({ mapRef }: Props) {
         )}
 
         <p style={{
-          color: '#64748b',
+          color: 'var(--km-muted, #64748b)',
           fontSize: 10,
           marginBottom: 0
         }}>
@@ -844,7 +953,7 @@ export default function RegionalAnalysis({ mapRef }: Props) {
           marginTop: 8,
           fontSize: 11,
           lineHeight: 1.5,
-          color: '#64748b'
+          color: 'var(--km-muted, #64748b)'
         }}>
           Modellierte Produktaffinitäten, keine realen
           Kunden oder Kaufabsichten. Der Produktindex
@@ -869,6 +978,26 @@ export default function RegionalAnalysis({ mapRef }: Props) {
         }
         series={selectedSeries}
       />
+    </>
+  )
+
+  if (embedded) return <div>{content}</div>
+
+  return (
+    <details open style={{
+      marginTop: 16,
+      paddingTop: 12,
+      borderTop: '1px solid #ddd'
+    }}>
+
+      <summary style={{
+        cursor: 'pointer',
+        fontWeight: 'bold',
+        fontSize: 13
+      }}>
+        Regionale Marktanalyse
+      </summary>
+      {content}
     </details>
   )
 }

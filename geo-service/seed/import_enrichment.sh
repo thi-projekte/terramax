@@ -9,7 +9,7 @@ DB="${2:?Datenbank angeben}"
 DB_USER="${3:-terramax_geo}"
 DUMP="${4:-$ROOT/terramax_enrichment.dump}"
 
-if [ ! -s "$DUMP" ]; then
+if [[ ! -s "$DUMP" ]]; then
     echo "FEHLER: Datenpaket fehlt oder ist leer: $DUMP"
     exit 1
 fi

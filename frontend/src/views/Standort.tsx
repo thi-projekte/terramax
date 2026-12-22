@@ -19,7 +19,7 @@ export default function Standort() {
           sub="„Neuen Standort auf Karte setzen“ in der Box oben links"
           flush
         >
-          <AustriaMap height="calc(100vh - 300px)" />
+          <AustriaMap />
         </Card>
         <div className="stack">
           <Card title="Wirkung des Standorts">

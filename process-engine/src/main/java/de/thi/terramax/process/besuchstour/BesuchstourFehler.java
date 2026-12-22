@@ -22,6 +22,8 @@ public final class BesuchstourFehler {
     public static final String BESUCHSPLAN_FEHLGESCHLAGEN = "BESUCHSPLAN_FEHLGESCHLAGEN";
     /** "Grund für Überspringen speichern": TerraMax nimmt das Überspringen nicht an. */
     public static final String UEBERSPRINGEN_ABGELEHNT = "UEBERSPRINGEN_ABGELEHNT";
+    /** "Reihenfolge ändern": TerraMax nimmt die neue Reihenfolge nicht an. */
+    public static final String REIHENFOLGE_ABGELEHNT = "REIHENFOLGE_ABGELEHNT";
     /** "Protokoll dem Kunden zuordnen": TerraMax nimmt den Abschluss des Besuchs nicht an. */
     public static final String BESUCHSABSCHLUSS_ABGELEHNT = "BESUCHSABSCHLUSS_ABGELEHNT";
 

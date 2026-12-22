@@ -296,7 +296,76 @@ class BesuchstourProcessTest {
         assertThat(terraMax.anzahlTouren()).isZero();
     }
 
+    @Test
+    void openVisitsCanBeReorderedDuringTheTour() {
+        ProcessInstance tour = startTour(4);
+        taskService.complete(currentTask(tour).getId(), Map.of("planBestaetigt", true));
+
+        // Kunde 3 vorziehen, IDs als Text wie aus dem Frontend
+        umsortieren(tour, "3", "1", "2", "4");
+        assertThat(currentTask(tour).getTaskDefinitionKey()).isEqualTo("Task_BesuchVorbereiten");
+        assertThat(kunde(currentTask(tour))).containsEntry("kundeId", "3").containsEntry("position", 1);
+        assertThat(terraMax.einzigeTour().kundenIds()).containsExactly(3L, 1L, 2L, 4L);
+        besuchDokumentieren(tour, currentTask(tour), "Frau Drei");
+
+        // Kunde 1 auf später verschieben; erledigte Besuche bleiben vorne
+        assertThat(kunde(currentTask(tour))).containsEntry("kundeId", "1");
+        umsortieren(tour, "2", "4", "1");
+        assertThat(terraMax.einzigeTour().kundenIds()).containsExactly(3L, 2L, 4L, 1L);
+        assertThat(kunde(currentTask(tour))).containsEntry("kundeId", "2");
+        taskService.complete(currentTask(tour).getId(),
+                Map.of("besuchUeberspringen", true, "ueberspringenGrund", "Betrieb geschlossen"));
+        besuchDokumentieren(tour, currentTask(tour), "Herr Vier");
+        assertThat(kunde(currentTask(tour))).containsEntry("kundeId", "1");
+        besuchDokumentieren(tour, currentTask(tour), "Frau Eins");
+
+        Task abschliessen = currentTask(tour);
+        assertThat(abschliessen.getTaskDefinitionKey()).isEqualTo("Task_TourAbschliessen");
+        Map<String, Object> uebersicht = map(taskService.getVariable(abschliessen.getId(), "touruebersicht"));
+        assertThat(besuche(uebersicht)).extracting(b -> b.get("kundeId")).containsExactly("3", "2", "4", "1");
+        assertThat(statuses(uebersicht)).containsExactly("DOKUMENTIERT", "UEBERSPRUNGEN", "DOKUMENTIERT",
+                "DOKUMENTIERT");
+    }
+
+    @Test
+    void newOrderMustContainExactlyTheOpenVisits() {
+        ProcessInstance tour = startTour(3);
+        taskService.complete(currentTask(tour).getId(), Map.of("planBestaetigt", true));
+        besuchDokumentieren(tour, currentTask(tour), "Frau Eins");
+        Task vorbereiten = currentTask(tour);
+
+        for (List<String> falsch : List.of(List.of("3"), List.of("1", "3"), List.of("3", "3"),
+                List.of("3", "2", "1"))) {
+            Map<String, Object> eingabe = Map.of("neueReihenfolge", falsch);
+            assertThatThrownBy(() -> taskService.complete(vorbereiten.getId(), eingabe)).as("%s", falsch)
+                    .hasStackTraceContaining("alle offenen Besuche genau einmal");
+        }
+
+        assertThat(currentTask(tour).getId()).as("Aufgabe bleibt offen").isEqualTo(vorbereiten.getId());
+        assertThat(terraMax.einzigeTour().kundenIds()).containsExactly(1L, 2L, 3L);
+    }
+
+    @Test
+    void rejectedOrderKeepsTheCurrentVisit() {
+        ProcessInstance tour = startTour(2);
+        taskService.complete(currentTask(tour).getId(), Map.of("planBestaetigt", true));
+        terraMax.fachlicherFehlerBei("reihenfolgeAendern");
+
+        umsortieren(tour, "2", "1");
+
+        assertPassed(tour, "BoundaryEvent_ReihenfolgeAbgelehnt");
+        assertThat(currentTask(tour).getTaskDefinitionKey()).isEqualTo("Task_BesuchVorbereiten");
+        assertThat(kunde(currentTask(tour))).containsEntry("kundeId", "1");
+        // Der abgelehnte Wunsch wirkt nicht nach: Der Besuch lässt sich normal beginnen
+        besuchDokumentieren(tour, currentTask(tour), "Frau Eins");
+        assertThat(kunde(currentTask(tour))).containsEntry("kundeId", "2");
+    }
+
     // --- Hilfsmethoden ---
+
+    private void umsortieren(ProcessInstance tour, String... offeneBesuche) {
+        taskService.complete(currentTask(tour).getId(), Map.of("neueReihenfolge", List.of(offeneBesuche)));
+    }
 
     private ProcessInstance startTour(int customers) {
         terraMax.planSetzen(FakeTerraMax.planMitKunden(customers));

@@ -69,6 +69,7 @@ Schritt einmal asynchron läuft.
 | User Task „Besuchsplan prüfen“ | Listener `besuchsplanLaden` (start), `besuchsplanUebernehmen` (end) | lädt den Plan (ein Aufruf `GET /tours/{id}`, inkl. Region und letztem Besuch); überträgt hinzugefügte Leads, gestrichene Kunden und neue Reihenfolge nach TerraMax |
 | Ende „Tour verworfen“ | Listener `tourVerwerfen` (start) | Tour in TerraMax auf `discarded` |
 | User Tasks eines Besuchs | Listener `kundeLaden` (start) | lädt `kunde` und `besuchsplan` per `tourId`/`kundeId` |
+| Service Task „Reihenfolge ändern“ | `reihenfolgeAendern` | nur wenn `neueReihenfolge` gesetzt ist: `PATCH /tours/{id}` mit `customerOrder`; setzt `kundenIds` und `kundeId` neu, erledigte Besuche bleiben an ihrer Stelle |
 | Service Task „Grund für Überspringen speichern“ | `besuchUeberspringenSpeichern` | `POST …/stops/{kundeId}/skip`; Grund ist Pflicht |
 | Service Task „Protokoll dem Kunden zuordnen“ | `protokollZuordnen` | `POST …/start` und `…/complete`; das Protokoll selbst speichert der speech-service in TerraMax |
 | Fluss nach „Tour abgebrochen“ | Listener `tourAbbrechen` (take) | `POST /tours/{id}/abort`, optional mit `abbruchGrund` |
@@ -91,6 +92,7 @@ Jede Aktivität, die TerraMax aufruft, unterscheidet zwei Fälle
 | Service Task | BPMN-Fehler | Pfad im Modell |
 |---|---|---|
 | Besuchsplan erzeugen | `BESUCHSPLAN_FEHLGESCHLAGEN` | Ende „Keine Tour möglich“ |
+| Reihenfolge ändern | `REIHENFOLGE_ABGELEHNT` | zurück zu „Besuch vorbereiten“ mit dem bisherigen Kunden, die Reihenfolge bleibt |
 | Grund für Überspringen speichern | `UEBERSPRINGEN_ABGELEHNT` | Ende „Besuch nicht gespeichert“, die Tour geht mit dem nächsten Kunden weiter |
 | Protokoll dem Kunden zuordnen | `BESUCHSABSCHLUSS_ABGELEHNT` | Ende „Besuch nicht abgeschlossen“, die Tour geht mit dem nächsten Kunden weiter |
 
@@ -111,6 +113,7 @@ Listener keinen BPMN-Pfad hat.
 | `planBestaetigt` | „Besuchsplan prüfen“ | Boolean; dazu optional `besuchsplan` (angepasst: Kunden gestrichen oder umsortiert) |
 | `kunde` | Listener (nur während einer Aufgabe) | aktueller Kunde, Felder wie im `besuchsplan` |
 | `besuchUeberspringen`, `ueberspringenGrund` | „Besuch vorbereiten“ | Boolean, Text |
+| `neueReihenfolge` | „Besuch vorbereiten“ | Liste der Kunden-IDs aller offenen Besuche, der nächste zuerst; gesetzt nur zum Umsortieren, dann ohne die anderen Variablen |
 | `besuchBegonnenAm`, `besuchAbgeschlossenAm` | „Besuch vorbereiten“ / „durchführen“ | ISO-Zeitstempel, z. B. `2026-11-10T09:00:00Z` |
 | `sprachnotizVorhanden` | „Sprachnotiz aufnehmen“ | Boolean |
 | `touruebersicht` | Listener (nur während „Tour abschließen“) | `besuche` (mit `status`, `grund`, `protokollIds`), `anzahlDokumentiert`, `anzahlUebersprungen`, `anzahlOffen`, `tourStatus` |
@@ -127,7 +130,10 @@ Listen und Objekte werden als JSON gespeichert. Beim Abschließen einer Aufgabe
 ```
 
 Abbrechen der Tour: Message `TourAbbrechen` per `POST /engine-rest/message` mit
-`processInstanceId`, optional mit der Variablen `abbruchGrund`.
+`processInstanceId`, optional mit der Variablen `abbruchGrund`. Das geht, solange Besuche
+laufen; danach steht die Tour in „Tour abschließen“. Das Frontend zeigt die Übersicht schon
+vor dem Abbrechen und schließt diese Aufgabe deshalb gleich mit ab. Die Tour bleibt in
+TerraMax auf `aborted`.
 
 ## Prozess-Events (Kafka)
 

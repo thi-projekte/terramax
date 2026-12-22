@@ -13,6 +13,17 @@ function ohneSchraegstrichAmEnde(url: string): string {
   return url.slice(0, end)
 }
 
+/** Fehlerantwort des terramax-service; status erlaubt z. B. 409 gezielt zu behandeln. */
+export class TerramaxApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'TerramaxApiError'
+    this.status = status
+  }
+}
+
 export async function terramaxFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     await keycloak.updateToken(30)
@@ -28,8 +39,13 @@ export async function terramaxFetch<T>(path: string, init: RequestInit = {}): Pr
 
   if (!response.ok) {
     const error = await response.json().catch(() => null)
-    throw new Error(error?.message ?? `Anfrage an ${path} fehlgeschlagen (Status ${response.status})`)
+    throw new TerramaxApiError(
+      error?.message ?? `Anfrage an ${path} fehlgeschlagen (Status ${response.status})`,
+      response.status,
+    )
   }
+  // 204 No Content (z. B. DELETE) hat keinen Body
+  if (response.status === 204) return undefined as T
   return response.json()
 }
 
@@ -205,6 +221,10 @@ export async function getTours(): Promise<Tour[]> {
   return Promise.all(summaries.map((t) => getTour(t.id)))
 }
 export const getTourProtocols = (tourId: number) => terramaxFetch<Protocol[]>(`/tours/${tourId}/protocols`)
+/** Inhalt eines Protokolls für PUT /protocols/{id}; Tour, Kunde, Ersteller und Zeitpunkt bleiben. */
+export type ProtocolUpdate = Pick<Protocol, 'contactPerson' | 'topics' | 'outcome' | 'nextSteps' | 'followUpDate' | 'transcript'>
+/** Ersetzt den Inhalt eines Protokolls (nur der Ersteller darf das). Fehlende Felder würden leer, daher alle mitschicken. */
+export const updateProtocol = (id: number, update: ProtocolUpdate) => putJson<Protocol>(`/protocols/${id}`, update)
 export const getMyDealer = () => terramaxFetch<Dealer>('/dealers/me')
 /** Follow-up erledigen (done), wieder öffnen (done: false) oder verschieben (followUpDate); nur der Ersteller. */
 export const setProtocolFollowUp = (protocolId: number, change: { done?: boolean; followUpDate?: string }) =>
