@@ -43,7 +43,8 @@ export default function RegionTable({ customers, error, loading }: RegionTablePr
         </table>
       </div>
       <ComingSoon title="Priorität, offene/qualifizierte Leads und White Spots je Region">
-        Leads haben noch keine Region, das H3-Prioritätsscoring fehlt (siehe docs/vision/BACKLOG-UI.md).
+        {/* Leads haben noch keine Region, das H3-Prioritätsscoring fehlt (docs/vision/BACKLOG-UI.md) */}
+        Folgt, sobald Leads einer Region zugeordnet sind.
       </ComingSoon>
     </div>
   )

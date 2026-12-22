@@ -307,7 +307,8 @@ export default function AppShell() {
               <h1>{modes.length > 0 ? entry.label : 'TerraMax'}</h1>
               {modes.length > 0 && (
                 <div className="crumb">
-                  {MODE_LABEL[mode]} · {displayName}
+                  {MODE_LABEL[mode]}
+                  <span className="hide-sm"> · {displayName}</span>
                 </div>
               )}
             </div>

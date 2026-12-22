@@ -767,6 +767,27 @@
   color: #fff;
 }
 
+/* Handy und Touch: Stepper und Verweise in der Besuchsliste mit dem Daumen treffbar */
+@media (max-width: 560px), (pointer: coarse) {
+  .tour-stepper button,
+  .tour-stepper span {
+    min-height: 40px;
+  }
+
+  .tour-card .tour-links button.tour-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    /* Breitere Tippfläche, Text bleibt bündig */
+    padding: 0 8px;
+    margin-left: -8px;
+  }
+
+  .tour-links {
+    gap: 0 6px;
+  }
+}
+
 /* Schmale Bildschirme: Der Stepper bricht um, Verbindungsstriche stünden dann am Zeilenanfang */
 @media (max-width: 480px) {
   .tour-stepper li + li::before {

@@ -12,6 +12,17 @@ import { useFahrroute, type Fahrroute } from './useFahrroute'
 const MAPBOX_TOKEN: string | undefined = import.meta.env.VITE_MAPBOX_TOKEN
 const ROUTE_SOURCE = 'tourroute'
 
+/** Rand beim Einpassen: am Handy schmaler, sonst bliebe für die Route kaum Platz */
+function randFuer(map: mapboxgl.Map): number {
+  return Math.round(Math.min(48, map.getContainer().clientWidth * 0.08))
+}
+
+/** Halte, Basis und Linie ganz zeigen; die Linie kann über die Halte hinausreichen */
+function einpassen(map: mapboxgl.Map, grenzen: mapboxgl.LngLatBounds | null, duration: number) {
+  if (!grenzen || grenzen.isEmpty()) return
+  map.fitBounds(grenzen, { padding: randFuer(map), maxZoom: 11, duration })
+}
+
 function haltKlasse(halt: RouteHalt, aktuell: boolean): string {
   if (aktuell) return 'jetzt'
   if (halt.status === 'DOKUMENTIERT') return 'erledigt'
@@ -39,6 +50,8 @@ export function TourRouteKarte({
   const geladen = useRef(false)
   // Linie, die gezeichnet werden soll; die Karte übernimmt sie beim Laden, falls sie vorher feststeht
   const linieRef = useRef(route.linie)
+  // Zuletzt eingepasster Ausschnitt; nach einer Größenänderung (Handy drehen, Fenster schmaler) neu einpassen
+  const grenzenRef = useRef<mapboxgl.LngLatBounds | null>(null)
 
   // Karte einmal anlegen
   useEffect(() => {
@@ -75,7 +88,18 @@ export function TourRouteKarte({
       geladen.current = true
     })
     mapRef.current = map
+    let frame = 0
+    const beobachter = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        map.resize()
+        einpassen(map, grenzenRef.current, 0)
+      })
+    })
+    beobachter.observe(container.current)
     return () => {
+      beobachter.disconnect()
+      cancelAnimationFrame(frame)
       markerRef.current.forEach((m) => m.remove())
       markerRef.current = []
       geladen.current = false
@@ -123,8 +147,10 @@ export function TourRouteKarte({
       )
       grenzen.extend([halt.longitude, halt.latitude])
     })
+    route.linie.forEach((punkt) => grenzen.extend(punkt))
     markerRef.current = marker
-    if (!grenzen.isEmpty()) map.fitBounds(grenzen, { padding: 48, maxZoom: 11, duration: 400 })
+    grenzenRef.current = grenzen
+    einpassen(map, grenzen, 400)
     // sichtbar fasst ansicht, basis und route zusammen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sichtbar])

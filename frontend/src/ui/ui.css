@@ -177,6 +177,9 @@ dl.kv dd { margin: 0; color: var(--ink); min-width: 0; }
   .modal { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); border-radius: 14px 14px 10px 10px; }
   .modal-h, .modal-b { padding-left: 14px; padding-right: 14px; }
   .drawer-h, .drawer-b { padding-left: 14px; padding-right: 14px; }
+
+  /* Ziel von scrollIntoView: nicht unter der klebenden Topbar verschwinden */
+  .scroll-ziel { scroll-margin-top: 72px; }
 }
 
 /* ---------- Handy: Segment-Reiter, Suche, Filter ---------- */
@@ -255,6 +258,13 @@ dl.kv dd { margin: 0; color: var(--ink); min-width: 0; }
   .btn.sm { min-height: 32px; }
   .chip { padding: 7px 12px; }
   .seg button { padding: 8px 12px; }
+}
+
+/* Schließen (✕) in Dialog und Seitenleiste: mit dem Daumen treffbar (mind. 44 px) */
+@media (max-width: 640px), (pointer: coarse) {
+  .modal-h .btn.sm, .drawer-h .btn.sm { min-width: 44px; min-height: 44px; justify-content: center; font-size: 16px; }
+  /* Namen in den Tourdetails: Tippfläche nach oben und unten größer, das Layout bleibt gleich */
+  .halt-liste .linkbtn { display: inline-block; padding: 10px 0; margin: -10px 0; }
 }
 
 /* ---------- Verweise auf andere Ansichten (Kunde, Lead, Tour, Protokoll) ---------- */
