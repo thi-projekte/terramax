@@ -1,6 +1,6 @@
 # Abschlusspräsentation TerraMax: Ablauf und Drehbuch
 
-Stand 21.12.2026. Aufbau nach Markus' Feedback und dem Tafelbild vom 15.12.: **1. Motivation**, **2. Demo im Rollenspiel**, **3. Use Case und Business Value**, dahinter als **Backup** Architektur und BPMN. Grundlage der Demo ist der Ablauf „Von der Messe zum Kunden“ ([docs/user-stories.html](../user-stories.html)), Grundlage der Slides ist Lukas' Foliensatz `docs/abschlusspraesentation.html` auf `main`.
+Stand 22.12.2026. Aufbau nach Markus' Feedback und dem Tafelbild vom 15.12.: **1. Motivation**, **2. Demo im Rollenspiel**, **3. Use Case und Business Value**, dahinter als **Backup** Architektur und BPMN. Grundlage der Demo ist der Ablauf „Von der Messe zum Kunden“ ([docs/user-stories.html](../user-stories.html)), Grundlage der Slides ist Lukas' Foliensatz `docs/abschlusspraesentation.html` auf `main`.
 
 **Zu den Bildern:** Sie sind vom 15.12., also vor dem neuen Kartenmenü und der neuen Handy-Ansicht, und werden nach dem Probedurchlauf erneuert. Alle Betriebe und Personen sind fiktiv.
 
@@ -62,14 +62,14 @@ Grundlage sind rund 30 Minuten insgesamt (Erion, 15.12.). Die Zeiten je Szene si
 
 ### Was vorher vorbereitet werden muss
 
-| Was | Wofür | Stand 21.12. |
+| Was | Wofür | Stand 22.12. |
 |---|---|---|
 | Vier Leute festlegen: Landwirt, Sales, Dealer und eine Person, die klickt | alle Szenen | offen |
 | Dialoge üben (frei sprechen, nicht ablesen) | alle Szenen | offen |
 | Visitenkarte Johann Hahn (Anhang B) | Szene 1 | Bild `visitenkarte-hahn.jpg` ist fertig. Offen: ausdrucken, als Bild aufs Handy und den Laptop kopieren, Scan mit KI auf dem Server testen |
 | Demo-Daten auf dem Server und Reset-Skript (D1). Beide Kundendateien gleich ändern (Abschnitt 5) | alle Szenen | offen, ohne D1 schlägt der Tourvorschlag in Szene 3 „Testbetrieb xx (fiktiv)“ vor |
-| Frontend 0.3.2 auf dem Server | alle Szenen | **erledigt** am 15.12. Offen: neue process-engine (D2) |
-| Letztes gemeinsames Release, danach Freeze (D6) | alle Szenen | offen. Auf `main` liegen #188 und #222, die noch nicht auf dem Server sind |
+| Neues Kartenmenü und Handy-Ansicht auf dem Server | alle Szenen | **erledigt**, seit 22.12. läuft dort Frontend 0.4.0. Offen: neue process-engine (D2) |
+| Letztes gemeinsames Release, danach Freeze (D6) | alle Szenen | offen. Die Ansicht **Touren** für Szene 6 (#181, #182) liegt auf `main`, ist aber noch in keinem Release |
 | Klickpfade im neuen Kartenmenü prüfen | Szene 2 und 7 | offen |
 | Echtes Handy testen: anmelden, Kamera, Mikrofon, Bild auf den Beamer spiegeln (Abschnitt 4) | Szene 1, 4, 5, 8 | offen, bisher nur im Browser in Handygröße geprüft |
 | Sprachnotiz üben, Follow-up-Datum einsetzen (Anhang A) | Szene 5 | offen |
@@ -281,7 +281,7 @@ Ort und Zeit jeder Szene stehen auf dem Bühnenbild. So versteht das Publikum di
 
 - **Nutzen:** Der Dealer bewertet einen einzelnen Lead mit denselben Daten wie den ganzen Markt.
 - **Achtung:** Hier nur kurz bewerten. Alles andere, was die Karte kann, kommt in Szene 7 [M]. Die Nachbarzelle hat 59,9 Punkte und heißt dort „Mittleres Potenzial“. Den Klick üben. Die Konfidenz „niedrig“ offen ansprechen, das passt zur Erwartung „Begründung statt Orakel“ [I].
-- **Achtung, nächstes Release:** Die Werte im Spickzettel stammen vom 15.12. „Bekannte Kunden in der Zelle“ liest `kunden.geojson`. Nach dem Datenumbau (D1) und dem letzten Release (D6, mit #222 Marktraster ein/aus) Klickpfad und Werte neu ablesen. Zur Entfernung: Die App zeigt 68 km, nachgerechnet sind es je nach Punkt 68 bis 69 km Luftlinie bis Herzogenburg. Immer den Wert vom Bildschirm sagen.
+- **Achtung, nächstes Release:** Die Werte im Spickzettel stammen vom 15.12. „Bekannte Kunden in der Zelle“ liest `kunden.geojson`. Seit Frontend 0.4.0 lässt sich das Marktraster ein- und ausblenden (#222), und ein Klick auf einen Pin öffnet nur noch dessen Fenster. Nach dem Datenumbau (D1) und dem letzten Release (D6) Klickpfad und Werte neu ablesen. Zur Entfernung: Die App zeigt 68 km, nachgerechnet sind es je nach Punkt 68 bis 69 km Luftlinie bis Herzogenburg. Immer den Wert vom Bildschirm sagen.
 
 ![Lead auf der Karte](bilder/2-2-pin.jpg) ![Marktpotenzial am Hof](bilder/2-2-potenzial.jpg)
 
@@ -319,7 +319,7 @@ Ort und Zeit jeder Szene stehen auf dem Bühnenbild. So versteht das Publikum di
 - **Klickpfad:** **Glocke**, beim Lead **Lead öffnen**, dann **Qualifizieren**.
 - **Nutzen:** Eine klare Entscheidung je Lead statt einer Liste, die niemand pflegt.
 - **Achtung:**
-  - „Lead öffnen“ stellt das Fenster auf die Ansicht **Sales Professional** um. Deshalb kommt dieser Schritt nach der Karte. Das Fenster bleibt danach einfach so stehen, in Szene 6 geht es genau dort weiter.
+  - „Lead öffnen“ stellt das Fenster auf die Ansicht **Sales Professional** um. Deshalb kommt dieser Schritt nach der Karte. Das Fenster bleibt danach so stehen. Vor Szene 6 wieder auf **Dealer Principal** umschalten.
   - Zuweisen geht in der App noch nicht, deshalb fragt Stefan direkt.
   - #192 ist noch offen. „Lead öffnen“ hat lokal funktioniert, auf dem Server im Probedurchlauf prüfen. Sonst den Lead über **Leads** öffnen.
 
@@ -438,7 +438,7 @@ Ort und Zeit jeder Szene stehen auf dem Bühnenbild. So versteht das Publikum di
 
 ### Szene 6: „Die Entscheidung“ (Landwirt und Dealer, 1:00)
 
-*Noch am selben Abend. Johann ruft an, Stefan sitzt im Büro. Fenster „Dealer“ nach vorne holen.*
+*Noch am selben Abend. Johann ruft an, Stefan sitzt im Büro. Solange das Bühnenbild steht, im Fenster „Dealer“ oben links auf „Dealer Principal“ umschalten, „Touren“ öffnen und den Filter auf „Alle Status“ stellen.*
 
 **6.1 Aus dem Lead wird ein Kunde**
 
@@ -446,7 +446,7 @@ Ort und Zeit jeder Szene stehen auf dem Bühnenbild. So versteht das Publikum di
 
 > **Johann (am Telefon):** „Herr Berger? Hahn hier. Ihr Herr Wallner war heute da.“
 >
-> **Stefan:** „Ich weiß, ich habe sein Protokoll vor mir. 5M mit Frontlader, und Ihre Sorge ist die Werkstatt.“
+> **Stefan:** „Ich weiß, ich habe seine Tour und sein Protokoll vor mir. 5M mit Frontlader, und Ihre Sorge ist die Werkstatt.“
 >
 > **Johann:** „Das wissen Sie schon alles? Dann machen wir es kurz: Ich nehme ihn. Aber ich verlasse mich darauf, dass jemand kommt, wenn er steht.“
 >
@@ -454,17 +454,23 @@ Ort und Zeit jeder Szene stehen auf dem Bühnenbild. So versteht das Publikum di
 >
 > **Stefan (legt auf, klickt):** „Und aus dem Lead wird ein Kunde.“
 
-- **Klickpfad:** Seite neu laden, unter **Leads** die Zeile **Milchviehbetrieb Hahn** anklicken, das Besuchsprotokoll zeigen. Dann **Zum Kunden machen** und **Ja, zum Kunden machen**.
-- **Nutzen:** Der Weg vom ersten Kontakt bis zum Abschluss ist lückenlos nachvollziehbar.
+- **Klickpfad:**
+  1. Bei „seine Tour und sein Protokoll“ in die App wechseln. Links steht Thomas' Tour von heute, rechts die Route und die Halte.
+  2. Beim Halt **Milchviehbetrieb Hahn** auf „dokumentiert“, das Ergebnis und die nächsten Schritte zeigen. Das ist die Sprachnotiz aus Szene 5.
+  3. Nach dem Auflegen auf den Namen **Milchviehbetrieb Hahn** klicken, der Lead öffnet sich. Dann **Zum Kunden machen** und **Ja, zum Kunden machen**.
+- **Nutzen:** Der Dealer sieht ohne Nachfrage, was sein Verkäufer draußen gemacht hat (#181, #182). Der Weg vom ersten Kontakt bis zum Abschluss ist lückenlos nachvollziehbar.
 - **Achtung:**
+  - **Neu und noch nicht geklickt.** Die Ansicht **Touren** kommt erst mit dem nächsten Release auf den Server (D6). Der Klickpfad stammt aus dem Code, ein Bild fehlt noch.
+  - Ohne **Alle Status** fehlt die Tour in der Liste: Sie läuft noch, weil der Biohof Winkler offen ist.
+  - Der Klick auf den Namen stellt das Fenster auf **Sales Professional** um. Vor Szene 7 wieder zurückschalten.
+  - **Ersatzweg**, falls **Touren** fehlt: Seite neu laden, unter **Leads** die Zeile **Milchviehbetrieb Hahn** anklicken und das Besuchsprotokoll dort zeigen. Ohne Neuladen fehlt es.
   - **Verloren …** weder zeigen noch erwähnen. Wir erzählen eine Erfolgsgeschichte [M].
-  - Ohne Neuladen fehlt das Protokoll aus Szene 5.
   - Der Schritt lässt sich in der App **nicht rückgängig machen**. Für die nächste Probe braucht es den Reset (D1).
   - Danach **nicht** auf der Karte nach Johann suchen und **nicht** die Ansicht „Lead-Quellen“ öffnen, siehe [Abschnitt 8](#bekannte-fehler-und-umgang-in-der-demo).
 
 ![Bestätigung](bilder/6-1-bestaetigen.jpg) ![Kunde](bilder/6-1-kunde.jpg)
 
-*6.1 Links die Rückfrage mit dem Protokoll darunter, rechts Johann Hahn als Kunde.*
+*6.1 Schritt 3: links die Rückfrage mit dem Protokoll darunter, rechts Johann Hahn als Kunde.*
 
 ### Szene 7: „Bester Boden, und wir sind nicht da“ (Dealer und Sales, 3:10)
 
@@ -495,7 +501,7 @@ Das ist die große Kartenszene: Hier kommt alles hinein, was die Karte außer de
 - **Klickpfad:** Im Kartenmenü **Ebenen** die Frage **Wo sind Marktlücken?** anklicken, kurz wirken lassen, zum Waldviertel zoomen. Dann **Wo ist der Wettbewerb?**. Wenn Zeit ist: unter **Analyse** eine Kultur wählen.
 - **Nutzen:** Der Markt wird sichtbar, den kein CRM kennt [I].
 - **Achtung:** Neu in 0.3.2 und **noch nicht geklickt**. Vorher prüfen, ob im Waldviertel wirklich Marktlücken liegen, sonst eine andere Region zeigen. Ein Bild fehlt noch.
-- **Achtung, nächstes Release:** Auf `main` blendet die Vorlage **Wo sind Marktlücken?** zusätzlich das Marktraster ein (#222). Nach dem letzten Release vor der Demo den Klickpfad neu prüfen. Die Marktlücken hängen an den Kunden in `kunden.geojson`, nach dem Datenumbau (D1) also neu ansehen.
+- **Achtung, neu auf dem Server:** Seit Frontend 0.4.0 blendet die Vorlage **Wo sind Marktlücken?** zusätzlich das Marktraster ein (#222). Den Klickpfad neu prüfen. Die Marktlücken hängen an den Kunden in `kunden.geojson`, nach dem Datenumbau (D1) also neu ansehen.
 
 **7.2 Wo halten wir unser Versprechen nicht? (0:55)**
 
@@ -871,10 +877,10 @@ Der Vorteil am Rollenspiel: Fällt die Technik aus, spielen die Rollen weiter, u
 | # | Ticket | Warum Blocker |
 |---|---|---|
 | D1 | **Demo-Datensatz und Reset-Skript** (Abschnitte 5 und 6): Seed **und** `kunden.geojson` gemeinsam umbauen, dazu `scripts/demo-reset` | Johann Hahn wird in jeder Probe zum Kunden. Ohne Reset ist die zweite Probe nicht mehr möglich. Ohne neue Daten schlägt Szene 3 auf dem Server „Testbetrieb xx (fiktiv)“ vor, Winkler und Huber fehlen |
-| D2 | **process-engine veröffentlichen.** In `docker-compose.yml` steht noch 0.2.1, ohne „Reihenfolge ändern“ (#180) | Das Frontend 0.3.2 bietet den Knopf „Später besuchen“ schon an, die alte Engine kennt ihn nicht. Bis dahin den Knopf in der Demo nicht benutzen |
-| D4 | **Klickpfade der Karte neu durchgehen** (2.2, 2.3, 7.1 bis 7.3) und Bilder erneuern | Seit 0.3.2 gibt es ein neues Kartenmenü (#185) und ein neues Marktprofil (#187) |
+| D2 | **process-engine veröffentlichen.** In `docker-compose.yml` steht noch 0.2.1, ohne „Reihenfolge ändern“ (#180) | Das Frontend bietet den Knopf „Später besuchen“ schon an, die alte Engine kennt ihn nicht. Bis dahin den Knopf in der Demo nicht benutzen |
+| D4 | **Klickpfade der Karte neu durchgehen** (2.2, 2.3, 7.1 bis 7.3), dazu **Touren** in Szene 6, und Bilder erneuern | Seit 0.3.2 gibt es ein neues Kartenmenü (#185) und ein neues Marktprofil (#187). **Touren** ist ganz neu (#181, #182) |
 | D5 | **Echtes Handy testen:** anmelden, Visitenkarte fotografieren, Sprachnotiz, spiegeln | Vier Szenen laufen am Handy, bisher wurde nur im Browser in Handygröße getestet |
-| D6 | **Letztes gemeinsames Release, danach Code-Freeze:** terramax-service, Frontend und process-engine (D2) zusammen aus `main` veröffentlichen, mit den Demo-Daten aus D1. Versionen hier eintragen, ab dann nichts mehr deployen | Auf `main` liegen #188 (gespeicherte Kartenansichten) und #222 (Marktraster ein/aus), auf dem Server läuft noch terramax-service 0.2.2 ohne `/map-views`. Wird **nur** das Frontend neu veröffentlicht, zeigt der Dealer im Kartenmenü „Meine Ansichten konnten nicht geladen werden“, auf dem Beamer sichtbar. Ohne Freeze gilt kein Klickpfad sicher |
+| D6 | **Letztes gemeinsames Release, danach Code-Freeze:** terramax-service, Frontend und process-engine (D2) zusammen aus `main` veröffentlichen, mit den Demo-Daten aus D1. Versionen hier eintragen, ab dann nichts mehr deployen | Szene 6 braucht die Ansicht **Touren** (#181, #182). Sie liegt seit 22.12. auf `main`, fehlt aber in Frontend 0.4.0 und terramax-service 0.3.0. Frontend und terramax-service immer **zusammen** veröffentlichen, sonst passen Ansicht und Schnittstelle nicht zueinander. Ohne Freeze gilt kein Klickpfad sicher |
 
 **Versionen für die Demo** (nach D6 eintragen): terramax-service: offen · Frontend: offen · process-engine: offen · notification-service 0.1.2 · speech-service 0.2.2 · geo-service 0.1.0. Freeze ab: offen.
 
@@ -883,7 +889,7 @@ Der Vorteil am Rollenspiel: Fällt die Technik aus, spielen die Rollen weiter, u
 | # | Ticket | Warum |
 |---|---|---|
 | D3 | **Platzhalter in Lagebild und Cockpit ausblenden oder füllen:** „Noch nicht verfügbar“, „Empfehlungen folgen“ | Am Handy startet Thomas im Cockpit, dort stehen zwei leere Kacheln (Szene 1 und 8) |
-| #192 | Klick auf eine Mitteilung führt zum richtigen Ziel | 2.4 braucht „Lead öffnen“. Geht auf `main` für den Dealer auch ohne den Fix, weil `dealer_principal` die Rolle `sales_professional` enthält. PR #216 ist mergebar, aber nur mergen, wenn er ins Release D6 soll |
+| #192 | Klick auf eine Mitteilung führt zum richtigen Ziel | 2.4 braucht „Lead öffnen“. Geht auf `main` für den Dealer auch ohne den Fix, weil `dealer_principal` die Rolle `sales_professional` enthält. PR #216 ändert, in welcher Ansicht das Fenster danach steht. Wird er gemergt, 2.4 und 6.1 neu prüfen |
 | E1 | **Entscheidung:** Judge auf dem Server einschalten (`TERRAMAX_JUDGE_MODE=llm`) | Ohne Judge fehlen in 3.1 und 8.1 die Noten. Die Kosten liegen bei Cent-Beträgen |
 
 ### Bekannte Fehler und Umgang in der Demo
@@ -900,9 +906,9 @@ Der Vorteil am Rollenspiel: Fällt die Technik aus, spielen die Rollen weiter, u
 | Ticket | Thema | Umgang |
 |---|---|---|
 | #194 | Eine zentrale Karte | Großer Umbau. Kommt er vor der Demo, wird der Klickpfad angepasst |
-| #181, #182, #183 | Abgeschlossene Touren beim Dealer, Tourhistorie, Protokolldetails | Nicht Teil der Story |
-| #186, #188, #189 | LLM-Potenziale, gespeicherte Ansichten, MCP | Nicht zeigen, höchstens als Ausblick |
-| #191, #193 | Mitteilungen konsolidieren, gelesen/ungelesen | Nicht nötig |
+| #188, #189 | Gespeicherte Ansichten, KI-Assistent | Seit 22.12. auf dem Server, in der Story noch nicht eingeplant. Den Knopf **KI-Assistent** in der Demo nicht öffnen, das Fenster verdeckt die Karte |
+| #186 | KI-Einschätzung je Region | Noch nicht gemergt, höchstens als Ausblick |
+| #191, #193 | Mitteilungen konsolidieren, gelesen/ungelesen | Für die Story nicht nötig. Werden sie vor der Demo gemergt, sieht die Glocke anders aus: 2.1 und 8.1 neu prüfen |
 | #165 | Lead-Export als CSV | Nur als API ohne Button, höchstens im Ausblick erwähnen |
 
 ---
