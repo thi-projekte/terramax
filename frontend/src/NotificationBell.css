@@ -46,14 +46,27 @@
     border-bottom: 1px solid var(--line);
 }
 
-.bell-heading {
-    display: block;
-    font-weight: 600;
-    color: var(--ink);
+/* Abschnittstitel mit „Alle gelesen“ in einer Zeile (#193) */
+.bell-header:has(> .bell-text-button) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
 }
 
+/* Abschnittstitel wie in der Ansicht „Mitteilungen“ in der Markenfarbe (#191) */
+.bell-heading {
+    display: block;
+    font-weight: 700;
+    color: var(--brand);
+}
+
+/* Zustelltag unter „Hinweise der Woche“ (#191) */
 .bell-subheading {
-    font-size: 14px;
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--muted);
 }
 
 .bell-list {
@@ -218,9 +231,39 @@
     color: var(--text);
 }
 
-.bell-chevron {
-    margin-left: auto;
+/* Hinweis (#192): der Text führt zum Ziel, der Pfeil daneben klappt die Details auf */
+.bell-zeile {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.bell-toggle:disabled {
+    cursor: default;
+}
+
+.bell-toggle:not(:disabled):hover .bell-reason {
+    text-decoration: underline;
+}
+
+.bell-aufklappen {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
     font-size: 14px;
+    cursor: pointer;
+}
+
+.bell-aufklappen:hover {
+    background: var(--line);
+}
+
+.bell-aufklappen:focus-visible {
+    outline: 2px solid var(--accent);
 }
 
 .bell-details {
@@ -262,4 +305,42 @@
 /* Neue Leads (#190): erster Abschnitt der Glocke, oben keine zweite Linie */
 .bell-panel > .bell-more:first-child {
     border-top: none;
+}
+
+/* Abschnitte je Art (#191): Hinweise der Woche, neue Leads */
+.bell-abschnitt + .bell-abschnitt {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+}
+
+/* Lila Linie unter den Abschnittstiteln wie in der Ansicht „Mitteilungen“ (#191) */
+.bell-abschnitt > .bell-header {
+    border-bottom: 2px solid var(--brand);
+}
+
+/* Weiter zur Ansicht „Mitteilungen“, wenn die Glocke nicht alle zeigt (#191) */
+.bell-alle {
+    display: block;
+    width: calc(100% - 32px);
+    margin: 8px 16px 12px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    background: var(--brand-bg);
+    color: var(--brand);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+}
+
+.bell-alle:hover {
+    background: var(--brand-ring);
+}
+
+.bell-alle:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
 }

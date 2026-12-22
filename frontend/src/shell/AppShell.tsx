@@ -2,13 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import keycloak from '../keycloak'
 import { ROLES, hasRole } from '../roles'
 import type { KartenFokus } from '../kartenFokus'
-import { loadDeliveryDay, saveDeliveryDay } from '../settings'
 import NotificationBell from '../NotificationBell'
 import MapAssistant from '../assistant/MapAssistant'
 import { AssistantMarketMapContext } from '../assistant/assistantMarketMapContext'
 import type { MarketSelection } from '../assistant/assistantMarketMap'
 import { readMapDeepLink } from '../kartenmenue/mapDeepLink'
-import SettingsMenu from '../SettingsMenu'
 import Kartenbereich from '../karte/Kartenbereich'
 import Schnellerfassung from '../lead/Schnellerfassung'
 import { useMitteilungen } from '../mitteilungen/mitteilungen'
@@ -18,6 +16,7 @@ import {
   MODE_LABEL,
   START_VIEW,
   hashFor,
+  inMode,
   liegtAufKarte,
   menueEintrag,
   navEntry,
@@ -41,8 +40,12 @@ function availableModes(): Mode[] {
 }
 
 function allowed(view: ViewId, modes: Mode[]): boolean {
-  const mode = navEntry(view).mode
-  return mode === null ? modes.length > 0 : modes.includes(mode)
+  return modes.some((m) => inMode(view, m))
+}
+
+// Bereich, in dem eine Ansicht geöffnet wird: der aktuelle, wenn sie dort erlaubt ist, sonst ihr eigener (#192)
+function zielMode(view: ViewId, current: Mode): Mode {
+  return inMode(view, current) ? current : (navEntry(view).mode ?? current)
 }
 
 const HANDY = '(max-width: 640px)'
@@ -74,7 +77,7 @@ export default function AppShell() {
   const [lastView, setLastView] = useState<Record<Mode, ViewId>>(() => {
     const fromHash = viewFromHash(window.location.hash)
     const start = { ...START_VIEW }
-    if (fromHash && allowed(fromHash, modes)) start[navEntry(fromHash).mode ?? mode] = fromHash
+    if (fromHash && allowed(fromHash, modes)) start[zielMode(fromHash, mode)] = fromHash
     return start
   })
   const view = lastView[mode]
@@ -116,7 +119,6 @@ export default function AppShell() {
     return () => window.removeEventListener('keydown', onKey)
   }, [navOpen])
 
-  const [deliveryDay, setDeliveryDay] = useState(() => loadDeliveryDay(username))
   // „Auf der Karte zeigen“ aus der Glocke (#131); beim Wechsel in eine andere Ansicht vergessen,
   // sonst flöge die Karte beim nächsten Öffnen wieder dorthin
   const [kartenFokus, setKartenFokus] = useState<KartenFokus | null>(null)
@@ -125,8 +127,8 @@ export default function AppShell() {
   // Kunde, Tour oder Protokoll aus einem Verweis (Tourdetails, Protokolle); wie leadFokus beim Wechsel vergessen
   const [fokus, setFokus] = useState<Fokus | null>(null)
 
-  // Neue Leads aus dem Vertrieb für den Dealer Principal (notification-service)
-  const mitteilungen = useMitteilungen(modes.includes('dealer'))
+  // Mitteilungen aus dem notification-service für alle (#191): Hinweise der Woche (Team) und neue Leads (Dealer Principal)
+  const mitteilungen = useMitteilungen(true)
 
   // Hash immer auf die aktuelle Ansicht setzen
   useEffect(() => {
@@ -136,7 +138,7 @@ export default function AppShell() {
   const goto = useCallback(
     (next: ViewId) => {
       if (!allowed(next, modes)) return
-      const nextMode = navEntry(next).mode ?? mode
+      const nextMode = zielMode(next, mode)
       setMode(nextMode)
       setLastView((prev) => ({ ...prev, [nextMode]: next }))
       setKartenFokus(null)
@@ -156,7 +158,7 @@ export default function AppShell() {
   // Ziel für alles, was etwas auf der Karte zeigt: ist sie schon zu sehen, bleibt der Bereich daneben offen
   const kartenZiel = aufKarte ? view : letzteKarte[mode]
 
-  // „Auf der Karte zeigen“: im aktuellen Bereich, wer beide Rollen hat, wechselt dafür nicht die Rolle
+  // „Auf der Karte zeigen“: bei der aktuellen Rolle. Wer beide hat, soll dafür nicht wechseln (#192)
   const zeigeAufKarte = useCallback(
     (ziel: Omit<KartenFokus, 'key'>) => {
       goto(kartenZiel)
@@ -165,16 +167,13 @@ export default function AppShell() {
     [goto, kartenZiel],
   )
 
-  // Leads gibt es nur für Sales Professionals; ohne die Rolle zeigt die Glocke keinen Knopf
-  const oeffneLead = useMemo(
-    () =>
-      modes.includes('sales')
-        ? (customerId: number) => {
-            goto('leads')
-            setLeadFokus({ customerId, key: Date.now() })
-          }
-        : undefined,
-    [goto, modes],
+  // „Lead öffnen“ aus Glocke und Mitteilungen: für Sales Professionals und Dealer Principals (#192)
+  const oeffneLead = useCallback(
+    (customerId: number) => {
+      goto('leads')
+      setLeadFokus({ customerId, key: Date.now() })
+    },
+    [goto],
   )
 
   // Verweise aus Tourdetails und Protokollen. Kunden und Protokolle gibt es nur im Vertrieb.
@@ -212,7 +211,7 @@ export default function AppShell() {
     const onHash = () => {
       const next = viewFromHash(window.location.hash)
       if (next && allowed(next, modes)) {
-        const nextMode = navEntry(next).mode ?? mode
+        const nextMode = zielMode(next, mode)
         setMode(nextMode)
         setLastView((prev) => ({ ...prev, [nextMode]: next }))
       }
@@ -231,6 +230,7 @@ export default function AppShell() {
       openCapture: () => setCaptureOpen(true),
       kartenFokus,
       leadFokus,
+      zeigeAufKarte,
       oeffneLead,
       fokus,
       oeffneKunde,
@@ -238,7 +238,18 @@ export default function AppShell() {
       oeffneProtokoll,
       mitteilungen,
     }),
-    [goto, kartenFokus, leadFokus, oeffneLead, fokus, oeffneKunde, oeffneTour, oeffneProtokoll, mitteilungen],
+    [
+      goto,
+      kartenFokus,
+      leadFokus,
+      zeigeAufKarte,
+      oeffneLead,
+      fokus,
+      oeffneKunde,
+      oeffneTour,
+      oeffneProtokoll,
+      mitteilungen,
+    ],
   )
 
   const applyAssistantMap = useCallback(
@@ -318,7 +329,8 @@ export default function AppShell() {
               <h1>{modes.length > 0 ? entry.label : 'TerraMax'}</h1>
               {modes.length > 0 && (
                 <div className="crumb">
-                  {MODE_LABEL[mode]} · {displayName}
+                  {MODE_LABEL[mode]}
+                  <span className="hide-sm"> · {displayName}</span>
                 </div>
               )}
             </div>
@@ -351,18 +363,10 @@ export default function AppShell() {
               />
             )}
             <NotificationBell
-              deliveryDay={deliveryDay}
               onZeigeAufKarte={zeigeAufKarte}
               onOeffneLead={oeffneLead}
-              mitteilungen={modes.includes('dealer') ? mitteilungen : undefined}
+              mitteilungen={mitteilungen}
               onAlleMitteilungen={() => goto('mitteilungen')}
-            />
-            <SettingsMenu
-              deliveryDay={deliveryDay}
-              onDeliveryDayChange={(day) => {
-                setDeliveryDay(day)
-                saveDeliveryDay(username, day)
-              }}
             />
           </header>
           {karteNoetig && (

@@ -61,13 +61,18 @@ services:
       TERRAMAX_CRM_SEED_ENABLED: ${TERRAMAX_CRM_SEED_ENABLED:-true}
       # Bewertung der Empfehlungen (#131): off (Standard) oder llm, siehe terramax-service/README.md
       TERRAMAX_JUDGE_MODE: ${TERRAMAX_JUDGE_MODE:-off}
+      # Hinweise der Woche nach Kafka (#191, docs/kafka/README.md)
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     depends_on:
       terramax-db:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
     networks:
       # Netzwerkname geklärt (#63): auf dem Server existiert nginx-proxy-manager (Portainer → Networks), nicht nginx-reverse-proxy
       - nginx-proxy-manager   # erreichbar für den Nginx Proxy Manager
       - terramax-intern       # erreicht die Datenbank
+      - kafka-intern          # publiziert Hinweis-Events
 
   terramax-db:
     # Feste Hauptversion, gleich wie die Dev Services in Tests und lokal
@@ -254,11 +259,15 @@ services:
     command:
       - |
         set -e
-        for topic in terramax.process.events terramax.speech.events; do
+        for topic in terramax.process.events terramax.speech.events terramax.alert.events; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
             --topic "$$topic" --partitions 3 --replication-factor 1 \
             --config retention.ms=604800000
         done
+        # Gelesen-/Archiv-Status je User und Mitteilung (#193): compacted, Kafka behält den letzten Stand je Key dauerhaft
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+          --topic terramax.notification.status --partitions 3 --replication-factor 1 \
+          --config cleanup.policy=compact
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
     networks:
       - kafka-intern

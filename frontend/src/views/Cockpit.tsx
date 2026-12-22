@@ -54,9 +54,9 @@ export default function Cockpit() {
       </div>
 
       <Card title="Nächste beste Aktionen" sub="Automatisch priorisiert – Begründung jeweils aufklappbar">
+        {/* Braucht eine REST-Schnittstelle zur Besuchspriorisierung, siehe docs/vision/BACKLOG-UI.md */}
         <ComingSoon title="Empfehlungen folgen">
-          Priorisierte Empfehlungen mit Begründung und Konfidenz brauchen eine REST-Schnittstelle zur
-          Besuchspriorisierung (siehe docs/vision/BACKLOG-UI.md).
+          Hier erscheinen bald priorisierte Besuchsempfehlungen mit Begründung und Konfidenz.
         </ComingSoon>
       </Card>
 

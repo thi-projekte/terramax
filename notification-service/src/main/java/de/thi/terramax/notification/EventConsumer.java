@@ -36,9 +36,20 @@ public class EventConsumer {
         handle(json);
     }
 
+    @Incoming("alert-events")
+    public void onAlertEvent(String json) {
+        handle(json);
+    }
+
     void handle(String json) {
         try {
             CloudEvent event = mapper.readValue(json, CloudEvent.class);
+            if (event.id() != null && event.forTeam()) {
+                // Hinweise der Woche (#191): an das ganze Team, kein einzelner Empfänger
+                deliver(NotificationStore.teamKey(event.dealerid()),
+                        new Notification(event.id(), event.type(), event.time(), event.subject(), null, event.data()));
+                return;
+            }
             if (event.id() == null || event.userid() == null) {
                 LOG.warn("Event ohne id oder userid übersprungen");
                 return;

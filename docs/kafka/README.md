@@ -27,6 +27,8 @@ Ein Topic je publizierendem Service. Die Art des Events steht im Feld `type`, ni
 |---|---|---|---|---|---|
 | `terramax.process.events` | `process-engine` (CIB Seven) | `notifications` | `processInstanceId` | 3 | 7 Tage |
 | `terramax.speech.events` | `speech-service` | `notifications` | `visitId` | 3 | 7 Tage |
+| `terramax.alert.events` | `terramax-service` | `notifications` | `dealerId` | 3 | 7 Tage |
+| `terramax.notification.status` | `notifications` | `notifications` | `<userid>:<Mitteilungs-ID>` | 3 | dauerhaft (compacted: letzter Stand je Key) |
 
 - **Key:** Alle Events einer Tour bzw. eines Besuchs landen in derselben Partition und bleiben dadurch in Reihenfolge.
 - **Anlegen:** Topics legt nur der Container `kafka-init` an (Root-`docker-compose.yml`), automatisches Anlegen ist abgeschaltet. Ein neues Topic wird dort **und** hier eingetragen.
@@ -45,7 +47,7 @@ Jede Nachricht ist ein [CloudEvent 1.0](https://github.com/cloudevents/spec/blob
 | `time` | ja | Zeitpunkt des Ereignisses, ISO 8601 in UTC |
 | `subject` | ja | ID des betroffenen Objekts, entspricht dem Kafka-Key |
 | `userid` | ja | Keycloak-`sub` des Sales Professional, an den sich das Event richtet. Danach stellt `notifications` zu. |
-| `audience` | nein | `"dealer"`: Das Event geht zusätzlich an alle Dealer Principals des Händlers `dealerid`. Bisher nur bei `lead.captured`. |
+| `audience` | nein | `"dealer"`: Das Event geht zusätzlich an alle Dealer Principals des Händlers `dealerid` (bei `lead.captured`). `"team"`: Das Event geht an alle Nutzer des Händlers `dealerid` (Sales und Dealer Principals), `userid` entfällt (bei `alert.weekly`). |
 | `dealerid` | nein | Claim `dealer_id` des Auslösers; nur zusammen mit `audience` |
 | `datacontenttype` | ja | immer `"application/json"` |
 | `data` | ja | Nutzdaten je Typ, siehe unten |
@@ -136,6 +138,35 @@ Beispiel `data` für `transcription.completed`:
 }
 ```
 
+## Hinweis-Events (`terramax.alert.events`)
+
+Die Hinweise der Woche (#131) erzeugt der terramax-service jeden Montag um 06:00 (Europe/Vienna) je Händler und schickt jeden sichtbaren Hinweis als eigenes Event (#191). Nach einem Neustart holt er die laufende Woche nach. Die `id` ist fest (`alert:<dealerId>:<Zustelltag>:<Art>-<Kunden-ID>`), ein erneut gesendeter Hinweis ist also ein Duplikat und wird ignoriert.
+
+| `type` | Wann | `data` |
+|---|---|---|
+| `de.thi.terramax.alert.weekly` | Montag 06:00 und beim Start für die laufende Woche | `deliveredOn` (Datum), `kind` (`follow_up`, `skipped_visit`, `new_lead`, `long_unvisited`), `label`, `customerId`, `customerName`, `region`, `lead`, `reason`, `basedOn` (Liste), `source`, `confidence` (`level`, `score`, `reason`), `latitude`, `longitude`, `crmUrl`, `placement` (`shown` oder `more`) |
+
+Ausgeblendete Hinweise (Konfidenz zu niedrig) werden nicht gesendet.
+
+## Status-Events (`terramax.notification.status`)
+
+Producer und Consumer ist `notifications` selbst (#193). Markiert ein User eine Mitteilung als gelesen, ungelesen oder archiviert, schreibt der Service den neuen Stand als Event; nach einem Neustart liest er das Topic von vorn und kennt den Status wieder. So gilt der Status geräteübergreifend, und `notifications` braucht keine Datenbank.
+
+Key ist `<userid>:<Mitteilungs-ID>`, `subject` die ID der Mitteilung, `userid` der Keycloak-`sub` des Users, dem der Status gehört. Der Status gilt je User: Liest ein Dealer Principal einen Lead, bleibt er für die anderen Dealer Principals des Händlers ungelesen. Das Topic ist *compacted*: Kafka behält je Key nur das neueste Event, dafür ohne Ablauf nach 7 Tagen. Jedes Event trägt deshalb den vollständigen Stand, nicht nur die Änderung.
+
+| `type` (Präfix `de.thi.terramax.notification.`) | Wann | `data` |
+|---|---|---|
+| `status.changed` | User markiert gelesen/ungelesen, archiviert bzw. holt aus dem Archiv zurück, klickt die Mitteilung an | `read`, `archived` |
+
+Beispiel `data`:
+
+```json
+{
+  "read": true,
+  "archived": false
+}
+```
+
 ## Betrieb
 
 Kafka läuft im gemeinsamen Stack (Root-`docker-compose.yml`) und besteht aus drei Containern:
@@ -143,7 +174,7 @@ Kafka läuft im gemeinsamen Stack (Root-`docker-compose.yml`) und besteht aus dr
 | Container | Was er ist | Läuft | Erreichbar |
 |---|---|---|---|
 | `kafka` | Der eigentliche Kafka-Server (Broker). Nimmt Nachrichten von den Producern an, speichert sie in den Topics und liefert sie an die Consumer aus. Läuft im KRaft-Modus, verwaltet sich also selbst und braucht keinen ZooKeeper. | dauerhaft | nur im Netzwerk `kafka-intern` unter `kafka:9092`, kein Port nach außen |
-| `kafka-init` | Hilfscontainer, der beim Deploy die beiden Topics `terramax.process.events` und `terramax.speech.events` anlegt (Bedeutung siehe [Topics](#topics)). Er wartet, bis `kafka` bereit ist, legt fehlende Topics an (vorhandene bleiben unverändert) und beendet sich danach. Der Status *Exited (0)* ist deshalb richtig und kein Fehler. | nur kurz beim Deploy | – |
+| `kafka-init` | Hilfscontainer, der beim Deploy die Topics `terramax.process.events`, `terramax.speech.events`, `terramax.alert.events` und `terramax.notification.status` anlegt (Bedeutung siehe [Topics](#topics)). Er wartet, bis `kafka` bereit ist, legt fehlende Topics an (vorhandene bleiben unverändert) und beendet sich danach. Der Status *Exited (0)* ist deshalb richtig und kein Fehler. | nur kurz beim Deploy | – |
 | `kafka-ui` | Weboberfläche für Entwickler ([Kafbat UI](https://github.com/kafbat/kafka-ui)). Zeigt Topics, Nachrichten und Consumer-Gruppen an und kann zum Testen Nachrichten senden und Topics anlegen. Für den Betrieb der Services nicht nötig. | dauerhaft | über den Nginx Proxy Manager (`kafka-ui:8080`), nur mit Login |
 
 Die Daten von `kafka` liegen im Volume `terramax-kafka-data` und überleben einen Redeploy.

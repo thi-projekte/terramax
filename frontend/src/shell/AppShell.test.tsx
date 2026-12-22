@@ -32,17 +32,23 @@ vi.mock('../roles', () => ({
   ROLES: { SALES_PROFESSIONAL: 'sales', DEALER_PRINCIPAL: 'dealer' },
   hasRole: (rolle: string) => karte.rollen.includes(rolle)
 }))
-vi.mock('../SettingsMenu', () => ({ default: () => null }))
 vi.mock('../lead/Schnellerfassung', () => ({ default: () => <p>Erfassen</p> }))
 vi.mock('../views/TourView', () => ({ default: () => <p>Tourseite</p> }))
 vi.mock('../NotificationBell', () => ({
-  default: ({ onZeigeAufKarte }: { onZeigeAufKarte: (z: Omit<KartenFokus, 'key'>) => void }) => (
-    <button
-      type="button"
-      onClick={() => onZeigeAufKarte({ name: 'Hof', region: null, anlass: 'Test', latitude: 48, longitude: 15, crmUrl: null })}
-    >
-      Auf der Karte zeigen
-    </button>
+  default: (props: { onZeigeAufKarte: (z: Omit<KartenFokus, 'key'>) => void; onOeffneLead: (id: number) => void }) => (
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          props.onZeigeAufKarte({ name: 'Hof', region: null, anlass: 'Test', latitude: 48, longitude: 15, crmUrl: null })
+        }
+      >
+        Auf der Karte zeigen
+      </button>
+      <button type="button" onClick={() => props.onOeffneLead(7)}>
+        Lead aus der Glocke öffnen
+      </button>
+    </>
   )
 }))
 vi.mock('../assistant/MapAssistant', () => ({
@@ -65,7 +71,17 @@ vi.mock('../api/terramaxApi', async (original) => ({
 }))
 vi.mock('../mitteilungen/mitteilungen', async (original) => ({
   ...(await original<typeof import('../mitteilungen/mitteilungen')>()),
-  useMitteilungen: () => ({ eintraege: [], ungelesen: 0, error: null, loading: false, reload: () => {}, alleGelesen: () => {} })
+  useMitteilungen: () => ({
+    eintraege: [],
+    archiviert: [],
+    ungelesen: 0,
+    error: null,
+    speicherFehler: null,
+    loading: false,
+    reload: () => {},
+    markieren: () => {},
+    alleGelesen: () => {}
+  })
 }))
 
 function start(hash: string, ...rollen: string[]) {
@@ -128,6 +144,18 @@ describe('Eine Karte in der App (#194)', () => {
     await user.click(screen.getByRole('button', { name: 'Lead im Popup öffnen' }))
     expect(await screen.findByRole('heading', { name: 'Testhof' })).toBeTruthy()
     expect(kartenRahmen().hidden).toBe(false)
+    expect(karte).toMatchObject({ auf: 1, ab: 0 })
+  })
+
+  it('öffnet als Dealer einen Lead aus der Glocke neben der Karte, ohne die Rolle zu wechseln (#192)', async () => {
+    const user = start('#/lagebild', 'sales', 'dealer')
+    await user.click(screen.getByRole('button', { name: 'Lead aus der Glocke öffnen' }))
+    expect(await screen.findByRole('heading', { name: 'Testhof' })).toBeTruthy()
+    expect(karte.props.rolle).toBe('dealer')
+    expect(reiter().getByRole('button', { name: 'Leads & Kunden' }).className).toBe('on')
+    expect(menue().getByRole('button', { name: 'Karte' }).getAttribute('aria-current')).toBe('page')
+    await user.click(reiter().getByRole('button', { name: 'Mitteilungen' }))
+    expect(karte.props.rolle).toBe('dealer')
     expect(karte).toMatchObject({ auf: 1, ab: 0 })
   })
 

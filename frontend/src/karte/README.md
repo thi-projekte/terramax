@@ -7,10 +7,12 @@ bleibt danach eingehängt. Früher hatte jede von sechs Ansichten ihre eigene Ka
 
 | Rolle | Reiter neben der Karte (Adresse) | ersetzt |
 |---|---|---|
-| Sales Professional | Mein Gebiet (`#/cockpit`), Leads & Kunden (`#/leads`), Nur Karte (`#/karte`) | Cockpit, Marktkarte, Leads-Seite |
-| Dealer Principal | Lagebild (`#/lagebild`), Erreichbarkeit & Standorte (`#/erreichbarkeit`), Mitteilungen (`#/mitteilungen`), Nur Karte (`#/strategie`) | Lagebild, Strategische Karte, Erreichbarkeit, Standortsimulation |
+| Sales Professional | Mein Gebiet (`#/cockpit`), Leads & Kunden (`#/leads`), Mitteilungen (`#/mitteilungen`), Nur Karte (`#/karte`) | Cockpit, Marktkarte, Leads- und Mitteilungsseite |
+| Dealer Principal | Lagebild (`#/lagebild`), Erreichbarkeit & Standorte (`#/erreichbarkeit`), Mitteilungen (`#/mitteilungen`), Nur Karte (`#/strategie`) | Lagebild, Strategische Karte, Erreichbarkeit, Standortsimulation, Mitteilungsseite |
 
 - In der Seitenleiste gibt es je Rolle einen Eintrag „Karte“. Er führt zu dem Bereich zurück, der zuletzt offen war.
+- Öffnet ein Dealer Principal einen Lead (z. B. aus einer Mitteilung, #192), kommt der Reiter „Leads & Kunden“ dazu, solange
+  er offen ist.
 - Alle alten Adressen gelten weiter, `#/standort` führt zu „Erreichbarkeit & Standorte“. Kartenlinks (`?mapConfig=…`) aus
   dem MCP-Server funktionieren wie bisher.
 - Besuchstour, Protokolle und die übrigen Seiten liegen über der Karte: Sie ist dort nur ausgeblendet. Die kleine Karte der

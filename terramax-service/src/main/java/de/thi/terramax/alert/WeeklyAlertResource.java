@@ -82,18 +82,7 @@ public class WeeklyAlertResource {
     public WeeklyAlertsDto get(
             @Parameter(description = "Zustelltag (JJJJ-MM-TT), ohne Angabe heute (Europe/Vienna). Höchstens 6 Tage zurück", example = "2026-11-30") @QueryParam("deliveredOn") String deliveredOn) {
         String dealerId = user.requireDealerId();
-        LocalDate date = deliveredOn(deliveredOn);
-        List<WeeklyAlert> alerts = service.alerts(dealerId, date);
-
-        Set<Long> ids = alerts.stream().map(a -> a.customerId).collect(Collectors.toSet());
-        Map<Long, Customer> customers = ids.isEmpty() ? Map.of()
-                : Customer.<Customer> list("id in ?1", ids).stream()
-                        .collect(Collectors.toMap(c -> c.id, Function.identity()));
-        Dealer dealer = Dealer.findById(dealerId);
-        return new WeeklyAlertsDto(dealerId, dealer == null ? null : dealer.name, date,
-                alerts.stream().anyMatch(a -> a.score != null), list(alerts, Placement.PLAN, customers),
-                list(alerts, Placement.ALTERNATIVE, customers),
-                (int) alerts.stream().filter(a -> a.placement == Placement.HIDDEN).count());
+        return service.weekly(dealerId, deliveredOn(deliveredOn));
     }
 
     private LocalDate deliveredOn(String value) {
@@ -114,25 +103,5 @@ public class WeeklyAlertResource {
             throw ApiErrors.badRequest("deliveredOn darf höchstens " + MAX_AGE_DAYS + " Tage zurückliegen");
         }
         return date;
-    }
-
-    /** Hinweise eines Platzes: sichtbare nach Rang, „Mehr anzeigen“ beste Note zuerst (wie gespeichert sortiert). */
-    private static List<AlertDto> list(List<WeeklyAlert> alerts, Placement placement, Map<Long, Customer> customers) {
-        Stream<WeeklyAlert> stream = alerts.stream().filter(a -> a.placement == placement);
-        if (placement == Placement.ALTERNATIVE) {
-            stream = stream.sorted(Comparator
-                    .comparing((WeeklyAlert a) -> a.score == null ? 0 : a.score, Comparator.reverseOrder())
-                    .thenComparingInt(a -> a.rank));
-        }
-        return stream.map(a -> toDto(a, customers.get(a.customerId))).toList();
-    }
-
-    private static AlertDto toDto(WeeklyAlert a, Customer customer) {
-        return new AlertDto(a.kind.value() + "-" + a.customerId, a.kind.value(), a.kind.label(), a.customerId,
-                customer == null ? null : customer.name, customer == null ? null : customer.region,
-                customer != null && customer.status.isOpenLead(), a.reason, a.basedOnList(),
-                a.kind.source(), new RecommendationConfidence(a.confidence.value(), a.score, a.judgeReason),
-                customer == null ? null : customer.latitude, customer == null ? null : customer.longitude,
-                customer == null ? null : customer.crmUrl);
     }
 }

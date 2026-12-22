@@ -500,7 +500,7 @@ type Props = Readonly<{
   height?: string
   /** Bereich „Fahrzeit“ (60 Min.) mit Standortsimulation im Kartenmenü anzeigen (Dealer-Sichten) */
   showCoverage?: boolean
-  /** Versorgungslücken erst zeigen, wenn die Fahrzeitzonen an sind (Strategische Karte) */
+  /** Versorgungslücken erst zeigen, wenn die Fahrzeitzonen an sind */
   gapsOnlyWithZones?: boolean
   /** Kunde, den die Karte zeigen soll („Auf der Karte zeigen“ in der Glocke, #131) */
   fokus?: KartenFokus | null

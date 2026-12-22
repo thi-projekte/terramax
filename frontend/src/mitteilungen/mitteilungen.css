@@ -1,6 +1,32 @@
 .mitteilungen { list-style: none; margin: 0; padding: 0; }
 .mitteilung { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
 .mitteilung:last-child { border-bottom: none; }
-.mitteilung-text { flex: 1; min-width: 0; }
-.mitteilung.ungelesen .mitteilung-text > div:first-child { font-weight: 600; }
+.mitteilung-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mitteilung.ungelesen .mitteilung-text > :first-child { font-weight: 600; }
 .nav .badge { margin-left: auto; }
+
+/* Die ganze Mitteilung ist klickbar und führt zum Ziel (#192) */
+.mitteilung-link { padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mitteilung:has(.mitteilung-link):hover { background: var(--panel-2); }
+.mitteilung-link:hover .strong { text-decoration: underline; }
+.mitteilung-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+
+/* Gelesen/ungelesen und archivieren/zurückholen (#193) */
+.mitteilung-aktionen { display: flex; gap: 6px; flex-shrink: 0; }
+@media (max-width: 640px) { .mitteilung { flex-wrap: wrap; } }
+
+/* Filterzeile: Status links, Art daneben, mit Abstand zu den Abschnitten (#191) */
+.mitteilungen-filterzeile { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+
+/* Abschnitte je Art (#191), Reihenfolge wie in der Glocke, deutlich voneinander getrennt */
+.mitteilungen-abschnitt + .mitteilungen-abschnitt { margin-top: 28px; }
+.mitteilungen-abschnitt > h3 {
+  margin: 0 0 4px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--brand);
+  color: var(--brand);
+  font-size: 15px;
+  font-weight: 700;
+}
+/* Zustelltag hinter der Überschrift bleibt grau */
+.mitteilungen-abschnitt > h3 .muted { font-weight: 400; }

@@ -429,7 +429,7 @@ Ort und Zeit jeder Szene stehen auf dem Bühnenbild. So versteht das Publikum di
 - **Achtung:**
   - Nach **Aufnahme starten** kann es ein paar Sekunden dauern: erst sprechen, wenn „Aufnahme läuft“ dasteht. Die Aufnahme ist auf 2:00 begrenzt.
   - Plan B ist **Ohne Sprachnotiz weiter**: Das Protokoll aus Anhang A einfügen. Dieser Weg ist am 15.12. lokal getestet.
-  - Die Handy-Ansicht ist seit PR 215 sauber: Jeder Schritt passt auf einen Bildschirm (am 15.12. im Browser in Handygröße geprüft). Auf einem **echten** Handy hat es noch niemand getestet.
+  - Die Handy-Ansicht ist seit PR 215 sauber: Jeder Schritt passt auf einen Bildschirm (am 15.12. im Browser in Handygröße geprüft). Am 22.12. sind alle Sales-Seiten bei 394 px Breite nachgeprüft: Protokolle springen zu den Details, die Tourroute zeigt die ganze Route, die Tourhistorie zeigt die 5 neuesten Touren, Tippflächen sind mindestens 40 px groß (Branch `fix/196-handy-demo`). Sprachnotiz und Protokoll prüfen wurden dabei nicht getestet. Auf einem **echten** Handy hat es noch niemand getestet.
   - Klappt das Spiegeln nicht, denselben Schritt im Laptop-Fenster „Sales“ zeigen.
 
 ![Aufnahme läuft](bilder/5-1-aufnahme.jpg) ![Protokoll](bilder/5-1-protokoll.jpg)

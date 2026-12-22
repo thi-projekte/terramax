@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NAV, istKartenHash, kartenReiter, liegtAufKarte, menueEintrag, viewFromHash } from './navigation'
+import { NAV, inMode, istKartenHash, kartenReiter, liegtAufKarte, menueEintrag, viewFromHash } from './navigation'
 
 describe('Navigation mit einer Karte (#194)', () => {
   it('hat je Rolle genau einen Karteneintrag in der Seitenleiste', () => {
@@ -29,7 +29,9 @@ describe('Navigation mit einer Karte (#194)', () => {
   })
 
   it('zeigt die Reiter der Rolle, „Nur Karte“ zuletzt', () => {
-    expect(kartenReiter('sales', 'cockpit').map((n) => n.reiter)).toEqual(['Mein Gebiet', 'Leads & Kunden', 'Nur Karte'])
+    expect(kartenReiter('sales', 'cockpit').map((n) => n.reiter)).toEqual([
+      'Mein Gebiet', 'Leads & Kunden', 'Mitteilungen', 'Nur Karte'
+    ])
     expect(kartenReiter('dealer', 'lagebild').map((n) => n.reiter)).toEqual([
       'Lagebild', 'Erreichbarkeit & Standorte', 'Mitteilungen', 'Nur Karte'
     ])
@@ -39,5 +41,14 @@ describe('Navigation mit einer Karte (#194)', () => {
     expect(menueEintrag('cockpit', 'sales')).toBe('karte')
     expect(menueEintrag('erreichbarkeit', 'dealer')).toBe('strategie')
     expect(menueEintrag('leads', 'sales')).toBe('leads')
+  })
+
+  it('öffnet Leads aus einer Mitteilung auch als Dealer neben der Karte (#192), sonst ohne Reiter', () => {
+    expect(inMode('leads', 'dealer')).toBe(true)
+    expect(kartenReiter('dealer', 'leads').map((n) => n.reiter)).toEqual([
+      'Lagebild', 'Erreichbarkeit & Standorte', 'Mitteilungen', 'Leads & Kunden', 'Nur Karte'
+    ])
+    expect(kartenReiter('dealer', 'lagebild').map((n) => n.id)).not.toContain('leads')
+    expect(menueEintrag('leads', 'dealer')).toBe('strategie')
   })
 })

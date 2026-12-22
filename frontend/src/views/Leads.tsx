@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getCustomers, getLeads, type Customer, type Lead } from '../api/terramaxApi'
 import { useApi } from '../api/useApi'
 import { useKartenAktionen } from '../karte/kartenWerkzeug'
@@ -23,8 +23,17 @@ export default function Leads() {
     setFokusTab(leadFokus.key)
     setTab('leads')
   }
+  // Kunde, den der Reiter „Kunden“ öffnen soll: aus Tour oder Protokoll (#181–#183) oder ein Lead aus einer Mitteilung,
+  // der inzwischen Kunde ist (#192)
+  const [kundenFokus, setKundenFokus] = useState<Fokus | null>(null)
   if (fokus?.art === 'kunde' && fokus.key !== fokusTab) {
     setFokusTab(fokus.key)
+    setKundenFokus({ customerId: fokus.id, key: fokus.key })
+    setTab('kunden')
+  }
+  const nichtAlsLead = (ziel: Fokus) => {
+    if (kundenFokus?.key === ziel.key) return
+    setKundenFokus(ziel)
     setTab('kunden')
   }
   return (
@@ -37,10 +46,13 @@ export default function Leads() {
           Kunden
         </button>
       </div>
-      {tab === 'leads' ? <LeadTable /> : <CustomerTable />}
+      {tab === 'leads' ? <LeadTable onNichtGefunden={nichtAlsLead} /> : <CustomerTable fokus={kundenFokus} />}
     </section>
   )
 }
+
+/** Ein Klick auf „Lead öffnen“ bzw. „Kunde öffnen“: welcher Kunde, und je Klick ein eigener Schlüssel */
+type Fokus = { customerId: number; key: number }
 
 function matches(query: string, ...fields: (string | null | undefined)[]): boolean {
   const q = query.trim().toLowerCase()
@@ -71,7 +83,7 @@ function passt(filter: StatusFilter, lead: Lead): boolean {
   }
 }
 
-function LeadTable() {
+function LeadTable({ onNichtGefunden }: { onNichtGefunden?: (fokus: Fokus) => void }) {
   const { data, error, loading, reload } = useApi(getLeads)
   const { leadFokus } = useShell()
   const [query, setQuery] = useState('')
@@ -84,14 +96,29 @@ function LeadTable() {
   // „Lead öffnen“ aus der Glocke: Detail öffnen und Filter so setzen, dass er in der Liste sichtbar ist. Je Klick
   // nur einmal (beim Rendern angepasst), sonst holte jedes Neuladen der Liste den Lead wieder nach vorn.
   const [fokusErledigt, setFokusErledigt] = useState<number | null>(null)
+  const [nichtGefunden, setNichtGefunden] = useState<Fokus | null>(null)
+  // Fehlt der Lead, ist die Liste vielleicht nur veraltet (Ansicht war offen, als er erfasst wurde): einmal neu laden
+  // und erst nach der neuen Antwort (`alt` ist die bisherige) zu den Kunden wechseln
+  const [nachgeladen, setNachgeladen] = useState<{ key: number; alt: Lead[] } | null>(null)
   if (leadFokus && data && leadFokus.key !== fokusErledigt) {
-    setFokusErledigt(leadFokus.key)
     const lead = data.find((l) => l.customerId === leadFokus.customerId)
     if (lead) {
+      setFokusErledigt(leadFokus.key)
       setSelected(lead)
       if (!passt(status, lead)) setStatus('ALLE')
+    } else if (nachgeladen?.key !== leadFokus.key) {
+      setNachgeladen({ key: leadFokus.key, alt: data })
+      reload()
+    } else if (data !== nachgeladen.alt) {
+      setFokusErledigt(leadFokus.key)
+      setNichtGefunden(leadFokus)
     }
   }
+  // Nicht mehr in der Leadliste (zum Kunden gemacht): Leads() wechselt zu den Kunden (#192). Im Effekt, weil sich
+  // dabei die übergeordnete Komponente ändert
+  useEffect(() => {
+    if (nichtGefunden) onNichtGefunden?.(nichtGefunden)
+  }, [nichtGefunden, onNichtGefunden])
 
   const rows = useMemo(
     () =>
@@ -223,19 +250,18 @@ function LeadTable() {
   )
 }
 
-function CustomerTable() {
+function CustomerTable({ fokus }: { fokus?: Fokus | null }) {
   const { data, error, loading } = useApi(getCustomers)
-  const { fokus } = useShell()
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Customer | null>(null)
 
-  // „Kunden öffnen“ aus Tourdetails oder Protokoll: Drawer öffnen, je Klick einmal
+  // Kunde aus Mitteilung (#192), Tour oder Protokoll öffnen; je Klick nur einmal, beim Rendern angepasst
   const [fokusErledigt, setFokusErledigt] = useState<number | null>(null)
-  if (fokus?.art === 'kunde' && data && fokus.key !== fokusErledigt) {
+  if (fokus && data && fokus.key !== fokusErledigt) {
     setFokusErledigt(fokus.key)
-    const kunde = data.find((c) => c.id === fokus.id)
-    if (kunde) setSelected(kunde)
+    setSelected(data.find((c) => c.id === fokus.customerId) ?? null)
   }
+  const fehlt = fokus != null && data != null && !data.some((c) => c.id === fokus.customerId)
 
   const rows = useMemo(
     () => (data ?? []).filter((c) => matches(query, c.name, c.city, c.region, c.externalId, c.segment)),
@@ -260,6 +286,7 @@ function CustomerTable() {
         />
       </div>
       <div className="card-b">
+        {fehlt && <p className="notice">Dieser Kunde ist nicht mehr vorhanden.</p>}
         <Loading error={error} loading={loading} />
         {data && (
           <div className="tbl-wrap">
