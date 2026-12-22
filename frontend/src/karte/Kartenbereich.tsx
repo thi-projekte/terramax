@@ -68,6 +68,14 @@ export default function Kartenbereich({
     if (zumBereich && window.matchMedia(GESTAPELT).matches) reiterRef.current?.scrollIntoView({ block: 'start' })
   }, [bereich, sichtbar])
 
+  // Handy: Die Reiter sind breiter als der Bildschirm. Den offenen in die Mitte rücken, sonst liegt er im Aus
+  useEffect(() => {
+    const leiste = reiterRef.current
+    const offen = leiste?.querySelector<HTMLElement>('.on')
+    if (!sichtbar || !leiste || !offen) return
+    leiste.scrollLeft = offen.offsetLeft - leiste.offsetLeft - (leiste.clientWidth - offen.offsetWidth) / 2
+  }, [bereich, mode, sichtbar])
+
   const nurKarte = istNurKarte(bereich)
   const klassen = ['karten-bereich', nurKarte && 'nur-karte', breit && !nurKarte && 'breit'].filter(Boolean).join(' ')
 

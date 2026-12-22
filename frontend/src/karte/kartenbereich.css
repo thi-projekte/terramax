@@ -53,13 +53,16 @@
   .karten-flaeche { order: 0; flex: none; }
   .karten-flaeche > .km-host { height: auto; }
   .karten-reiter { order: 1; flex: none; border-top: 1px solid var(--line); }
-  .karten-panel { order: 2; flex: none; overflow: visible; border-left: 0; }
+  /* Mindesthöhe: Beim Sprung zum Bereich ist sein Inhalt oft noch nicht geladen, die Seite wäre sonst zu kurz dafür */
+  .karten-panel { order: 2; flex: none; overflow: visible; border-left: 0; min-height: calc(100dvh - 100px); }
   .karten-reiter .karten-breite { display: none; }
 }
 
 /* Handy: hier scrollt die ganze Seite unter der festen Kopfzeile */
 @media (max-width: 640px) {
   .karten-bereich, .karten-bereich.breit, .karten-bereich.nur-karte { overflow: visible; }
+  /* ohne Bereich darunter füllt die Karte den Platz zwischen Kopfzeile, Kartenmenü und Reitern */
+  .karten-bereich.nur-karte { --karten-hoehe: max(320px, calc(100dvh - 160px)); }
   .karten-reiter { padding: 0 8px; scroll-margin-top: 58px; }
   .karten-reiter button { min-height: 44px; }
   .karten-panel { padding: 12px; }
