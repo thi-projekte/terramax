@@ -32,7 +32,7 @@ services:
 
   terramax-service:
     # Image aus .github/workflows/terramax-service.yml
-    image: ghcr.io/thi-projekte/terramax-terramax-service:${TERRAMAX_SERVICE_TAG:-0.2.2}
+    image: ghcr.io/thi-projekte/terramax-terramax-service:${TERRAMAX_SERVICE_TAG:-0.3.0}
     restart: unless-stopped
     environment:
       TERRAMAX_FRONTEND_URL: ${TERRAMAX_FRONTEND_URL:-https://terramax.winfprojekt.de}
@@ -120,7 +120,7 @@ services:
 
   frontend:
     # Feste Release-Version (Git-Tag frontend-x.y.z); neue Version siehe frontend/README.md
-    image: ghcr.io/thi-projekte/terramax-frontend:0.3.2
+    image: ghcr.io/thi-projekte/terramax-frontend:0.4.0
     restart: unless-stopped
     networks:
       - nginx-proxy-manager   # erreichbar für den Nginx Proxy Manager
