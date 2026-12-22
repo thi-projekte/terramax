@@ -64,3 +64,31 @@ gespeichert werden.
 - Beide Builds erfolgreich
 - Frontend-Lint: 0 Fehler, 7 Warnungen
 - Flyway-Migrationen V1 bis V13 erfolgreich
+
+## Server-Deployment
+
+Der Outlook-Prototyp unterstützt zwei Callback-Adressen:
+
+- Lokal: http://localhost:8088/outlook/callback
+- Server: https://terramax-service.winfprojekt.de/outlook/callback
+
+Beide Adressen müssen in Microsoft Entra registriert sein.
+Die Zugangsdaten werden ausschließlich über Portainer
+als Umgebungsvariablen bereitgestellt.
+
+Die HTTPS-Variante verwendet Secure-Cookies.
+Die bestehende PKCE- und State-Prüfung bleibt erhalten.
+
+Das festgelegte Testpostfach bleibt bestehen.
+Nach einem Backend-Neustart ist eine erneute Verbindung nötig.
+Die Integration bleibt ein Testpostfach-Prototyp,
+keine produktive Mehrbenutzer-Mailintegration.
+
+Aktuelle Datenbankmigrationen:
+- V11: Protokoll-Follow-up-Status
+- V12: Follow-up-Aufgaben
+- V13: E-Mail-Historie
+- V14: Outlook-Korrelation
+
+Deployment-Stand: 580 erfolgreiche Backend-Tests.
+Der vollständige Outlook-Test auf dem Server steht noch aus.

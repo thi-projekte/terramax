@@ -54,11 +54,12 @@ public class OutlookResource {
     @Inject
     ObjectMapper mapper;
 
-    // Local Outlook prototype: fixed test mailbox and localhost callback.
-    // Server deployment requires a separate OAuth configuration.
+    // Outlook prototype with a fixed test mailbox and approved callback URLs.
     private static final String EXPECTED_MAILBOX = "terramax.sales@outlook.com";
 
-    private static final String REDIRECT_URI = "http://localhost:8088/outlook/callback";
+    private static final String LOCAL_REDIRECT_URI = "http://localhost:8088/outlook/callback";
+
+    private static final String SERVER_REDIRECT_URI = "https://terramax-service.winfprojekt.de/outlook/callback";
 
     private static final String AUTHORITY = "https://login.microsoftonline.com/consumers";
 
@@ -102,8 +103,24 @@ public class OutlookResource {
     boolean configured() {
         return !env("OUTLOOK_CLIENT_ID").isBlank()
                 && !env("OUTLOOK_CLIENT_SECRET").isBlank()
-                && REDIRECT_URI.equals(env("OUTLOOK_REDIRECT_URI"))
+                && allowedRedirectUri(env("OUTLOOK_REDIRECT_URI"))
                 && "consumers".equals(env("OUTLOOK_TENANT"));
+    }
+
+    static boolean allowedRedirectUri(String uri) {
+        return LOCAL_REDIRECT_URI.equals(uri)
+                || SERVER_REDIRECT_URI.equals(uri);
+    }
+
+    String redirectUri() {
+        String configuredUri = env("OUTLOOK_REDIRECT_URI");
+        return allowedRedirectUri(configuredUri)
+                ? configuredUri
+                : LOCAL_REDIRECT_URI;
+    }
+
+    static String cookieSecurity(String uri) {
+        return SERVER_REDIRECT_URI.equals(uri) ? "; Secure" : "";
     }
 
     private static String env(String key) {
@@ -187,7 +204,7 @@ public class OutlookResource {
 
         if (!configured()) {
             throw new WebApplicationException(
-                    "Outlook wurde lokal noch nicht konfiguriert.", 503);
+                    "Outlook wurde noch nicht konfiguriert.", 503);
         }
 
         pending.entrySet().removeIf(entry -> !entry.getValue().expiresAt().isAfter(Instant.now()));
@@ -200,7 +217,7 @@ public class OutlookResource {
             String proof = randomValue();
 
             var parameters = AuthorizationRequestUrlParameters
-                    .builder(REDIRECT_URI, SCOPES)
+                    .builder(redirectUri(), SCOPES)
                     .state(state)
                     .codeChallenge(challenge(verifier))
                     .codeChallengeMethod("S256")
@@ -221,7 +238,8 @@ public class OutlookResource {
                     .header("Set-Cookie",
                             "TerraMaxOutlookFlow=" + proof
                                     + "; Path=/outlook/callback"
-                                    + "; HttpOnly; SameSite=Lax; Max-Age=300")
+                                    + "; HttpOnly; SameSite=Lax; Max-Age=300"
+                                    + cookieSecurity(redirectUri()))
                     .build();
 
         } catch (Exception e) {
@@ -271,7 +289,7 @@ public class OutlookResource {
                     400, "Ungültige Outlook-Anmeldesitzung.");
         }
 
-        String target = REDIRECT_URI + "?state="
+        String target = redirectUri() + "?state="
                 + java.net.URLEncoder.encode(
                         state, java.nio.charset.StandardCharsets.UTF_8);
 
@@ -313,7 +331,7 @@ public class OutlookResource {
 
         try {
             var parameters = AuthorizationCodeParameters
-                    .builder(flow.authorizationCode(), URI.create(REDIRECT_URI))
+                    .builder(flow.authorizationCode(), URI.create(redirectUri()))
                     .scopes(SCOPES)
                     .codeVerifier(flow.verifier())
                     .build();
@@ -714,7 +732,7 @@ public class OutlookResource {
                 : "";
     }
 
-    private static Response callbackResponse(
+    private Response callbackResponse(
             int status, String message) {
 
         return Response.status(status)
@@ -725,7 +743,8 @@ public class OutlookResource {
                 .header("Set-Cookie",
                         "TerraMaxOutlookFlow=;"
                                 + " Path=/outlook/callback;"
-                                + " HttpOnly; SameSite=Lax; Max-Age=0")
+                                + " HttpOnly; SameSite=Lax; Max-Age=0"
+                                + cookieSecurity(redirectUri()))
                 .build();
     }
 
