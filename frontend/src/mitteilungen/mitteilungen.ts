@@ -78,8 +78,8 @@ export function mitteilungenAus(notifications: Notification[], leads: Lead[], su
   // Kafka hält 7 Tage: Hinweise der Vorwoche können noch da sein, gezeigt wird nur die neueste Woche
   const woche = notifications
     .filter((n) => n.type === ALERT_WEEKLY)
-    .map((n) => String(n.data?.deliveredOn ?? ''))
-    .sort()
+    .map((n) => (typeof n.data?.deliveredOn === 'string' ? n.data.deliveredOn : ''))
+    .sort((a, b) => a.localeCompare(b))
     .at(-1)
   return notifications
     .filter(
