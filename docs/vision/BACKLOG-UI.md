@@ -11,7 +11,7 @@ Die Zeilenangaben beziehen sich auf `TerraMax_Interactive.html`.
 | Ansicht | Datenquelle |
 |---|---|
 | Cockpit: Offene Interessenten, Fällige Follow-ups, Geplante Besuche, Kunden je Region | `GET /leads`, `GET /tours`, `GET /tours/{id}/protocols`, `GET /customers` |
-| Marktkarte, Strategische Karte, Lagebild, Erreichbarkeit, Standortsimulation | bestehende `AustriaMap` (Mapbox, H3, Standorte, Isochronen, Simulation) |
+| Karte (eine Instanz für beide Rollen, [Aufbau](../../frontend/src/karte/README.md)) mit den Bereichen Mein Gebiet, Leads & Kunden, Lagebild, Erreichbarkeit & Standorte und Mitteilungen | `AustriaMap` (Mapbox, H3, Standorte, Isochronen, Simulation) |
 | Leads: Interessenten und Kunden, Detailpanel mit Protokollen | `GET /leads`, `GET /customers`, `GET /customers/{id}/protocols` |
 | Besuchstour: geführter Ablauf und Tourhistorie | CIB seven (`tour/Besuchstour.tsx`), `GET /tours` |
 | Besuchstour: Tourroute (Karte mit nummerierten Halten, Ablauf mit Fahrzeit/Strecke je Etappe, Routenvorschlag, Umsortieren per Ziehen) | `GET /dealers/me` (Start/Ende), `GET /tours/{id}`, Mapbox Directions API; Reihenfolge speichert die Engine per `PATCH /tours/{id}` (`customerOrder`) |
@@ -19,6 +19,9 @@ Die Zeilenangaben beziehen sich auf `TerraMax_Interactive.html`.
 | „+ Interessent erfassen“ | bestehende Schnellerfassung (speech-service `POST /business-cards`, `POST /leads`) |
 | Lead-Quellen: Leads je Messe/Quelle | `GET /leads` |
 | Erreichbarkeit: Mein Händler | `GET /dealers/me` |
+
+Seit #194 gibt es die eigenen Kartenseiten nicht mehr. In den Tabellen unten heißt „Cockpit“ jetzt „Mein Gebiet“, „Marktkarte“ und
+„Strategische Karte“ heißen „Karte“, und die Standortsimulation gehört zum Bereich „Erreichbarkeit & Standorte“.
 
 ## Offene Punkte
 

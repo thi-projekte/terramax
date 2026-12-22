@@ -1,0 +1,66 @@
+/* Die eine Karte mit den Bereichen daneben (#194): Reiter oben, Karte links, Bereich rechts */
+
+.karten-bereich {
+  --karten-hoehe: 100%;
+  flex: 1; min-height: 0; display: grid;
+  grid-template: 'reiter reiter' auto 'karte panel' minmax(0, 1fr) / minmax(0, 1fr) clamp(360px, 32%, 480px);
+}
+.karten-bereich.breit { grid-template-columns: minmax(0, 1fr) 64%; }
+.karten-bereich.nur-karte { grid-template: 'reiter' auto 'karte' minmax(0, 1fr) / minmax(0, 1fr); }
+.karten-bereich[hidden] { display: none; }
+
+.karten-reiter {
+  grid-area: reiter; display: flex; gap: 2px; padding: 0 16px;
+  background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none;
+}
+.karten-reiter::-webkit-scrollbar { display: none; }
+.karten-reiter button {
+  flex: none; border: 0; background: none; padding: 10px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent;
+  color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.karten-reiter button:hover { color: var(--ink); }
+.karten-reiter button.on { color: var(--brand); border-bottom-color: var(--brand); }
+.karten-reiter button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--brand-ring); border-radius: 7px; }
+.karten-reiter .karten-breite { margin-left: auto; color: var(--muted); font-weight: 500; }
+
+.karten-flaeche { grid-area: karte; position: relative; min-width: 0; min-height: 0; }
+.karten-flaeche > .km-host { height: 100%; }
+.karten-regionen { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 4; box-shadow: var(--shadow-lg); }
+
+.karten-panel {
+  grid-area: panel; min-width: 0; overflow-y: auto; padding: 14px; display: grid; gap: 14px; align-content: start;
+  background: var(--bg); border-left: 1px solid var(--line);
+}
+/* Bausteine der früheren Seiten auf die Breite des Bereichs bringen */
+.karten-panel .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.karten-panel .kpi { padding: 11px 13px 10px; }
+.karten-panel .kpi .v { font-size: 21px; }
+.karten-panel .card-h, .karten-panel .card-b, .karten-panel .sec-h, .karten-panel .sec-b.pad { padding-left: 14px; padding-right: 14px; }
+.karten-panel .toolbar input[type='search'] { flex: 1 1 100%; min-width: 0 !important; }
+
+/* Zeile in einer Liste, die ein Detail öffnet */
+.zeile-link { width: 100%; padding: 6px 8px; margin: 0 -8px; border: 0; border-radius: 8px; background: none; text-align: left; }
+.zeile-link:hover { background: var(--panel-2); }
+.zeile-link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--brand-ring); }
+
+/* ---------- Tablet und Handy: Karte oben, Bereich darunter ---------- */
+@media (max-width: 1000px) {
+  .karten-bereich, .karten-bereich.breit, .karten-bereich.nur-karte {
+    --karten-hoehe: max(320px, calc(100dvh - 240px));
+    display: flex; flex-direction: column; overflow-y: auto;
+  }
+  .karten-bereich[hidden] { display: none; }
+  .karten-flaeche { order: 0; flex: none; }
+  .karten-flaeche > .km-host { height: auto; }
+  .karten-reiter { order: 1; flex: none; border-top: 1px solid var(--line); }
+  .karten-panel { order: 2; flex: none; overflow: visible; border-left: 0; }
+  .karten-reiter .karten-breite { display: none; }
+}
+
+/* Handy: hier scrollt die ganze Seite unter der festen Kopfzeile */
+@media (max-width: 640px) {
+  .karten-bereich, .karten-bereich.breit, .karten-bereich.nur-karte { overflow: visible; }
+  .karten-reiter { padding: 0 8px; scroll-margin-top: 58px; }
+  .karten-reiter button { min-height: 44px; }
+  .karten-panel { padding: 12px; }
+}

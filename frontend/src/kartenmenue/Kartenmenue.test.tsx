@@ -565,4 +565,52 @@ describe('Fokus aus der Glocke', () => {
     showFokus({ key: 2, ebene: 'leadsLost' })
     expect(stored().layers.leadsLost).toBe(true)
   })
+
+  describe('Eine Karte für beide Rollen (#194)', () => {
+    const { map } = fakeMap([])
+    const menue = (props: { rolle?: 'sales' | 'dealer'; fahrzeitKey?: number; sichtbar?: boolean; linkKey?: number }) => (
+      <Kartenmenue map={map} analyse={() => null} empfehlungen={null} fahrzeit={() => <p>Zonen</p>} gapsOnlyWithZones {...props} />
+    )
+
+    it('wechselt mit der Rolle den Startzustand', () => {
+      const view = render(menue({ rolle: 'sales' }))
+      expect(stored().layers.competitor).toBe(false)
+      view.rerender(menue({ rolle: 'dealer' }))
+      expect(stored().layers.competitor).toBe(true)
+    })
+
+    it('öffnet auf Verlangen den Bereich Fahrzeit mit Zonen und Lücken', () => {
+      const view = render(menue({ rolle: 'dealer' }))
+      expect(screen.queryByRole('region', { name: 'Fahrzeit' })).toBeNull()
+      view.rerender(menue({ rolle: 'dealer', fahrzeitKey: 1 }))
+      expect(panel('Fahrzeit')).toBeTruthy()
+      expect(stored().layers).toMatchObject({ isochrones: true, coverageGaps: true })
+    })
+
+    it('liest nach einer Antwort des KI-Assistenten den Kartenlink aus der URL, in jedem Bereich der Karte', async () => {
+      window.history.replaceState(null, '', '/#/lagebild')
+      const view = render(menue({ rolle: 'dealer' }))
+      const config = { version: 1, layers: { ...defaultState().layers, leads: false }, analysis: null, kamera: null }
+      window.history.pushState(null, '', `/?mapConfig=${encodeURIComponent(JSON.stringify(config))}#/lagebild`)
+      view.rerender(menue({ rolle: 'dealer', linkKey: 1 }))
+      expect(await screen.findByText(/Kartenansicht aus Link geladen/)).toBeTruthy()
+      expect(stored().layers.leads).toBe(false)
+      expect(window.location.search).toBe('')
+      window.history.replaceState(null, '', '/')
+    })
+
+    it('Esc schließt den Bereich nur, wenn die Karte zu sehen ist und kein Detailpanel offen ist', () => {
+      const view = render(<>{menue({ rolle: 'dealer' })}<aside className="drawer open" /></>)
+      const esc = () => fireEvent.keyDown(document, { key: 'Escape' })
+      view.rerender(<>{menue({ rolle: 'dealer', fahrzeitKey: 1 })}<aside className="drawer open" /></>)
+      esc()
+      expect(panel('Fahrzeit')).toBeTruthy()
+      view.rerender(<>{menue({ rolle: 'dealer', fahrzeitKey: 1, sichtbar: false })}<aside className="drawer" /></>)
+      esc()
+      expect(panel('Fahrzeit')).toBeTruthy()
+      view.rerender(<>{menue({ rolle: 'dealer', fahrzeitKey: 1 })}<aside className="drawer" /></>)
+      esc()
+      expect(screen.queryByRole('region', { name: 'Fahrzeit' })).toBeNull()
+    })
+  })
 })

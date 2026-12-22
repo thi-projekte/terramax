@@ -1,4 +1,3 @@
-import AustriaMap from '../AustriaMap'
 import { getCustomers, getLeads } from '../api/terramaxApi'
 import { useApi } from '../api/useApi'
 import { useShell } from '../shell/shellContext'
@@ -6,7 +5,7 @@ import { Card, ComingSoon, KpiCard, Loading, Section } from '../ui/components'
 import RegionTable from './RegionTable'
 import MitteilungsListe from '../mitteilungen/MitteilungsListe'
 
-// Dealer-Startseite (Prototyp: viewLagebild)
+// Dealer-Startseite (Prototyp: viewLagebild und viewStrategie), Bereich neben der Karte (#194)
 export default function Lagebild() {
   const { goto, mitteilungen, oeffneLead } = useShell()
   const leads = useApi(getLeads)
@@ -29,23 +28,9 @@ export default function Lagebild() {
         <KpiCard label="Fläche ≤ 60 min erreichbar" value={null} />
       </div>
 
-      <div className="layout-map wide-side">
-        <Card
-          className="map-card"
-          title="Lagebild Österreich"
-          actions={
-            <button type="button" className="btn sm" onClick={() => goto('strategie')}>
-              Strategische Karte
-            </button>
-          }
-          flush
-        >
-          <AustriaMap />
-        </Card>
-        <Card title="Strategische Empfehlungen">
-          <ComingSoon title="Empfehlungen mit Begründung und Konfidenz folgen" />
-        </Card>
-      </div>
+      <Card title="Strategische Empfehlungen">
+        <ComingSoon title="Empfehlungen mit Begründung und Konfidenz folgen" />
+      </Card>
 
       <Section
         title="Signale aus dem Vertrieb"
@@ -66,6 +51,9 @@ export default function Lagebild() {
       </Section>
       <Section title="Regionen nach Priorität" sub="vorerst: Kunden je Region">
         <RegionTable customers={customers.data} error={customers.error} loading={customers.loading} />
+      </Section>
+      <Section title="Top-10-Gebiete und Regionenvergleich">
+        <ComingSoon title="Rangliste nach Prioritätsscore, Vergleich von bis zu 4 Regionen und Sichten auf das Bewertungsmodell folgen" />
       </Section>
     </>
   )

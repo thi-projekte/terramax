@@ -1,4 +1,4 @@
-import { MODE_LABEL, NAV, SECTION_LABEL, type Mode, type ViewId } from './navigation'
+import { MODE_LABEL, NAV, SECTION_LABEL, menueEintrag, type Mode, type ViewId } from './navigation'
 
 type Props = {
   /** Nur auf dem Handy relevant: Menü als Schublade ausgeklappt */
@@ -29,15 +29,17 @@ function Logo() {
 }
 
 export default function Sidebar({ open = false, collapsed = false, onToggleCollapse, modes, mode, view, displayName, onMode, onView, onSignOut, badges }: Props) {
-  const entries = NAV.filter((n) => n.mode === mode)
+  const entries = NAV.filter((n) => n.mode === mode && !n.nurReiter)
+  // Bereiche neben der Karte (z. B. Lagebild) gehören zum Eintrag „Karte“ (#194)
+  const aktiv = menueEintrag(view, mode)
   const shared = NAV.filter((n) => n.mode === null)
 
   const navButton = (id: ViewId, icon: string, label: string) => (
     <button
       key={id}
       type="button"
-      className={view === id ? 'on' : ''}
-      aria-current={view === id ? 'page' : undefined}
+      className={aktiv === id ? 'on' : ''}
+      aria-current={aktiv === id ? 'page' : undefined}
       title={collapsed ? label : undefined}
       onClick={() => onView(id)}
     >

@@ -9,12 +9,15 @@ import {
   type LegendEntry
 } from './layerCatalog'
 import AnsichtenBlock, { type EigeneAnsichten } from './AnsichtenBlock'
+import type { Mode } from '../shell/navigation'
 import type { KartenmenueState, PresetId } from './menuState'
 
 export type LayerHints = Partial<Record<LayerKey, string>>
 
 type Props = Readonly<{
   state: KartenmenueState
+  /** bestimmt, welche Vorlagen es gibt */
+  rolle?: Mode
   hints?: LayerHints
   /** Ebenen, die es in dieser Ansicht nicht gibt */
   hiddenLayers?: readonly LayerKey[]
@@ -112,6 +115,7 @@ function LayerRow({ def, checked, hint, infoOpen, onToggle, onInfo }: RowProps) 
 
 export default function EbenenBereich({
   state,
+  rolle,
   hints = {},
   hiddenLayers = [],
   onToggleLayer,
@@ -124,7 +128,7 @@ export default function EbenenBereich({
 
   return (
     <>
-      <AnsichtenBlock state={state} onPreset={onPreset} onToggle={onToggleViews} eigene={eigeneAnsichten} />
+      <AnsichtenBlock state={state} rolle={rolle} onPreset={onPreset} onToggle={onToggleViews} eigene={eigeneAnsichten} />
       {GROUP_IDS.map((group) => {
         const layers = layersOfGroup(group).filter((def) => !hiddenLayers.includes(def.key))
         if (layers.length === 0) return null
