@@ -83,3 +83,46 @@ export function useFahrroute(basis: Punkt | null, halte: RouteHalt[]): Fahrroute
 
   return strasse?.schluessel === schluessel ? strasse.route : luftlinienRoute(basis, halte)
 }
+
+
+/** Straßenroute für einen expliziten Routenvergleich ohne React-Hook. */
+export async function ladeStrassenRoute(
+  basis: Punkt,
+  halte: RouteHalt[],
+): Promise<Fahrroute | null> {
+  if (!halte.every(hatKoordinaten)) return null
+
+  const punkte = wegpunkte(basis, halte)
+
+  if (!MAPBOX_TOKEN ||
+      punkte.length < 2 ||
+      punkte.length > MAX_PUNKTE) return null
+
+  const schluessel = punkte
+    .map(({ punkt, nach }) =>
+      `${nach}@${punkt.latitude},${punkt.longitude}`)
+    .join(';')
+
+  let anfrage = cache.get(schluessel)
+
+  if (!anfrage) {
+    anfrage = strassenRoute(punkte).catch(() => null)
+    cache.set(schluessel, anfrage)
+  }
+
+  const route = await anfrage
+
+  if (route?.etappen.length !== punkte.length - 1 ||
+      route.etappen.some((e) =>
+        !Number.isFinite(e.km) ||
+        !Number.isFinite(e.minuten) ||
+        e.km < 0 ||
+        e.minuten < 0)) {
+    if (cache.get(schluessel) === anfrage) {
+      cache.delete(schluessel)
+    }
+    return null
+  }
+
+  return route
+}

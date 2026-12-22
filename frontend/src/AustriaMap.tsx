@@ -1,11 +1,15 @@
+import { readMapDeepLink } from './kartenmenue/mapDeepLink'
 import { getCropAnalysis } from './cropAnalysisState'
 import { appendCropPotential } from './cropPotentialPopup'
 import { loadRegionalAgriculture } from './regionalPotential'
 import RegionalAnalysis from './RegionalAnalysis'
 import { resetRegionalAnalysis } from './regionalAnalysisReset'
 import { isMarketGridPopupActive } from './cellPopupMode'
+import { getClickablePointAt } from './pointPriority'
 import { addRegionalDetailsButton } from './regionalPopup'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { AssistantMarketMapContext } from './assistant/assistantMarketMapContext'
+import { useAssistantMarketMarkers } from './assistant/useAssistantMarketMarkers'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import './mapFullscreen.css'
@@ -312,6 +316,8 @@ const sites: SiteCollection = {
     })
     map.on('click', 'ticket19-sites-points', (event) => {
       if (isSimulationMode()) return
+      // Liegt deckungsgleich auf dem John-Deere-Standort; dessen Popup (locationLayer.ts) hat Vorrang
+      if (getLocationAt(map, event.point)) return
       const name = event.features?.[0]?.properties?.name ?? 'Teststandort'
       new mapboxgl.Popup().setLngLat(event.lngLat)
         .setText(String(name)).addTo(map)
@@ -548,6 +554,9 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
   const [leadsOhneAdresse, setLeadsOhneAdresse] = useState(0)
   // Karte für das Kartenmenü (#185); als State, damit das Menü sie bekommt, sobald sie erzeugt ist
   const [mapInstance, setMapInstance] = useState<mapboxgl.Map | null>(null)
+  const marketSelection = useContext(AssistantMarketMapContext)
+  const initialMarketSelection = useRef(marketSelection)
+  useAssistantMarketMarkers(mapInstance, marketSelection)
 
   // #184: Mapbox an Änderungen der Containergröße anpassen.
   useEffect(() => {
@@ -785,7 +794,19 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
     let marker: mapboxgl.Marker | undefined
     let unbindKamera: (() => void) | undefined
 
-    startRef.current ??= startKamera(fokusRef.current, loadKamera(), introGesehen())
+    const deepLink = ['#/karte', '#/strategie'].includes(window.location.hash)
+      ? readMapDeepLink(window.location.search)
+      : null
+
+    const linkedKamera = deepLink?.status === 'valid'
+      ? deepLink.config.kamera
+      : null
+
+    startRef.current ??= initialMarketSelection.current
+      ? { kamera: OESTERREICH, intro: false }
+      : linkedKamera
+        ? { kamera: linkedKamera, intro: false }
+        : startKamera(fokusRef.current, loadKamera(), introGesehen())
     const start = startRef.current
     if (start.intro) merkeIntro()
 
@@ -922,8 +943,8 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
           if (!isMarketGridPopupActive(map)) return
           const cell = event.features?.[0]
           if (!cell) return
-          // Standort an dieser Stelle hat Vorrang (dessen Popup öffnet locationLayer)
-          if (getLocationAt(map, event.point)) return
+          // Kunde, Lead oder Standort an dieser Stelle hat Vorrang und öffnet sein eigenes Popup
+          if (getClickablePointAt(map, event.point)) return
 
           const h3Index = String(
             cell.properties?.h3Index ?? 'unbekannt'

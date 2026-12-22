@@ -66,7 +66,7 @@ class TourResourceTest {
     void getOwnTourWithCustomersInOrder() {
         given().when().get("/tours/{id}", f.ownTour()).then().statusCode(200)
                 .body("customers.name", contains("Hof Huber", "Hof Maier")).body("customers.position", contains(1, 2))
-                .body("employeeIds", contains((int) f.salesId()));
+                .body("employeeIds", contains((int) f.salesId())).body("employeeNames", contains("Sam Sales"));
     }
 
     @Test

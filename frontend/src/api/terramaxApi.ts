@@ -136,6 +136,8 @@ export type Tour = {
   abortReason: string | null
   abortedAt: string | null
   employeeIds: number[]
+  /** Namen der Mitarbeiter, gleiche Reihenfolge wie employeeIds */
+  employeeNames: string[]
   customers: TourStop[]
 }
 
@@ -158,6 +160,8 @@ export type Protocol = {
   outcome: string | null
   nextSteps: string[]
   followUpDate: string | null
+  /** Follow-up erledigt (Zeitpunkt), null solange offen */
+  followUpDoneAt?: string | null
   transcript: string | null
   createdBy: string | null
   createdAt: string | null
@@ -222,6 +226,9 @@ export type ProtocolUpdate = Pick<Protocol, 'contactPerson' | 'topics' | 'outcom
 /** Ersetzt den Inhalt eines Protokolls (nur der Ersteller darf das). Fehlende Felder würden leer, daher alle mitschicken. */
 export const updateProtocol = (id: number, update: ProtocolUpdate) => putJson<Protocol>(`/protocols/${id}`, update)
 export const getMyDealer = () => terramaxFetch<Dealer>('/dealers/me')
+/** Follow-up erledigen (done), wieder öffnen (done: false) oder verschieben (followUpDate); nur der Ersteller. */
+export const setProtocolFollowUp = (protocolId: number, change: { done?: boolean; followUpDate?: string }) =>
+  putJson<Protocol>(`/protocols/${protocolId}/follow-up`, change)
 
 /**
  * Alle Protokolle über die Touren zusammengesucht – einen Sammel-Endpunkt GET /protocols gibt es noch nicht

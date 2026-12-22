@@ -15,7 +15,7 @@ const LEER: Record<Filter, string> = {
 // Gelesen/ungelesen, archivieren und Filter (#193).
 export default function Mitteilungen() {
   const { mitteilungen, oeffneLead } = useShell()
-  const { eintraege, archiviert, error, loading, reload, alleGelesen, markieren, ungelesen } = mitteilungen
+  const { eintraege, archiviert, error, speicherFehler, loading, reload, alleGelesen, markieren, ungelesen } = mitteilungen
   const [filter, setFilter] = useState<Filter>('alle')
   const liste =
     filter === 'archiviert' ? archiviert : filter === 'ungelesen' ? eintraege?.filter((m) => m.ungelesen) : eintraege
@@ -40,6 +40,11 @@ export default function Mitteilungen() {
       }
     >
       <Loading error={error} loading={loading && !eintraege} />
+      {speicherFehler && (
+        <p className="hint crit" role="alert">
+          Änderung nicht gespeichert: {speicherFehler}
+        </p>
+      )}
       <div className="seg mitteilungen-filter" role="group" aria-label="Mitteilungen filtern">
         <button type="button" className={filter === 'ungelesen' ? 'on' : ''} onClick={() => setFilter('ungelesen')}>
           Ungelesen ({ungelesen})

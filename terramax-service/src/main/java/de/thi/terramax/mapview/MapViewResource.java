@@ -110,6 +110,14 @@ public class MapViewResource {
     @APIResponse(responseCode = "404", description = "Händler noch nicht angelegt", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorResponse.class)))
     @APIResponse(responseCode = "409", description = "Der Nutzer hat schon eine Ansicht mit diesem Namen", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorResponse.class)))
     public Response create(CreateMapViewRequest request, @Context UriInfo uriInfo) {
+        MapViewDto saved = createView(request);
+        return Response.created(uriInfo.getAbsolutePathBuilder()
+                .path(String.valueOf(saved.id())).build())
+                .entity(saved).build();
+    }
+
+    @Transactional
+    public MapViewDto createView(CreateMapViewRequest request) {
         String dealerId = user.requireDealerId();
         String sub = user.requireSubject();
         if (request == null) {
@@ -132,8 +140,7 @@ public class MapViewResource {
         saveChecked(view, view::persistAndFlush);
 
         LOG.infof("Kartenansicht %d gespeichert (%s, empfohlen: %s)", view.id, view.visibility, view.recommended);
-        return Response.created(uriInfo.getAbsolutePathBuilder().path(String.valueOf(view.id)).build())
-                .entity(toDto(view, sub)).build();
+        return toDto(view, sub);
     }
 
     @PUT

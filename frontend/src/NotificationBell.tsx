@@ -242,6 +242,11 @@ function NotificationBell({ deliveryDay, onZeigeAufKarte, onOeffneLead, mitteilu
 
             {open && (
                 <div className="bell-panel">
+                    {mitteilungen?.speicherFehler && (
+                        <p className="bell-status" role="alert">
+                            Änderung nicht gespeichert: {mitteilungen.speicherFehler}
+                        </p>
+                    )}
                     {mitteilungen?.eintraege && (
                         <div className="bell-more">
                             <div className="bell-header">

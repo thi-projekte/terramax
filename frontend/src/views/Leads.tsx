@@ -14,18 +14,25 @@ type Tab = 'leads' | 'kunden'
 
 export default function Leads() {
   const [tab, setTab] = useState<Tab>('leads')
-  const { leadFokus } = useShell()
-  // „Lead öffnen“ aus der Glocke landet immer bei den Interessenten (je Klick einmal, beim Rendern angepasst)
+  const { leadFokus, fokus } = useShell()
+  // „Lead öffnen“ aus der Glocke landet immer bei den Interessenten, „Kunden öffnen“ aus Tour oder Protokoll bei den
+  // Kunden (je Klick einmal, beim Rendern angepasst)
   const [fokusTab, setFokusTab] = useState<number | null>(null)
   if (leadFokus && leadFokus.key !== fokusTab) {
     setFokusTab(leadFokus.key)
     setTab('leads')
   }
-  // Lead aus einer Mitteilung, der inzwischen Kunde ist (#192): im Reiter „Kunden“ öffnen, je Klick einmal
+  // Kunde, den der Reiter „Kunden“ öffnen soll: aus Tour oder Protokoll (#181–#183) oder ein Lead aus einer Mitteilung,
+  // der inzwischen Kunde ist (#192)
   const [kundenFokus, setKundenFokus] = useState<Fokus | null>(null)
-  const nichtAlsLead = (fokus: Fokus) => {
-    if (kundenFokus?.key === fokus.key) return
-    setKundenFokus(fokus)
+  if (fokus?.art === 'kunde' && fokus.key !== fokusTab) {
+    setFokusTab(fokus.key)
+    setKundenFokus({ customerId: fokus.id, key: fokus.key })
+    setTab('kunden')
+  }
+  const nichtAlsLead = (ziel: Fokus) => {
+    if (kundenFokus?.key === ziel.key) return
+    setKundenFokus(ziel)
     setTab('kunden')
   }
   return (
@@ -89,13 +96,20 @@ function LeadTable({ onNichtGefunden }: { onNichtGefunden?: (fokus: Fokus) => vo
   // nur einmal (beim Rendern angepasst), sonst holte jedes Neuladen der Liste den Lead wieder nach vorn.
   const [fokusErledigt, setFokusErledigt] = useState<number | null>(null)
   const [nichtGefunden, setNichtGefunden] = useState<Fokus | null>(null)
+  // Fehlt der Lead, ist die Liste vielleicht nur veraltet (Ansicht war offen, als er erfasst wurde): einmal neu laden
+  // und erst nach der neuen Antwort (`alt` ist die bisherige) zu den Kunden wechseln
+  const [nachgeladen, setNachgeladen] = useState<{ key: number; alt: Lead[] } | null>(null)
   if (leadFokus && data && leadFokus.key !== fokusErledigt) {
-    setFokusErledigt(leadFokus.key)
     const lead = data.find((l) => l.customerId === leadFokus.customerId)
     if (lead) {
+      setFokusErledigt(leadFokus.key)
       setSelected(lead)
       if (!passt(status, lead)) setStatus('ALLE')
-    } else {
+    } else if (nachgeladen?.key !== leadFokus.key) {
+      setNachgeladen({ key: leadFokus.key, alt: data })
+      reload()
+    } else if (data !== nachgeladen.alt) {
+      setFokusErledigt(leadFokus.key)
       setNichtGefunden(leadFokus)
     }
   }
@@ -238,7 +252,7 @@ function CustomerTable({ fokus }: { fokus?: Fokus | null }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Customer | null>(null)
 
-  // Kunde aus einer Mitteilung öffnen (#192); je Klick nur einmal, beim Rendern angepasst
+  // Kunde aus Mitteilung (#192), Tour oder Protokoll öffnen; je Klick nur einmal, beim Rendern angepasst
   const [fokusErledigt, setFokusErledigt] = useState<number | null>(null)
   if (fokus && data && fokus.key !== fokusErledigt) {
     setFokusErledigt(fokus.key)

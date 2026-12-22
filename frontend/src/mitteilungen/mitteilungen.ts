@@ -35,6 +35,8 @@ export type MitteilungenState = {
   /** Ungelesen und nicht archiviert: Zähler an der Glocke */
   ungelesen: number
   error: string | null
+  /** Gelesen/Archiv-Status nicht gespeichert; bleibt stehen, bis das Speichern klappt oder man neu lädt */
+  speicherFehler: string | null
   loading: boolean
   reload: () => void
   /** Status einzelner Mitteilungen setzen (gelesen/ungelesen, archivieren/zurückholen) */
@@ -71,6 +73,8 @@ function leadMitteilungen(notifications: Notification[], leads: Lead[]): Mitteil
 export function useMitteilungen(aktiv: boolean): MitteilungenState {
   const [roh, setRoh] = useState<{ notifications: Notification[]; leads: Lead[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Eigener Zustand: Das Neuladen nach einem Fehler setzt `error` zurück und nähme die Meldung gleich wieder weg
+  const [speicherFehler, setSpeicherFehler] = useState<string | null>(null)
   const [loading, setLoading] = useState(aktiv)
   const [version, setVersion] = useState(0)
 
@@ -124,10 +128,14 @@ export function useMitteilungen(aktiv: boolean): MitteilungenState {
     }
   }, [aktiv, version])
 
-  const reload = useCallback(() => {
+  const neuLaden = useCallback(() => {
     setLoading(true)
     setVersion((v) => v + 1)
   }, [])
+  const reload = useCallback(() => {
+    setSpeicherFehler(null)
+    neuLaden()
+  }, [neuLaden])
 
   // Sofort anzeigen, dann speichern; schlägt das fehl: Meldung und vom Server neu laden
   const markieren = useCallback(
@@ -136,12 +144,14 @@ export function useMitteilungen(aktiv: boolean): MitteilungenState {
       setRoh(
         (r) => r && { ...r, notifications: r.notifications.map((n) => (ids.includes(n.id) ? { ...n, ...status } : n)) },
       )
-      setNotificationStatus(ids, status).catch((e: unknown) => {
-        setError(e instanceof Error ? e.message : String(e))
-        reload()
-      })
+      setNotificationStatus(ids, status)
+        .then(() => setSpeicherFehler(null))
+        .catch((e: unknown) => {
+          setSpeicherFehler(e instanceof Error ? e.message : String(e))
+          neuLaden()
+        })
     },
-    [reload],
+    [neuLaden],
   )
 
   return useMemo(() => {
@@ -153,12 +163,13 @@ export function useMitteilungen(aktiv: boolean): MitteilungenState {
       archiviert: alle?.filter((m) => m.archiviert) ?? [],
       ungelesen: ungelesenIds.length,
       error,
+      speicherFehler,
       loading,
       reload,
       markieren,
       alleGelesen: () => markieren(ungelesenIds, { read: true }),
     }
-  }, [roh, error, loading, reload, markieren])
+  }, [roh, error, speicherFehler, loading, reload, markieren])
 }
 
 /** „03.12.2026, 09:15“ */
