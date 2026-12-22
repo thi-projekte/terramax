@@ -55,6 +55,8 @@ type Props = Readonly<{
   empfehlungen: ReactNode
   /** Nur in Ansichten mit Fahrzeitabdeckung; ohne Fahrzeit gibt es auch keine Versorgungslücken */
   fahrzeit?: (binding: FahrzeitBinding) => ReactNode
+  /** Versorgungslücken erst zusammen mit den Fahrzeitzonen zeigen, damit sie die Karte nicht schon beim Öffnen einfärben */
+  gapsOnlyWithZones?: boolean
   /** Bringt die Analyse-Layer der Karte in den Ausgangszustand */
   onResetAnalysis?: () => void
   /** „Auf der Karte zeigen“ aus der Glocke: je neuem key wird die Ebene des Betriebs eingeblendet, falls sie aus ist */
@@ -258,6 +260,7 @@ export default function Kartenmenue({
   analyse,
   empfehlungen,
   fahrzeit,
+  gapsOnlyWithZones = false,
   onResetAnalysis,
   fokus,
   eigeneAnsichten = false,
@@ -274,7 +277,8 @@ export default function Kartenmenue({
 
   const close = useCallback(() => update(closeSection), [update])
   useCloseHandlers(map, open !== null, close)
-  const hiddenLayers = useMemo<LayerKey[]>(() => (fahrzeit ? [] : ['coverageGaps']), [fahrzeit])
+  const gapsHidden = !fahrzeit || (gapsOnlyWithZones && !state.layers.isochrones)
+  const hiddenLayers = useMemo<LayerKey[]>(() => (gapsHidden ? ['coverageGaps'] : []), [gapsHidden])
   const visibleOnMap = useMemo(() => effectiveLayers(state.layers, hiddenLayers), [state.layers, hiddenLayers])
   useLayerBinding(map, visibleOnMap)
 
@@ -401,8 +405,12 @@ export default function Kartenmenue({
     fahrzeit: fahrzeit?.({
       zonesVisible: state.layers.isochrones,
       setZonesVisible: (visible) => setLayerVisible('isochrones', visible),
-      gapsVisible: state.layers.coverageGaps,
-      setGapsVisible: (visible) => setLayerVisible('coverageGaps', visible)
+      gapsVisible: visibleOnMap.coverageGaps,
+      setGapsVisible: (visible) => {
+        // Wer die Lücken einschaltet, soll sie auch sehen: dann die Zonen gleich mit
+        if (visible && gapsHidden) setLayerVisible('isochrones', true)
+        setLayerVisible('coverageGaps', visible)
+      }
     })
   }
 

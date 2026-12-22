@@ -498,11 +498,13 @@ type Props = Readonly<{
   height?: string
   /** Bereich „Fahrzeit“ (60 Min.) mit Standortsimulation im Kartenmenü anzeigen (Dealer-Sichten) */
   showCoverage?: boolean
+  /** Versorgungslücken erst zeigen, wenn die Fahrzeitzonen an sind (Strategische Karte) */
+  gapsOnlyWithZones?: boolean
   /** Kunde, den die Karte zeigen soll („Auf der Karte zeigen“ in der Glocke, #131) */
   fokus?: KartenFokus | null
 }>
 
-export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))', showCoverage = true, fokus = null }: Props) {
+export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))', showCoverage = true, gapsOnlyWithZones = false, fokus = null }: Props) {
   const mapContainer = useRef<HTMLDivElement>(null)
   const [fullscreen, setFullscreen] = useState(false)
 
@@ -1190,6 +1192,7 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
         fokus={fokus}
         eigeneAnsichten={eigeneAnsichten}
         kamera={kameraSteuerung}
+        gapsOnlyWithZones={gapsOnlyWithZones}
         hints={layerHints(locations, leadsOhneAdresse)}
         onResetAnalysis={() => {
           if (mapRef.current) resetRegionalAnalysis(mapRef.current)

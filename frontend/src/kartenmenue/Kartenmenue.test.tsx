@@ -13,7 +13,7 @@ function stored() {
 
 type Fokus = Readonly<{ key: number; ebene?: LayerKey }> | null
 
-function setup(options: { withFahrzeit?: boolean; map?: ReturnType<typeof fakeMap>; fokus?: Fokus } = {}) {
+function setup(options: { withFahrzeit?: boolean; gapsOnlyWithZones?: boolean; map?: ReturnType<typeof fakeMap>; fokus?: Fokus } = {}) {
   const map = options.map ?? fakeMap(['territories-fill', 'white-spots-fill', 'ticket19-gap-fill'], { 'white-spots-fill': 'none' })
   const onResetAnalysis = vi.fn()
   const bindings: AnalysisBinding[] = []
@@ -23,6 +23,7 @@ function setup(options: { withFahrzeit?: boolean; map?: ReturnType<typeof fakeMa
       fokus={fokus}
       hints={{ leads: '3 ohne Adresse' }}
       onResetAnalysis={onResetAnalysis}
+      gapsOnlyWithZones={options.gapsOnlyWithZones}
       analyse={(binding) => {
         bindings.push(binding)
         return (
@@ -155,6 +156,49 @@ describe('Leiste und Bereiche', () => {
     expect(map.visibility('ticket19-gap-fill')).toBe('visible')
     expect(checked(within(panel('Fahrzeit')).getByRole('checkbox', { name: 'Lücken' }))).toBe(true)
     expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit, eingeblendet')
+  })
+
+  describe('Strategische Karte: Versorgungslücken nur zusammen mit den Fahrzeitzonen (#194)', () => {
+    const strategie = (map?: ReturnType<typeof fakeMap>) => setup({ withFahrzeit: true, gapsOnlyWithZones: true, map })
+    const haken = (name: string) => within(panel('Fahrzeit')).getByRole('checkbox', { name })
+
+    it('beim Öffnen gibt es den Bereich Fahrzeit, aber noch keine Lücken auf der Karte', async () => {
+      const { user, map } = strategie()
+      expect(map.visibility('ticket19-gap-fill')).toBe('none')
+      expect(accessibleName(tab(/^Fahrzeit/))).toBe('Fahrzeit')
+      await user.click(tab(/^Fahrzeit/))
+      expect(checked(haken('Zonen'))).toBe(false)
+      expect(checked(haken('Lücken'))).toBe(false)
+    })
+
+    it('mit den Fahrzeitzonen erscheinen die Lücken und bleiben einzeln schaltbar', async () => {
+      const { user, map } = strategie()
+      await user.click(tab(/^Fahrzeit/))
+      await user.click(haken('Zonen'))
+      expect(checked(haken('Lücken'))).toBe(true)
+      expect(map.visibility('ticket19-gap-fill')).toBe('visible')
+
+      await user.click(haken('Lücken'))
+      expect(checked(haken('Zonen'))).toBe(true)
+      expect(map.visibility('ticket19-gap-fill')).toBe('none')
+    })
+
+    it('wer zuerst die Lücken anhakt, bekommt die Zonen dazu', async () => {
+      const { user, map } = strategie()
+      await user.click(tab(/^Fahrzeit/))
+      await user.click(haken('Lücken'))
+      expect(checked(haken('Zonen'))).toBe(true)
+      expect(checked(haken('Lücken'))).toBe(true)
+      expect(map.visibility('ticket19-gap-fill')).toBe('visible')
+    })
+
+    it('Start der Simulation zeigt Zonen und Lücken', async () => {
+      const { user, map } = strategie()
+      await user.click(tab(/^Fahrzeit/))
+      await user.click(within(panel('Fahrzeit')).getByRole('button', { name: 'Simulation starten' }))
+      expect(checked(haken('Zonen'))).toBe(true)
+      expect(map.visibility('ticket19-gap-fill')).toBe('visible')
+    })
   })
 
   it('Preset Abdeckung blendet Versorgungslücken ein', async () => {
