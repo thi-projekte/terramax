@@ -39,8 +39,6 @@
 .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .grid-main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
-.layout-map { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
-.layout-map.wide-side { grid-template-columns: minmax(0, 1fr) 400px; }
 /* Besuchstour: links der Ablauf, rechts Route und Historie, beide etwa gleich breit (#176) */
 .layout-tour { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 
@@ -132,13 +130,9 @@ dl.kv dd { margin: 0; color: var(--ink); min-width: 0; }
 .modal-h { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .modal-b { padding: 16px 18px; overflow-y: auto; }
 
-/* ---------- Karte ---------- */
-.map-card { overflow: hidden; }
-.map-card .card-b.flush { border-radius: 0 0 var(--r) var(--r); overflow: hidden; }
-
 /* ---------- Umbrüche ---------- */
 @media (max-width: 1280px) {
-  .grid-main, .layout-map, .layout-map.wide-side, .layout-tour { grid-template-columns: 1fr; }
+  .grid-main, .layout-tour { grid-template-columns: 1fr; }
   .grid-3 { grid-template-columns: 1fr 1fr; }
 }
 

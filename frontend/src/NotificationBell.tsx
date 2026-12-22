@@ -12,7 +12,7 @@ import {
 import './NotificationBell.css'
 
 type Props = {
-    /** „Auf der Karte zeigen“: wechselt zur Marktkarte und zeigt den Kunden (ohne: kein Knopf) */
+    /** „Auf der Karte zeigen“: zeigt den Kunden auf der Karte (ohne: kein Knopf) */
     onZeigeAufKarte?: (ziel: Omit<KartenFokus, 'key'>) => void
     /** „Lead öffnen“: wechselt zu den Leads und öffnet das Detail (ohne: kein Knopf) */
     onOeffneLead?: (customerId: number) => void

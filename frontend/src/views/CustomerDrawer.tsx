@@ -17,7 +17,7 @@ export default function CustomerDrawer({ customerId, kind, title, onClose, child
   return (
     <Drawer open={customerId !== null} kind={kind} title={title} onClose={onClose}>
       {children}
-      {customerId !== null && <ProtocolList key={customerId} customerId={customerId} />}
+      {customerId !== null && <ProtocolList key={`protokolle-${customerId}`} customerId={customerId} />}
     </Drawer>
   )
 }

@@ -5,7 +5,8 @@
 import { useState, type FormEvent } from 'react'
 import { MAP_VIEW_DESCRIPTION_MAX, MAP_VIEW_NAME_MAX, MapViewNameTakenError, type MapView } from '../api/mapViewApi'
 import { matchesConfig, parseConfig, type AnsichtConfig } from './ansichtConfig'
-import { activePreset, PRESETS, type KartenmenueState, type PresetId } from './menuState'
+import type { Mode } from '../shell/navigation'
+import { activePreset, presetsFuer, type KartenmenueState, type PresetId } from './menuState'
 import { fehlerText, type MeineAnsichten } from './meineAnsichten'
 
 /** Was „Meine Ansichten“ braucht; fehlt es, gibt es nur die Vorlagen (Sales Professional). */
@@ -19,16 +20,18 @@ export type EigeneAnsichten = Readonly<{
 
 type Props = Readonly<{
   state: KartenmenueState
+  /** bestimmt, welche Vorlagen es gibt */
+  rolle?: Mode
   onPreset: (id: PresetId) => void
   onToggle: () => void
   eigene?: EigeneAnsichten | null
 }>
 
-function Vorlagen({ state, onPreset }: Readonly<Pick<Props, 'state' | 'onPreset'>>) {
+function Vorlagen({ state, rolle, onPreset }: Readonly<Pick<Props, 'state' | 'rolle' | 'onPreset'>>) {
   const active = activePreset(state)
   return (
     <div className="km-presets" role="group" aria-label="Vordefinierte Ansichten">
-      {PRESETS.map((preset) => (
+      {presetsFuer(rolle).map((preset) => (
         <button
           key={preset.id}
           type="button"
@@ -287,7 +290,7 @@ function MeineAnsichtenListe({ state, eigene }: Readonly<{ state: KartenmenueSta
   )
 }
 
-export default function AnsichtenBlock({ state, onPreset, onToggle, eigene }: Props) {
+export default function AnsichtenBlock({ state, rolle, onPreset, onToggle, eigene }: Props) {
   const expanded = state.viewsExpanded
   return (
     <section className="km-group km-views">
@@ -304,7 +307,7 @@ export default function AnsichtenBlock({ state, onPreset, onToggle, eigene }: Pr
       {expanded && (
         <div id="km-views" className="km-views-b">
           <h3 className="km-sub">Vorlagen</h3>
-          <Vorlagen state={state} onPreset={onPreset} />
+          <Vorlagen state={state} rolle={rolle} onPreset={onPreset} />
           {eigene && <MeineAnsichtenListe state={state} eigene={eigene} />}
         </div>
       )}

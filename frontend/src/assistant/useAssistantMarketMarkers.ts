@@ -22,7 +22,11 @@ function focusSelection(map: mapboxgl.Map, selection: MarketSelection) {
   }
 }
 
-export function useAssistantMarketMarkers(map: mapboxgl.Map | null, selection: MarketSelection | null) {
+/**
+ * Zeigt die Regionen des KI-Assistenten auf der Karte. `geladen` kommt aus dem load-Ereignis der Karte: Sie bleibt
+ * eingehängt (#194), und isStyleLoaded() ist auch später immer wieder kurz false, z. B. während Ebenen nachladen.
+ */
+export function useAssistantMarketMarkers(map: mapboxgl.Map | null, selection: MarketSelection | null, geladen: boolean) {
   useEffect(() => {
     if (!map || !selection?.regions.length) return
     const markers = selection.regions.map(region => {
@@ -43,12 +47,7 @@ export function useAssistantMarketMarkers(map: mapboxgl.Map | null, selection: M
       return new mapboxgl.Marker({ element: button, anchor: 'center' })
         .setLngLat(regionCenter(region.h3Index)).addTo(map)
     })
-    const focus = () => focusSelection(map, selection)
-    if (map.isStyleLoaded()) focus()
-    else map.once('load', focus)
-    return () => {
-      map.off('load', focus)
-      markers.forEach(marker => marker.remove())
-    }
-  }, [map, selection])
+    if (geladen) focusSelection(map, selection)
+    return () => markers.forEach(marker => marker.remove())
+  }, [map, selection, geladen])
 }

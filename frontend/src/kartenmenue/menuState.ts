@@ -1,6 +1,7 @@
 // Zustand des Kartenmenüs (#185) als reine Funktionen. Grundlage für benannte Ansichten (#188),
 // den MCP-Zugriff (#189) und die zentrale Karte (#194): deshalb ohne React, Mapbox und localStorage.
 
+import type { Mode } from '../shell/navigation'
 import { GROUP_IDS, LAYER_CATALOG, LAYER_KEYS, type GroupId, type LayerKey } from './layerCatalog'
 
 export const SECTION_IDS = ['ebenen', 'analyse', 'empfehlungen', 'fahrzeit'] as const
@@ -25,12 +26,14 @@ export type KartenmenueState = Readonly<{
   viewsExpanded: boolean
 }>
 
-export type PresetId = 'marktluecken' | 'abdeckung' | 'wettbewerb' | 'standard'
+export type PresetId = 'gebiet' | 'marktluecken' | 'abdeckung' | 'wettbewerb' | 'standard'
 
 export type Preset = Readonly<{
   id: PresetId
   label: string
   layers: LayerVisibility
+  /** nur für diese Rolle; ohne Angabe für alle */
+  rolle?: Mode
 }>
 
 export function defaultLayers(): LayerVisibility {
@@ -55,6 +58,12 @@ function only(...visible: LayerKey[]): LayerVisibility {
 
 export const PRESETS: readonly Preset[] = [
   {
+    id: 'gebiet',
+    label: 'Mein Gebiet',
+    layers: only('territories', 'marketGrid', 'customers', 'leads', 'johnDeere', 'coverageGaps'),
+    rolle: 'sales'
+  },
+  {
     id: 'marktluecken',
     label: 'Wo sind Marktlücken?',
     layers: only('whiteSpots', 'marketGrid', 'customers', 'johnDeere')
@@ -75,6 +84,40 @@ export const PRESETS: readonly Preset[] = [
     layers: defaultLayers()
   }
 ]
+
+/** Womit die Karte je Rolle startet (#194): dieselbe Karte, andere Ebenen */
+const START_PRESET: Readonly<Record<Mode, PresetId>> = { sales: 'gebiet', dealer: 'standard' }
+
+function startLayers(rolle: Mode): LayerVisibility {
+  return PRESETS.find((p) => p.id === START_PRESET[rolle])!.layers
+}
+
+/** Startzustand einer Rolle, wenn noch nichts gespeichert ist */
+export function startState(rolle?: Mode): KartenmenueState {
+  return rolle ? { ...defaultState(), layers: { ...startLayers(rolle) } } : defaultState()
+}
+
+/** Vorlagen einer Rolle, der Startzustand zuerst. Für den Dealer Principal heißt die Standardansicht „Lagebild“. */
+export function presetsFuer(rolle?: Mode): readonly Preset[] {
+  if (!rolle) return PRESETS.filter((p) => !p.rolle)
+  const start = START_PRESET[rolle]
+  return PRESETS.filter((p) => !p.rolle || p.rolle === rolle)
+    .map((p) => (rolle === 'dealer' && p.id === 'standard' ? { ...p, label: 'Lagebild' } : p))
+    .sort((a, b) => Number(b.id === start) - Number(a.id === start))
+}
+
+/**
+ * Rollenwechsel auf derselben Karte: Wer nichts verstellt hat, bekommt den Startzustand der neuen Rolle.
+ * Eigene Einstellungen bleiben, wie sie sind.
+ */
+export function wechsleRolle(state: KartenmenueState, alt: Mode, neu: Mode): KartenmenueState {
+  return sameLayers(state.layers, startLayers(alt)) ? { ...state, layers: { ...startLayers(neu) } } : state
+}
+
+/** Fahrzeitzonen und Versorgungslücken einblenden und den Bereich dazu öffnen („Erreichbarkeit & Standorte“) */
+export function zeigeFahrzeit(state: KartenmenueState): KartenmenueState {
+  return { ...setLayer(setLayer(state, 'isochrones', true), 'coverageGaps', true), openSection: 'fahrzeit' }
+}
 
 export function applyPreset(state: KartenmenueState, id: PresetId): KartenmenueState {
   const preset = PRESETS.find((p) => p.id === id)

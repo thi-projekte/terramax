@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, t
 import './kartenmenue.css'
 import { applyLayers, bindLayers, type LayerMap } from './applyLayers'
 import type { MapView } from '../api/mapViewApi'
+import { istKartenHash, type Mode } from '../shell/navigation'
 import type { EigeneAnsichten } from './AnsichtenBlock'
 import { parseConfig, toConfig, type AnsichtConfig } from './ansichtConfig'
 import { MAP_CONFIG_PARAM, readMapDeepLink } from './mapDeepLink'
@@ -24,6 +25,8 @@ import {
   toggleGroup,
   toggleSection,
   toggleViews,
+  wechsleRolle,
+  zeigeFahrzeit,
   type AnalysisSelection,
   effectiveLayers,
   type KartenmenueState,
@@ -55,6 +58,8 @@ type Props = Readonly<{
   empfehlungen: ReactNode
   /** Nur in Ansichten mit Fahrzeitabdeckung; ohne Fahrzeit gibt es auch keine Versorgungslücken */
   fahrzeit?: (binding: FahrzeitBinding) => ReactNode
+  /** Versorgungslücken erst zusammen mit den Fahrzeitzonen zeigen, damit sie die Karte nicht schon beim Öffnen einfärben */
+  gapsOnlyWithZones?: boolean
   /** Bringt die Analyse-Layer der Karte in den Ausgangszustand */
   onResetAnalysis?: () => void
   /** „Auf der Karte zeigen“ aus der Glocke: je neuem key wird die Ebene des Betriebs eingeblendet, falls sie aus ist */
@@ -63,6 +68,14 @@ type Props = Readonly<{
   eigeneAnsichten?: boolean
   /** Kartenausschnitt lesen und anfliegen, für gespeicherte Ansichten */
   kamera?: KameraSteuerung
+  /** Rolle, in der die Karte gerade gezeigt wird: Startzustand und Vorlagen (#194) */
+  rolle?: Mode
+  /** Karte gerade zu sehen; auf den Seiten ohne Karte bleibt sie eingehängt und reagiert nicht auf Esc */
+  sichtbar?: boolean
+  /** Neuer Wert: Kartenlink aus der URL noch einmal lesen, z. B. nach einer Antwort des KI-Assistenten */
+  linkKey?: number
+  /** Neuer Wert: Bereich „Fahrzeit“ mit Zonen und Lücken öffnen */
+  fahrzeitKey?: number
 }>
 
 export type KameraSteuerung = Readonly<{
@@ -110,12 +123,17 @@ function Badge({ section, state, hidden }: BadgeProps) {
   return dot ? <span className="km-dot" /> : null
 }
 
+/** Liegt gerade ein Dialog oder Detailpanel über der Karte? Dann gilt Esc nur ihm. */
+function dialogOffen(): boolean {
+  return document.querySelector('.drawer.open, .modal-back, dialog[open]') !== null
+}
+
 /** Esc schließt; auf dem Handy schließt auch ein Tipp auf die Karte. */
 function useCloseHandlers(map: LayerMap | null, open: boolean, close: () => void) {
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close()
+      if (event.key === 'Escape' && !dialogOffen()) close()
     }
     const onMapClick = () => {
       if (isMobile()) close()
@@ -196,6 +214,21 @@ function useFokusEbene(fokus: Props['fokus'], state: KartenmenueState, update: U
   return hint
 }
 
+/** Passt den Zustand an, wenn auf derselben Karte die Rolle wechselt oder der Bereich „Fahrzeit“ verlangt wird. */
+function useKartenwechsel(rolle: Mode | undefined, fahrzeitKey: number, update: Update) {
+  // Beim Rendern statt im Effekt, wie in useFokusEbene
+  const [letzteRolle, setLetzteRolle] = useState(rolle)
+  if (rolle !== letzteRolle) {
+    setLetzteRolle(rolle)
+    if (rolle && letzteRolle) update((state) => wechsleRolle(state, letzteRolle, rolle))
+  }
+  const [letzteFahrzeit, setLetzteFahrzeit] = useState(fahrzeitKey)
+  if (fahrzeitKey !== letzteFahrzeit) {
+    setLetzteFahrzeit(fahrzeitKey)
+    update(zeigeFahrzeit)
+  }
+}
+
 type SheetSize = 'half' | 'full'
 
 /** Griff des Bottom Sheets: Ziehen nach oben vergrößert, nach unten verkleinert bzw. schließt; Tipp schaltet um. */
@@ -258,12 +291,18 @@ export default function Kartenmenue({
   analyse,
   empfehlungen,
   fahrzeit,
+  gapsOnlyWithZones = false,
   onResetAnalysis,
   fokus,
   eigeneAnsichten = false,
-  kamera
+  kamera,
+  rolle,
+  sichtbar = true,
+  linkKey = 0,
+  fahrzeitKey = 0
 }: Props) {
-  const [state, update] = useKartenmenueState()
+  const [state, update] = useKartenmenueState(rolle)
+  useKartenwechsel(rolle, fahrzeitKey, update)
   const fokusHint = useFokusEbene(fokus, state, update)
   const [resetKey, setResetKey] = useState(0)
   const [sheetSize, setSheetSize] = useState<SheetSize>('half')
@@ -273,8 +312,9 @@ export default function Kartenmenue({
   const open = sections.find((s) => s.id === state.openSection) ?? null
 
   const close = useCallback(() => update(closeSection), [update])
-  useCloseHandlers(map, open !== null, close)
-  const hiddenLayers = useMemo<LayerKey[]>(() => (fahrzeit ? [] : ['coverageGaps']), [fahrzeit])
+  useCloseHandlers(map, open !== null && sichtbar, close)
+  const gapsHidden = !fahrzeit || (gapsOnlyWithZones && !state.layers.isochrones)
+  const hiddenLayers = useMemo<LayerKey[]>(() => (gapsHidden ? ['coverageGaps'] : []), [gapsHidden])
   const visibleOnMap = useMemo(() => effectiveLayers(state.layers, hiddenLayers), [state.layers, hiddenLayers])
   useLayerBinding(map, visibleOnMap)
 
@@ -316,7 +356,7 @@ export default function Kartenmenue({
     const applyDeepLink = () => {
       if (!active) return
       window.clearTimeout(retry)
-      if (!['#/karte', '#/strategie'].includes(window.location.hash)) return
+      if (!istKartenHash(window.location.hash)) return
 
       const result = readMapDeepLink(window.location.search)
       if (result.status === 'absent') return
@@ -351,7 +391,7 @@ export default function Kartenmenue({
       window.removeEventListener('hashchange', applyDeepLink)
       window.removeEventListener('popstate', applyDeepLink)
     }
-  }, [map, kamera, loadConfig])
+  }, [map, kamera, loadConfig, linkKey])
 
   const eigene: EigeneAnsichten | null = eigeneAnsichten
     ? { ansichten, onLoad: loadView, currentConfig: () => toConfig(state, kamera?.get() ?? null) }
@@ -387,6 +427,7 @@ export default function Kartenmenue({
     ebenen: (
       <EbenenBereich
         state={state}
+        rolle={rolle}
         hints={hints}
         hiddenLayers={hiddenLayers}
         onToggleLayer={setLayerVisible}
@@ -401,8 +442,12 @@ export default function Kartenmenue({
     fahrzeit: fahrzeit?.({
       zonesVisible: state.layers.isochrones,
       setZonesVisible: (visible) => setLayerVisible('isochrones', visible),
-      gapsVisible: state.layers.coverageGaps,
-      setGapsVisible: (visible) => setLayerVisible('coverageGaps', visible)
+      gapsVisible: visibleOnMap.coverageGaps,
+      setGapsVisible: (visible) => {
+        // Wer die Lücken einschaltet, soll sie auch sehen: dann die Zonen gleich mit
+        if (visible && gapsHidden) setLayerVisible('isochrones', true)
+        setLayerVisible('coverageGaps', visible)
+      }
     })
   }
 

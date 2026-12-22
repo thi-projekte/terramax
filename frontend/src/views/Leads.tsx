@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getCustomers, getLeads, type Customer, type Lead } from '../api/terramaxApi'
 import { useApi } from '../api/useApi'
+import { useKartenAktionen } from '../karte/kartenWerkzeug'
 import { useShell } from '../shell/shellContext'
 import { ComingSoon, Loading } from '../ui/components'
 import { QUELLE_LABEL, STATUS_LABEL, datum, ort } from '../ui/format'
@@ -130,9 +131,11 @@ function LeadTable({ onNichtGefunden }: { onNichtGefunden?: (fokus: Fokus) => vo
     [data, query, status, quelle],
   )
 
+  const { leadsGeaendert } = useKartenAktionen()
   const geaendert = (lead: Lead) => {
     setSelected(lead)
     reload()
+    leadsGeaendert()
   }
 
   return (

@@ -2,7 +2,8 @@
 // Gespeichert werden nur Layer-Keys und Filterwerte, keine personenbezogenen Daten.
 
 import { useEffect, useState } from 'react'
-import { defaultState, parse, serialize, type KartenmenueState } from './menuState'
+import type { Mode } from '../shell/navigation'
+import { parse, serialize, startState, type KartenmenueState } from './menuState'
 
 /** Mit Version im Namen: Ein neues Format bekommt einen neuen Schlüssel, alte Inhalte werden nicht gelesen. */
 export const STORAGE_KEY = 'terramax.kartenmenue.v1'
@@ -12,14 +13,14 @@ function browserStorage(): Storage | undefined {
   return globalThis.localStorage
 }
 
-/** Lädt den gespeicherten Zustand; ohne Speicher, ohne Eintrag oder bei kaputtem Inhalt gilt der Standard. */
-export function loadState(storage?: Storage): KartenmenueState {
+/** Lädt den gespeicherten Zustand; ohne Speicher, ohne Eintrag oder bei kaputtem Inhalt gilt der Standard der Rolle. */
+export function loadState(storage?: Storage, rolle?: Mode): KartenmenueState {
   try {
     const raw = (storage ?? browserStorage())?.getItem(STORAGE_KEY)
-    return raw ? parse(JSON.parse(raw)) : defaultState()
+    return raw ? parse(JSON.parse(raw)) : startState(rolle)
   } catch {
     // privater Modus, gesperrter Speicher oder kein gültiges JSON
-    return defaultState()
+    return startState(rolle)
   }
 }
 
@@ -32,9 +33,9 @@ export function saveState(state: KartenmenueState, storage?: Storage): void {
   }
 }
 
-/** Zustand des Kartenmenüs, gemeinsam für alle Kartenansichten und automatisch gespeichert. */
-export function useKartenmenueState(): [KartenmenueState, (update: (state: KartenmenueState) => KartenmenueState) => void] {
-  const [state, setState] = useState<KartenmenueState>(() => loadState())
+/** Zustand des Kartenmenüs, gemeinsam für alle Bereiche der Karte und automatisch gespeichert. */
+export function useKartenmenueState(rolle?: Mode): [KartenmenueState, (update: (state: KartenmenueState) => KartenmenueState) => void] {
+  const [state, setState] = useState<KartenmenueState>(() => loadState(undefined, rolle))
   useEffect(() => {
     saveState(state)
   }, [state])

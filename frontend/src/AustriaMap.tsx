@@ -23,7 +23,9 @@ import {
 import { addTerritoryLayers } from './territoryLayers'
 import { addCustomerLayers } from './customerLayers'
 import { addCustomerPopups } from './customerPopups'
-import { addLeadLayer } from './leadLayer'
+import { addLeadLayer, refreshLeadLayer } from './leadLayer'
+import type { KartenWerkzeug } from './karte/kartenWerkzeug'
+import { istKartenHash, type Mode } from './shell/navigation'
 import { useShell } from './shell/shellContext'
 import { fetchLocations } from './locationLayer'
 import { addWhiteSpotLayers } from './whiteSpotLayers'
@@ -498,13 +500,43 @@ type Props = Readonly<{
   height?: string
   /** Bereich „Fahrzeit“ (60 Min.) mit Standortsimulation im Kartenmenü anzeigen (Dealer-Sichten) */
   showCoverage?: boolean
+  /** Versorgungslücken erst zeigen, wenn die Fahrzeitzonen an sind */
+  gapsOnlyWithZones?: boolean
   /** Kunde, den die Karte zeigen soll („Auf der Karte zeigen“ in der Glocke, #131) */
   fokus?: KartenFokus | null
+  /** Rolle, in der die Karte gerade gezeigt wird; eine Karte für alle Rollen (#194) */
+  rolle?: Mode
+  /** Karte gerade zu sehen; auf den Seiten ohne Karte bleibt sie eingehängt */
+  sichtbar?: boolean
+  /** Bereich neben der Karte; wechselt er, endet das Vollbild, sonst läge er unsichtbar darunter */
+  bereich?: string
+  /** Neuer Wert: Kartenlink aus der URL noch einmal anwenden (Antwort des KI-Assistenten) */
+  linkKey?: number
+  /** Neuer Wert: Leads neu laden, z. B. nach der Schnellerfassung */
+  leadsStand?: number
+  /** Fahrzeit oder Standortsimulation aus dem Bereich „Erreichbarkeit & Standorte“, key neu je Klick */
+  werkzeug?: KartenWerkzeug | null
 }>
 
-export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))', showCoverage = true, fokus = null }: Props) {
+export default function AustriaMap({
+  height = 'max(320px, calc(100dvh - 180px))',
+  showCoverage = true,
+  gapsOnlyWithZones = false,
+  fokus = null,
+  rolle,
+  sichtbar = true,
+  bereich = '',
+  linkKey = 0,
+  leadsStand = 0,
+  werkzeug = null
+}: Props) {
   const mapContainer = useRef<HTMLDivElement>(null)
   const [fullscreen, setFullscreen] = useState(false)
+  const [letzterBereich, setLetzterBereich] = useState(bereich)
+  if (bereich !== letzterBereich) {
+    setLetzterBereich(bereich)
+    setFullscreen(false)
+  }
 
   useEffect(() => {
     if (!fullscreen) return
@@ -550,20 +582,32 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
   const oeffneLeadRef = useRef(oeffneLead)
   useEffect(() => {
     oeffneLeadRef.current = oeffneLead
+      ? (customerId) => {
+          setFullscreen(false)
+          oeffneLead(customerId)
+        }
+      : undefined
   }, [oeffneLead])
   const [leadsOhneAdresse, setLeadsOhneAdresse] = useState(0)
   // Karte für das Kartenmenü (#185); als State, damit das Menü sie bekommt, sobald sie erzeugt ist
   const [mapInstance, setMapInstance] = useState<mapboxgl.Map | null>(null)
   const marketSelection = useContext(AssistantMarketMapContext)
-  const initialMarketSelection = useRef(marketSelection)
-  useAssistantMarketMarkers(mapInstance, marketSelection)
+  const marketSelectionRef = useRef(marketSelection)
+  useEffect(() => {
+    marketSelectionRef.current = marketSelection
+  }, [marketSelection])
+  const [geladen, setGeladen] = useState(false)
+  useAssistantMarketMarkers(mapInstance, marketSelection, geladen)
 
   // #184: Mapbox an Änderungen der Containergröße anpassen.
   useEffect(() => {
     const container = mapContainer.current
     if (!container || !mapInstance) return
 
-    const observer = new ResizeObserver(() => mapInstance.resize())
+    // Ausgeblendet ist der Container 0 × 0: dann die Größe behalten, damit der Ausschnitt gleich bleibt (#194)
+    const observer = new ResizeObserver(() => {
+      if (container.clientWidth > 0) mapInstance.resize()
+    })
     observer.observe(container)
 
     return () => observer.disconnect()
@@ -585,7 +629,8 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
 
     const timer = window.setInterval(() => {
       const map = mapRef.current
-      if (!map?.getLayer('cell-colours-fill')) return
+      // ausgeblendet nichts animieren
+      if (!mapContainer.current?.clientWidth || !map?.getLayer('cell-colours-fill')) return
 
       const active =
         map.getLayer('white-spots-fill') &&
@@ -794,7 +839,7 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
     let marker: mapboxgl.Marker | undefined
     let unbindKamera: (() => void) | undefined
 
-    const deepLink = ['#/karte', '#/strategie'].includes(window.location.hash)
+    const deepLink = istKartenHash(window.location.hash)
       ? readMapDeepLink(window.location.search)
       : null
 
@@ -802,7 +847,7 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
       ? deepLink.config.kamera
       : null
 
-    startRef.current ??= initialMarketSelection.current
+    startRef.current ??= marketSelectionRef.current
       ? { kamera: OESTERREICH, intro: false }
       : linkedKamera
         ? { kamera: linkedKamera, intro: false }
@@ -839,6 +884,7 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
     map.addControl(new mapboxgl.NavigationControl(), 'top-right')
 
         map.on('load', async () => {
+      if (!disposed) setGeladen(true)
       try {
         // H3-Raster und Agrardaten direkt vom Geo-Service laden
         const [grid, regional] = await Promise.all([
@@ -1061,6 +1107,13 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
       const startFlight = () => {
         if (disposed) return
 
+        // Der KI-Assistent war schneller: sein Ausschnitt gilt, das Intro entfällt
+        if (marketSelectionRef.current) {
+          unbindKamera = merkeKamera(map)
+          startDirect()
+          return
+        }
+
         const ziel = fokusRef.current
         if (ziel) erledigtRef.current = ziel.key
         flugRef.current = 'fliegt'
@@ -1126,6 +1179,7 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
       unbindKamera?.()
       mapRef.current = null
       setMapInstance(null)
+      setGeladen(false)
       marker?.remove()
       map.remove()
     }
@@ -1148,6 +1202,32 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
       fliegeZuKunde(map, fokus)
     }
   }, [fokus])
+
+  // Karte sichtbar gemacht, Bereich gewechselt oder Lead erfasst: Leads auf den neuesten Stand bringen (#194)
+  useEffect(() => {
+    if (!mapInstance || !sichtbar) return
+    let veraltet = false
+    void refreshLeadLayer(mapInstance, () => veraltet).then((ergebnis) => {
+      if (ergebnis && !veraltet) setLeadsOhneAdresse(ergebnis.ohneKoordinaten)
+    })
+    return () => {
+      veraltet = true
+    }
+  }, [mapInstance, sichtbar, bereich, leadsStand])
+
+  // Standortsimulation ist ein Werkzeug auf der Karte (#194); ohne Fahrzeitbereich (Vertrieb) endet sie
+  const [letztesWerkzeug, setLetztesWerkzeug] = useState(werkzeug)
+  if (werkzeug !== letztesWerkzeug) {
+    setLetztesWerkzeug(werkzeug)
+    setSimulationMode(werkzeug?.art === 'simulation')
+  }
+  if (!showCoverage && simulationMode) setSimulationMode(false)
+  useEffect(() => {
+    simulationModeRef.current = simulationMode
+  }, [simulationMode])
+  useEffect(() => {
+    if (werkzeug) mapContainer.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [werkzeug])
 
   return (
     <div className={`km-host${fullscreen ? ' map-fullscreen' : ''}`}>
@@ -1190,6 +1270,11 @@ export default function AustriaMap({ height = 'max(320px, calc(100dvh - 180px))'
         fokus={fokus}
         eigeneAnsichten={eigeneAnsichten}
         kamera={kameraSteuerung}
+        gapsOnlyWithZones={gapsOnlyWithZones}
+        rolle={rolle}
+        sichtbar={sichtbar}
+        linkKey={linkKey}
+        fahrzeitKey={werkzeug?.key}
         hints={layerHints(locations, leadsOhneAdresse)}
         onResetAnalysis={() => {
           if (mapRef.current) resetRegionalAnalysis(mapRef.current)

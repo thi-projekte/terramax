@@ -7,10 +7,23 @@ import MapAssistant from '../assistant/MapAssistant'
 import { AssistantMarketMapContext } from '../assistant/assistantMarketMapContext'
 import type { MarketSelection } from '../assistant/assistantMarketMap'
 import { readMapDeepLink } from '../kartenmenue/mapDeepLink'
+import Kartenbereich from '../karte/Kartenbereich'
 import Schnellerfassung from '../lead/Schnellerfassung'
 import { useMitteilungen } from '../mitteilungen/mitteilungen'
 import { Modal } from '../ui/components'
-import { MODE_LABEL, START_VIEW, hashFor, inMode, navEntry, viewFromHash, type Mode, type ViewId } from './navigation'
+import {
+  KARTE,
+  MODE_LABEL,
+  START_VIEW,
+  hashFor,
+  inMode,
+  liegtAufKarte,
+  menueEintrag,
+  navEntry,
+  viewFromHash,
+  type Mode,
+  type ViewId,
+} from './navigation'
 import { ShellContext, type Fokus, type Shell } from './shellContext'
 import Sidebar from './Sidebar'
 import ViewOutlet from './ViewOutlet'
@@ -68,9 +81,21 @@ export default function AppShell() {
     return start
   })
   const view = lastView[mode]
+  // Eine Karte für alle Ansichten (#194): einmal aufgebaut bleibt sie eingehängt, auf den übrigen Seiten ausgeblendet
+  const aufKarte = modes.length > 0 && liegtAufKarte(view)
+  const [karteNoetig, setKarteNoetig] = useState(aufKarte)
+  if (aufKarte && !karteNoetig) setKarteNoetig(true)
+  // „Karte“ in der Seitenleiste führt zu dem Bereich zurück, der dort zuletzt offen war
+  const [letzteKarte, setLetzteKarte] = useState<Record<Mode, ViewId>>(START_VIEW)
+  if (menueEintrag(view, mode) === KARTE[mode] && letzteKarte[mode] !== view) {
+    setLetzteKarte({ ...letzteKarte, [mode]: view })
+  }
   const [captureOpen, setCaptureOpen] = useState(false)
+  const [leadsStand, setLeadsStand] = useState(0)
   const [mapRequest, setMapRequest] = useState(0)
+  // Regionen des KI-Assistenten: bleiben beim Wechsel der Bereiche auf der Karte, auf den Seiten ohne Karte nicht
   const [marketSelection, setMarketSelection] = useState<MarketSelection | null>(null)
+  if (!aufKarte && marketSelection) setMarketSelection(null)
   // Handy (≤ 640px): Seitenleiste als Schublade. Ab Tablet: ein- und ausklappbar (Icon-Leiste), Zustand gemerkt;
   // ohne gemerkten Wert startet sie auf Tablets (< 1200px) eingeklappt.
   const [navOpen, setNavOpen] = useState(false)
@@ -116,27 +141,30 @@ export default function AppShell() {
       const nextMode = zielMode(next, mode)
       setMode(nextMode)
       setLastView((prev) => ({ ...prev, [nextMode]: next }))
-      setMarketSelection(null)
       setKartenFokus(null)
       setLeadFokus(null)
       setFokus(null)
       setNavOpen(false)
       if (window.location.hash !== hashFor(next)) window.history.pushState(null, '', hashFor(next))
+      // Zwischen zwei Bereichen neben der Karte nicht springen, das regelt der Kartenbereich
+      if (liegtAufKarte(view) && liegtAufKarte(next)) return
       document.querySelector('.viewscroll')?.scrollTo({ top: 0 })
       // Auf schmalen Bildschirmen scrollt die ganze Seite statt .viewscroll
       window.scrollTo({ top: 0 })
     },
-    [modes, mode],
+    [modes, mode, view],
   )
 
-  // Im Bereich Vertrieb auf die Marktkarte, im Bereich Marktentwicklung auf die strategische Karte. Nach dem
-  // aktuellen Bereich, nicht nach den Rollen: Wer beide hat, soll nicht den Bereich wechseln (#192)
+  // Ziel für alles, was etwas auf der Karte zeigt: ist sie schon zu sehen, bleibt der Bereich daneben offen
+  const kartenZiel = aufKarte ? view : letzteKarte[mode]
+
+  // „Auf der Karte zeigen“: bei der aktuellen Rolle. Wer beide hat, soll dafür nicht wechseln (#192)
   const zeigeAufKarte = useCallback(
     (ziel: Omit<KartenFokus, 'key'>) => {
-      goto(mode === 'sales' ? 'karte' : 'strategie')
+      goto(kartenZiel)
       setKartenFokus({ ...ziel, key: Date.now() })
     },
-    [goto, mode],
+    [goto, kartenZiel],
   )
 
   // „Lead öffnen“ aus Glocke und Mitteilungen: für Sales Professionals und Dealer Principals (#192)
@@ -181,7 +209,6 @@ export default function AppShell() {
   // Zurück-/Vorwärts-Taste und Links mit #/ansicht
   useEffect(() => {
     const onHash = () => {
-      setMarketSelection(null)
       const next = viewFromHash(window.location.hash)
       if (next && allowed(next, modes)) {
         const nextMode = zielMode(next, mode)
@@ -236,10 +263,7 @@ export default function AppShell() {
       const parsed = readMapDeepLink('?' + params.toString())
       if (parsed.status !== 'valid') return false
 
-      const target: ViewId = mode === 'dealer'
-        ? 'strategie'
-        : 'karte'
-
+      const target = kartenZiel
       if (!allowed(target, modes)) return false
 
       const url = new URL(window.location.href)
@@ -254,17 +278,15 @@ export default function AppShell() {
 
       return true
     },
-    [goto, mode, modes],
+    [goto, kartenZiel, modes],
   )
 
   const showAssistantRegions = useCallback((selection: MarketSelection): boolean => {
-    const target: ViewId = mode === 'dealer' ? 'strategie' : 'karte'
-    if (!allowed(target, modes)) return false
-    goto(target)
+    if (!allowed(kartenZiel, modes)) return false
+    goto(kartenZiel)
     setMarketSelection(selection)
-    setMapRequest(current => current + 1)
     return true
-  }, [goto, mode, modes])
+  }, [goto, kartenZiel, modes])
 
   const entry = navEntry(view)
 
@@ -285,7 +307,7 @@ export default function AppShell() {
             setNavOpen(false)
             window.history.pushState(null, '', hashFor(lastView[m]))
           }}
-          onView={goto}
+          onView={(next) => goto(next === KARTE[mode] ? letzteKarte[mode] : next)}
           onSignOut={() => keycloak.logout()}
           badges={{ mitteilungen: mitteilungen.ungelesen }}
         />
@@ -347,27 +369,48 @@ export default function AppShell() {
               onAlleMitteilungen={() => goto('mitteilungen')}
             />
           </header>
-          <div className="viewscroll">
-            <main className="view">
-              {modes.length === 0 ? (
-                <div className="notice">
-                  <span className="ic">⚠</span>
-                  <div>
-                    <b>Kein Zugriff auf TerraMax-Funktionen.</b> Deinem Konto ist keine TerraMax-Rolle zugewiesen.
-                    Bitte wende dich an deinen Administrator.
+          {karteNoetig && (
+            <AssistantMarketMapContext.Provider value={marketSelection}>
+              <Kartenbereich
+                view={view}
+                mode={mode}
+                sichtbar={aufKarte}
+                fokus={kartenFokus}
+                onReiter={goto}
+                linkKey={mapRequest}
+                leadsStand={leadsStand}
+                onRegionenAusblenden={marketSelection ? () => setMarketSelection(null) : undefined}
+              />
+            </AssistantMarketMapContext.Provider>
+          )}
+          {!aufKarte && (
+            <div className="viewscroll">
+              <main className="view">
+                {modes.length === 0 ? (
+                  <div className="notice">
+                    <span className="ic">⚠</span>
+                    <div>
+                      <b>Kein Zugriff auf TerraMax-Funktionen.</b> Deinem Konto ist keine TerraMax-Rolle zugewiesen.
+                      Bitte wende dich an deinen Administrator.
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <AssistantMarketMapContext.Provider value={marketSelection}>
-                  <ViewOutlet key={mapRequest} view={view} />
-                </AssistantMarketMapContext.Provider>
-              )}
-            </main>
-          </div>
+                ) : (
+                  <ViewOutlet view={view} />
+                )}
+              </main>
+            </div>
+          )}
         </div>
       </div>
       {captureOpen && (
-        <Modal title="Interessent erfassen" onClose={() => setCaptureOpen(false)}>
+        <Modal
+          title="Interessent erfassen"
+          onClose={() => {
+            setCaptureOpen(false)
+            // vielleicht wurde einer gespeichert: Pins auf der Karte aktualisieren
+            setLeadsStand((n) => n + 1)
+          }}
+        >
           <Schnellerfassung />
         </Modal>
       )}

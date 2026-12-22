@@ -91,11 +91,11 @@ function popupContent(lead: Lead, onOeffnen: (() => void) | undefined): HTMLDivE
   return box
 }
 
-function addLeadEvents(map: mapboxgl.Map, layerId: string, leads: ReadonlyMap<number, Lead>, options: LeadLayerOptions) {
+function addLeadEvents(map: mapboxgl.Map, layerId: string, options: LeadLayerOptions) {
   map.on('click', layerId, (event) => {
     const feature = event.features?.[0]
     if (feature?.geometry.type !== 'Point') return
-    const lead = leads.get(Number(feature.properties?.customerId))
+    const lead = leadsJeKarte.get(map)?.get(Number(feature.properties?.customerId))
     if (!lead) return
 
     const coordinates = feature.geometry.coordinates as [number, number]
@@ -119,6 +119,32 @@ function addLeadEvents(map: mapboxgl.Map, layerId: string, leads: ReadonlyMap<nu
   })
 }
 
+// Leads für die Popups; refreshLeadLayer tauscht sie aus
+const leadsJeKarte = new WeakMap<mapboxgl.Map, ReadonlyMap<number, Lead>>()
+
+const alsMap = (leads: readonly Lead[]) => new Map(leads.map((lead) => [lead.customerId, lead]))
+
+/**
+ * Holt die Leads neu und zeigt sie auf der bestehenden Karte (#194): Die Karte bleibt beim Wechsel der Bereiche
+ * eingehängt, neue und geänderte Leads kämen sonst erst nach dem Neuladen der Seite. null, wenn die Ebene (noch) fehlt
+ * oder das Laden scheitert; dann bleibt der bisherige Stand.
+ */
+export async function refreshLeadLayer(map: mapboxgl.Map, isDisposed: () => boolean = () => false): Promise<LeadLayerResult | null> {
+  if (!map.getSource('leads')) return null
+  try {
+    const leads = await getLeads()
+    if (isDisposed()) return null
+    const { features, ohneKoordinaten } = leadsToFeatures(leads)
+    const source = map.getSource('leads') as mapboxgl.GeoJSONSource | undefined
+    source?.setData({ type: 'FeatureCollection', features })
+    leadsJeKarte.set(map, alsMap(leads))
+    return { ohneKoordinaten }
+  } catch (error) {
+    console.error('Leads konnten nicht aktualisiert werden:', error)
+    return null
+  }
+}
+
 /** Lädt die Leads und legt Source `leads` mit den Layern `leads-circles` und `leads-lost-circles` an. */
 export async function addLeadLayer(map: mapboxgl.Map, options: LeadLayerOptions = {}): Promise<LeadLayerResult> {
   try {
@@ -134,8 +160,8 @@ export async function addLeadLayer(map: mapboxgl.Map, options: LeadLayerOptions 
     addCircleLayer(map, 'leads-circles', ['!=', ['get', 'status'], 'LOST'], true, beforeId)
     addCircleLayer(map, 'leads-lost-circles', ['==', ['get', 'status'], 'LOST'], false, beforeId)
 
-    const byId = new Map(leads.map((lead) => [lead.customerId, lead]))
-    for (const id of LEAD_LAYER_IDS) addLeadEvents(map, id, byId, options)
+    leadsJeKarte.set(map, alsMap(leads))
+    for (const id of LEAD_LAYER_IDS) addLeadEvents(map, id, options)
 
     if (ohneKoordinaten > 0) console.info(`Leads ohne Koordinaten (kein Pin): ${ohneKoordinaten}`)
     return { ohneKoordinaten }

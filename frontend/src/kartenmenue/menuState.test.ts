@@ -17,6 +17,10 @@ import {
   isClearable,
   parse,
   PRESETS,
+  presetsFuer,
+  startState,
+  wechsleRolle,
+  zeigeFahrzeit,
   serialize,
   setAnalysis,
   setLayer,
@@ -115,7 +119,7 @@ describe('Presets', () => {
   it('Standardansicht stellt die Ebenen wie beim ersten Laden her', () => {
     const state = applyPreset(clearAll(changed), 'standard')
     expect(state.layers).toEqual(defaultLayers())
-    expect(PRESETS.map((p) => p.id)).toEqual(['marktluecken', 'abdeckung', 'wettbewerb', 'standard'])
+    expect(PRESETS.map((p) => p.id)).toEqual(['gebiet', 'marktluecken', 'abdeckung', 'wettbewerb', 'standard'])
     expect(PRESETS.find((p) => p.id === 'standard')?.label).toBe('Standardansicht')
   })
 
@@ -333,5 +337,37 @@ describe('serialize und parse', () => {
   it('verwirft eine Analyse ohne Kennzahl', () => {
     expect(parse({ version: 1, analysis: { crop: 'cereals' } }).analysis).toBeNull()
     expect(parse({ version: 1, analysis: 'cereals' }).analysis).toBeNull()
+  })
+})
+
+describe('Eine Karte für beide Rollen (#194)', () => {
+  it('startet je Rolle mit eigenen Ebenen, ohne Rolle wie bisher', () => {
+    expect(activePreset(startState('sales'))).toBe('gebiet')
+    expect(activePreset(startState('dealer'))).toBe('standard')
+    expect(startState()).toEqual(defaultState())
+  })
+
+  it('bietet je Rolle die passenden Vorlagen, den Startzustand zuerst', () => {
+    expect(presetsFuer('sales').map((p) => p.label)).toEqual([
+      'Mein Gebiet', 'Wo sind Marktlücken?', 'Wie ist mein Gebiet abgedeckt?', 'Wo ist der Wettbewerb?', 'Standardansicht'
+    ])
+    expect(presetsFuer('dealer').map((p) => p.label)).toEqual([
+      'Lagebild', 'Wo sind Marktlücken?', 'Wie ist mein Gebiet abgedeckt?', 'Wo ist der Wettbewerb?'
+    ])
+    expect(presetsFuer().map((p) => p.id)).not.toContain('gebiet')
+  })
+
+  it('Rollenwechsel: unveränderte Ebenen folgen der Rolle, eigene Einstellungen bleiben', () => {
+    expect(activePreset(wechsleRolle(startState('sales'), 'sales', 'dealer'))).toBe('standard')
+    expect(activePreset(wechsleRolle(startState('dealer'), 'dealer', 'sales'))).toBe('gebiet')
+    const eigene = setLayer(startState('sales'), 'whiteSpots', true)
+    expect(wechsleRolle(eigene, 'sales', 'dealer')).toBe(eigene)
+  })
+
+  it('Fahrzeit zeigen: Zonen und Lücken an, Bereich offen, alles andere unverändert', () => {
+    const vorher = setLayer(setLayer(startState('dealer'), 'coverageGaps', false), 'leads', false)
+    const nachher = zeigeFahrzeit(vorher)
+    expect(nachher.openSection).toBe('fahrzeit')
+    expect(nachher.layers).toEqual({ ...vorher.layers, isochrones: true, coverageGaps: true })
   })
 })
