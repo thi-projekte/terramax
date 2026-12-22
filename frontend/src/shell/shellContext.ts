@@ -38,10 +38,13 @@ export const ShellContext = createContext<Shell>({
   oeffneTour: () => {},
   mitteilungen: {
     eintraege: null,
+    archiviert: [],
     ungelesen: 0,
     error: null,
+    speicherFehler: null,
     loading: false,
     reload: () => {},
+    markieren: () => {},
     alleGelesen: () => {},
   },
 })

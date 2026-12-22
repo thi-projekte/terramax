@@ -259,6 +259,10 @@ services:
             --topic "$$topic" --partitions 3 --replication-factor 1 \
             --config retention.ms=604800000
         done
+        # Gelesen-/Archiv-Status je User und Mitteilung (#193): compacted, Kafka behält den letzten Stand je Key dauerhaft
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+          --topic terramax.notification.status --partitions 3 --replication-factor 1 \
+          --config cleanup.policy=compact
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
     networks:
       - kafka-intern

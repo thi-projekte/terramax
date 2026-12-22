@@ -46,6 +46,14 @@
     border-bottom: 1px solid var(--line);
 }
 
+/* „Neue Leads“ mit „Alle gelesen“ in einer Zeile (#193) */
+.bell-header:has(> .bell-text-button) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
 .bell-heading {
     display: block;
     font-weight: 600;

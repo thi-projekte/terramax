@@ -16,6 +16,9 @@ export type Notification = {
   /** Keycloak-sub dessen, der das Ereignis ausgelöst hat */
   actor: string | null
   data: Record<string, unknown> | null
+  /** Vom angemeldeten Nutzer gelesen bzw. archiviert (#193, serverseitig) */
+  read: boolean
+  archived: boolean
 }
 
 /** Benachrichtigungen des angemeldeten Nutzers; Dealer Principals bekommen auch die an ihren Händler. */
@@ -34,6 +37,22 @@ export async function fetchNotifications(): Promise<Notification[]> {
     throw new Error(`Mitteilungen konnten nicht geladen werden (Status ${response.status})`)
   }
   return response.json()
+}
+
+/** Gelesen-/Archiv-Status setzen (#193); was fehlt, bleibt unverändert. */
+export async function setNotificationStatus(
+  ids: string[],
+  status: { read?: boolean; archived?: boolean },
+): Promise<void> {
+  await keycloak.updateToken(30)
+  const response = await fetch(`${NOTIFICATION_URL}/notifications/status`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${keycloak.token}` },
+    body: JSON.stringify({ ids, ...status }),
+  })
+  if (!response.ok) {
+    throw new Error(`Der Server antwortet mit ${response.status}`)
+  }
 }
 
 /**
