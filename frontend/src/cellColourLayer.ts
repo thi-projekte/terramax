@@ -10,6 +10,8 @@ import { cellToLatLng } from 'h3-js'
 import { computePotential } from './potentialLayer'
 import { classifyCell, CELL_COLOURS, type CellColour } from './cellColors'
 import { haversineKm, type Highlight } from './potentialScore'
+import { isCellStatusPopupActive } from './cellPopupMode'
+import { getClickablePointAt } from './pointPriority'
 
 const STATUS_TEXT: Record<CellColour, string> = {
   yellow: 'Empfehlung',
@@ -89,7 +91,10 @@ export async function addCellColourLayer(
 
     map.on('click', 'cell-colours-fill', (event) => {
       const props = event.features?.[0]?.properties
-      if (!props) return
+      // Marktlücken ausgeblendet: Den Klick beantwortet das Hektar-Popup (siehe cellPopupMode.ts)
+      if (!props || !isCellStatusPopupActive(map)) return
+      // Kunde, Lead oder Standort an dieser Stelle hat Vorrang und öffnet sein eigenes Popup
+      if (getClickablePointAt(map, event.point)) return
 
       const box = document.createElement('div')
       box.style.cssText =
@@ -258,7 +263,11 @@ export async function addCellColourLayer(
           distanceKm: distance
         }
       )
-       addRegionalDetailsButton(box, String(props.h3Index))
+       addRegionalDetailsButton(box, String(props.h3Index), {
+        abdeckung: coverage,
+        entfernungKm: distance,
+        kunde: Number(props.customer) === 1
+      })
 
       setTimeout(() => {
         new mapboxgl.Popup({ closeButton: true, maxWidth: '330px' })

@@ -14,23 +14,30 @@ type Tab = 'leads' | 'kunden'
 
 export default function Leads() {
   const [tab, setTab] = useState<Tab>('leads')
-  const { leadFokus } = useShell()
-  // „Lead öffnen“ aus der Glocke landet immer bei den Interessenten (je Klick einmal, beim Rendern angepasst)
+  const { leadFokus, fokus } = useShell()
+  // „Lead öffnen“ aus der Glocke landet immer bei den Interessenten, „Kunden öffnen“ aus Tour oder Protokoll bei den
+  // Kunden (je Klick einmal, beim Rendern angepasst)
   const [fokusTab, setFokusTab] = useState<number | null>(null)
   if (leadFokus && leadFokus.key !== fokusTab) {
     setFokusTab(leadFokus.key)
     setTab('leads')
   }
-  // Lead aus einer Mitteilung, der inzwischen Kunde ist (#192): im Reiter „Kunden“ öffnen, je Klick einmal
+  // Kunde, den der Reiter „Kunden“ öffnen soll: aus Tour oder Protokoll (#181–#183) oder ein Lead aus einer Mitteilung,
+  // der inzwischen Kunde ist (#192)
   const [kundenFokus, setKundenFokus] = useState<Fokus | null>(null)
-  const nichtAlsLead = (fokus: Fokus) => {
-    if (kundenFokus?.key === fokus.key) return
-    setKundenFokus(fokus)
+  if (fokus?.art === 'kunde' && fokus.key !== fokusTab) {
+    setFokusTab(fokus.key)
+    setKundenFokus({ customerId: fokus.id, key: fokus.key })
+    setTab('kunden')
+  }
+  const nichtAlsLead = (ziel: Fokus) => {
+    if (kundenFokus?.key === ziel.key) return
+    setKundenFokus(ziel)
     setTab('kunden')
   }
   return (
     <section className="card">
-      <div className="tabs" role="tablist">
+      <div className="tabs seg-sm" role="tablist">
         <button type="button" role="tab" className={tab === 'leads' ? 'on' : ''} onClick={() => setTab('leads')}>
           Interessenten
         </button>
@@ -89,13 +96,20 @@ function LeadTable({ onNichtGefunden }: { onNichtGefunden?: (fokus: Fokus) => vo
   // nur einmal (beim Rendern angepasst), sonst holte jedes Neuladen der Liste den Lead wieder nach vorn.
   const [fokusErledigt, setFokusErledigt] = useState<number | null>(null)
   const [nichtGefunden, setNichtGefunden] = useState<Fokus | null>(null)
+  // Fehlt der Lead, ist die Liste vielleicht nur veraltet (Ansicht war offen, als er erfasst wurde): einmal neu laden
+  // und erst nach der neuen Antwort (`alt` ist die bisherige) zu den Kunden wechseln
+  const [nachgeladen, setNachgeladen] = useState<{ key: number; alt: Lead[] } | null>(null)
   if (leadFokus && data && leadFokus.key !== fokusErledigt) {
-    setFokusErledigt(leadFokus.key)
     const lead = data.find((l) => l.customerId === leadFokus.customerId)
     if (lead) {
+      setFokusErledigt(leadFokus.key)
       setSelected(lead)
       if (!passt(status, lead)) setStatus('ALLE')
-    } else {
+    } else if (nachgeladen?.key !== leadFokus.key) {
+      setNachgeladen({ key: leadFokus.key, alt: data })
+      reload()
+    } else if (data !== nachgeladen.alt) {
+      setFokusErledigt(leadFokus.key)
       setNichtGefunden(leadFokus)
     }
   }
@@ -127,7 +141,7 @@ function LeadTable({ onNichtGefunden }: { onNichtGefunden?: (fokus: Fokus) => vo
         <div>
           <h2>Interessenten (Leads)</h2>
           <div className="sub">
-            {data ? `${rows.length} von ${data.length}` : '…'} · Status Lead → Qualifiziert → Kunde (oder Verloren)
+            {data ? `${rows.length} von ${data.length}` : '…'} <span className="hide-sm"> · Status Lead → Qualifiziert → Kunde (oder Verloren)</span>
           </div>
         </div>
       </header>
@@ -139,7 +153,7 @@ function LeadTable({ onNichtGefunden }: { onNichtGefunden?: (fokus: Fokus) => vo
           onChange={(e) => setQuery(e.target.value)}
           style={{ minWidth: 260 }}
         />
-        <div className="chips">
+        <div className="chips scroll-sm">
           {FILTER.map((f) => (
             <button
               key={f.id}
@@ -165,7 +179,7 @@ function LeadTable({ onNichtGefunden }: { onNichtGefunden?: (fokus: Fokus) => vo
         <Loading error={error} loading={loading && !data} />
         {data && (
           <div className="tbl-wrap">
-            <table className="tbl">
+            <table className="tbl cards-sm">
               <thead>
                 <tr>
                   <th>Betrieb / Ort</th>
@@ -184,23 +198,23 @@ function LeadTable({ onNichtGefunden }: { onNichtGefunden?: (fokus: Fokus) => vo
                     className={`click ${selected?.customerId === l.customerId ? 'sel' : ''}`}
                     onClick={() => setSelected(l)}
                   >
-                    <td>
+                    <td className="card-title">
                       <div className="strong">{l.name}</div>
                       <div className="xs muted">{ort(l.postalCode, l.city)}</div>
                     </td>
-                    <td>
+                    <td className="card-status">
                       <span className={`tag ${l.status}`}>{STATUS_LABEL[l.status] ?? l.status}</span>
                     </td>
-                    <td>{l.contact?.name ?? '–'}</td>
-                    <td>
+                    <td data-label="Ansprechpartner">{l.contact?.name ?? '–'}</td>
+                    <td data-label="Quelle">
                       {l.source ? QUELLE_LABEL[l.source] : '–'}
                       {l.note?.eventName && <div className="xs muted">{l.note.eventName}</div>}
                     </td>
-                    <td>
+                    <td data-label="Erfasst">
                       {datum(l.note?.createdAt)}
                       {l.note?.createdByName && <div className="xs muted">von {l.note.createdByName}</div>}
                     </td>
-                    <td>
+                    <td data-label="Follow-up">
                       {offenerLead(l) && l.followUpOn ? (
                         <span className={`tag ${leadFollowUpUeberfaellig(l) ? 'crit' : leadFollowUpFaellig(l) ? 'warn' : ''}`}>
                           {datum(l.followUpOn)}
@@ -209,7 +223,7 @@ function LeadTable({ onNichtGefunden }: { onNichtGefunden?: (fokus: Fokus) => vo
                         '–'
                       )}
                     </td>
-                    <td className="small" style={{ maxWidth: 320 }}>
+                    <td className="small card-wide" data-label="Kommentar" style={{ maxWidth: 320 }}>
                       {l.note?.comment ?? '–'}
                     </td>
                   </tr>
@@ -238,7 +252,7 @@ function CustomerTable({ fokus }: { fokus?: Fokus | null }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Customer | null>(null)
 
-  // Kunde aus einer Mitteilung öffnen (#192); je Klick nur einmal, beim Rendern angepasst
+  // Kunde aus Mitteilung (#192), Tour oder Protokoll öffnen; je Klick nur einmal, beim Rendern angepasst
   const [fokusErledigt, setFokusErledigt] = useState<number | null>(null)
   if (fokus && data && fokus.key !== fokusErledigt) {
     setFokusErledigt(fokus.key)
@@ -273,7 +287,7 @@ function CustomerTable({ fokus }: { fokus?: Fokus | null }) {
         <Loading error={error} loading={loading} />
         {data && (
           <div className="tbl-wrap">
-            <table className="tbl">
+            <table className="tbl cards-sm">
               <thead>
                 <tr>
                   <th>Kunde / Ort</th>
@@ -290,18 +304,18 @@ function CustomerTable({ fokus }: { fokus?: Fokus | null }) {
                     className={`click ${selected?.id === c.id ? 'sel' : ''}`}
                     onClick={() => setSelected(c)}
                   >
-                    <td>
+                    <td className="card-title">
                       <div className="strong">{c.name}</div>
                       <div className="xs muted">
                         {c.externalId ?? ''} · {ort(c.postalCode, c.city)}
                       </div>
                     </td>
-                    <td>
+                    <td className="card-status">
                       <span className={`tag ${c.status}`}>{STATUS_LABEL[c.status] ?? c.status}</span>
                     </td>
-                    <td>{c.segment ?? '–'}</td>
-                    <td>{c.region ?? '–'}</td>
-                    <td>
+                    <td data-label="Segment">{c.segment ?? '–'}</td>
+                    <td data-label="Region">{c.region ?? '–'}</td>
+                    <td data-label="CRM">
                       {c.crmUrl ? (
                         <a href={c.crmUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
                           öffnen

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import de.thi.terramax.crm.SyntheticCrmGenerator.Activity;
 import de.thi.terramax.crm.SyntheticCrmGenerator.Profile;
 import java.util.ArrayList;
@@ -20,7 +20,7 @@ class CrmSeedFileTest {
 
     private static final String FILE = "data/synthetic_crm.json";
 
-    private static final Map<String, Profile> PROFILES = CrmSeedFile.read(new ObjectMapper(), FILE);
+    private static final Map<String, Profile> PROFILES = CrmSeedFile.read(new JsonMapper(), FILE);
 
     @Test
     void containsEveryMockCustomer() {

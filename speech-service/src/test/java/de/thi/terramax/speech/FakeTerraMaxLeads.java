@@ -1,6 +1,6 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.HeaderParam;
@@ -71,9 +71,9 @@ public class FakeTerraMaxLeads {
         saved.put("customerId", CUSTOMER_ID);
         saved.put("newCustomer", true);
         saved.put("status", "LEAD");
-        saved.put("name", body.path("contact").path("company").asText());
-        saved.put("contact", Map.of("id", 3, "name", body.path("contact").path("name").asText()));
-        saved.put("note", Map.of("id", 9, "comment", body.path("comment").asText(), "createdBy", "sub-of-sales"));
+        saved.put("name", body.path("contact").path("company").asString());
+        saved.put("contact", Map.of("id", 3, "name", body.path("contact").path("name").asString()));
+        saved.put("note", Map.of("id", 9, "comment", body.path("comment").asString(), "createdBy", "sub-of-sales"));
         return Response.status(Response.Status.CREATED).entity(saved).build();
     }
 }

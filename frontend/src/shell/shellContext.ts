@@ -3,6 +3,9 @@ import type { KartenFokus } from '../kartenFokus'
 import type { MitteilungenState } from '../mitteilungen/mitteilungen'
 import type { ViewId } from './navigation'
 
+/** Ziel eines Verweises aus Tourdetails oder Protokollen (#181–#183) */
+export type Fokus = { art: 'kunde' | 'tour' | 'protokoll'; id: number; key: number }
+
 export type Shell = {
   /** Zu einer Ansicht wechseln */
   goto: (view: ViewId) => void
@@ -14,6 +17,14 @@ export type Shell = {
   leadFokus: { customerId: number; key: number } | null
   /** Lead in der Leads-Ansicht öffnen; nur mit Rolle Sales Professional */
   oeffneLead?: (customerId: number) => void
+  /** Kunde, Tour oder Protokoll, das die Zielansicht öffnen soll; key wie bei kartenFokus */
+  fokus: Fokus | null
+  /** Kunden in „Leads & Kunden“ öffnen; nur mit Rolle Sales Professional */
+  oeffneKunde?: (customerId: number) => void
+  /** Tour öffnen: im Vertrieb in der Besuchstour, als Dealer Principal in „Touren“ */
+  oeffneTour: (tourId: number) => void
+  /** Protokoll in „Protokolle“ öffnen; nur mit Rolle Sales Professional */
+  oeffneProtokoll?: (protocolId: number) => void
   /** Mitteilungen des Dealer Principal (neue Leads aus dem Vertrieb), einmal in der Shell geladen */
   mitteilungen: MitteilungenState
 }
@@ -23,6 +34,8 @@ export const ShellContext = createContext<Shell>({
   openCapture: () => {},
   kartenFokus: null,
   leadFokus: null,
+  fokus: null,
+  oeffneTour: () => {},
   mitteilungen: {
     eintraege: null,
     ungelesen: 0,

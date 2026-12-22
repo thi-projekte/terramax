@@ -1,6 +1,6 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.quarkus.test.security.oidc.Claim;
@@ -76,12 +76,12 @@ class LeadResourceTest {
 
         assertEquals(TOKEN, terraMax.lastAuthorization(), "TerraMax muss das Token der SPA bekommen");
         JsonNode body = terraMax.lastBody();
-        assertEquals("MESSE", body.get("source").asText());
-        assertEquals("Agraria Wels 2026", body.get("eventName").asText());
-        assertEquals("Hof Maier GbR", body.get("contact").get("company").asText());
+        assertEquals("MESSE", body.get("source").asString());
+        assertEquals("Agraria Wels 2026", body.get("eventName").asString());
+        assertEquals("Hof Maier GbR", body.get("contact").get("company").asString());
         assertEquals(48.16, body.get("latitude").asDouble());
-        assertEquals("Interesse an 8R 410", body.get("comment").asText());
-        assertEquals("Interesse an acht R", body.get("transcript").asText());
+        assertEquals("Interesse an 8R 410", body.get("comment").asString());
+        assertEquals("Interesse an acht R", body.get("transcript").asString());
         assertFalse(body.has("captureId"), "die captureId bleibt im speech-service");
     }
 
@@ -105,9 +105,9 @@ class LeadResourceTest {
         submit(LEAD).statusCode(201);
 
         JsonNode event = events.events().getFirst();
-        assertEquals("sub-of-sales", event.get("userid").asText());
-        assertEquals("dealer", event.get("audience").asText());
-        assertEquals("D-100", event.get("dealerid").asText());
+        assertEquals("sub-of-sales", event.get("userid").asString());
+        assertEquals("dealer", event.get("audience").asString());
+        assertEquals("D-100", event.get("dealerid").asString());
     }
 
     @Test

@@ -38,6 +38,7 @@ public class WeeklyAlertData {
         List<FollowUp> followUps = VisitorProtocol.<VisitorProtocol> list(
                 "customer.dealer.id = ?1 and followUpDate is not null and followUpDate >= ?2", dealerId,
                 deliveredOn.minusDays(WeeklyAlertRules.FOLLOW_UP_OVERDUE_DAYS)).stream()
+                .filter(p -> p.followUpDoneAt == null)
                 .map(p -> new FollowUp(p.customer.id, day(p.createdAt), p.followUpDate, p.nextSteps))
                 .toList();
 

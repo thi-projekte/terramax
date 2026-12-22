@@ -9,7 +9,7 @@ Die Anwendung visualisiert Weizen- und Sojabohnenflächen auf Basis offener Agra
 ## Funktionen
 
 - Interaktive Karte mit Mapbox GL JS
-- 3D-Globus mit automatischem Kameraflug nach Österreich
+- 3D-Globus mit automatischem Kameraflug nach Österreich (einmal je Browser-Sitzung, danach startet die Karte beim zuletzt genutzten Ausschnitt)
 - H3-Raster für Österreich mit Auflösung 6
 - Fünf Farbklassen zur Darstellung der Anbauflächen in Hektar
 - Legende zur Erklärung der Farbklassen
@@ -25,7 +25,9 @@ Funktionen, die noch fehlen, stehen in [`docs/vision/BACKLOG-UI.md`](../docs/vis
 - **Rollen:** Welche Bereiche erscheinen, entscheiden die Keycloak-Rollen. `sales_professional` sieht „Vertrieb“, `dealer_principal` sieht „Marktentwicklung“. Wer beide Rollen hat, bekommt oben in der Seitenleiste einen Umschalter.
 - **Navigation:** Die Ansicht steht im URL-Hash, z. B. `#/leads` oder `#/tour`. Die Liste der Ansichten steht in `src/shell/navigation.ts`.
 - **Ansichten:** `src/views/`, eine Datei je Ansicht. Sie nutzen die bestehenden Komponenten `AustriaMap`, `tour/Besuchstour` und `lead/Schnellerfassung`.
+- **Besuchstour:** `src/tour/`. Die Schritte gibt die Process Engine vor (BPMN „Besuchstour“). Darüber liegt eine Schritt-Navigation (#180): Stepper mit Fortschritt, Übersicht aller Besuche, erledigte Schritte zum Nachlesen und Browser-Zurück innerhalb der Tour (`useTourVerlauf.ts`). Offene Besuche lassen sich zwischen zwei Besuchen umsortieren („Später besuchen“, „Zuerst besuchen“ in der Übersicht). „Tour abbrechen“ zeigt erst den Stand der Tour; erst „Abbrechen bestätigen“ beendet sie und führt zurück zum Start. Vor „Tour abschließen“ lassen sich alle Protokolle öffnen und korrigieren (`Abschluss.tsx`, `PUT /protocols/{id}`). Eingaben eines offenen Schritts merkt sich der Tab im `sessionStorage` (`gemerkt.ts`).
 - **Bausteine und Design-Tokens:** `src/ui/` (Card, Section, KpiCard, Drawer, Modal, ComingSoon) und `src/index.css`. Die Klassennamen entsprechen dem Prototyp.
+- **Kartenmenü:** `src/kartenmenue/` (#185). Auf dem Desktop eine Icon-Leiste links an der Karte (Ebenen, Analyse, Empfehlungen, Fahrzeit), bis 640 px eine Tab-Leiste unter der Karte mit Bottom Sheet. Jede Ebene ist in `layerCatalog.ts` mit Beschreibung, Legende und Quelle hinterlegt. Der Zustand (`menuState.ts`, reine Funktionen) wird automatisch im `localStorage` unter `terramax.kartenmenue.v1` gemerkt und gilt für alle Kartenansichten; gespeichert werden nur Layer-Keys und Filterwerte. „Alle aus“ blendet alle Ebenen aus, das Preset „Standardansicht“ stellt den Standard wieder her. Der Kartenausschnitt (Zentrum, Zoom, Drehung, Neigung) steht getrennt unter `terramax.kartenmenue.kamera.v1` (`kamera.ts`), das Intro-Flag in `sessionStorage`; ein Fokus aus der Glocke hat Vorrang.
 - **terramax-service:** `src/api/terramaxApi.ts` (`terramaxFetch` mit Keycloak-Token, Basis-URL `VITE_LOCATION_SERVICE_URL`) und der Hook `useApi`.
 
 ## Verwendete Technologien
@@ -87,6 +89,18 @@ npm run dev
 ```
 
 Anschließend die im Terminal angezeigte lokale Adresse öffnen, normalerweise `http://localhost:5173/`.
+
+**5. Tests**
+
+```bash
+npm test                # Vitest (jsdom), Unit- und Komponententests
+npm run test:coverage   # mit Coverage-Bericht in coverage/ (text und lcov)
+```
+
+Für `src/kartenmenue/` gilt eine Mindest-Coverage von 80 % (Lines, Branches, Functions, Statements), sonst schlägt der Lauf fehl.
+Mapbox GL wird in den Tests nicht geladen (`src/test/setup.ts`), Karten sind Fake-Objekte (`src/test/fakeMap.ts`).
+SonarQube Cloud nutzt die Automatic Analysis und liest den Coverage-Bericht nicht ein; die Schwelle sichert der CI-Schritt ab.
+Die Logik der Besuchstour-Navigation (Fortschritt, „einen Schritt zurück“, Reihenfolge) prüft `src/tour/fortschritt.test.ts`, die Abläufe beim Abbrechen und Umsortieren `src/tour/Besuchstour.test.tsx` gegen eine nachgebaute Engine.
 
 ## Datengrundlage und Berechnung
 

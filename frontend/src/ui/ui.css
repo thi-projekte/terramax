@@ -41,7 +41,8 @@
 .grid-main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
 .layout-map { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
 .layout-map.wide-side { grid-template-columns: minmax(0, 1fr) 400px; }
-.layout-tour { display: grid; grid-template-columns: minmax(380px, 520px) minmax(0, 1fr); gap: 18px; align-items: start; }
+/* Besuchstour: links der Ablauf, rechts Route und Historie, beide etwa gleich breit (#176) */
+.layout-tour { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 
 /* ---------- Buttons ---------- */
 .btn { border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); border-radius: 9px; padding: 6px 12px; font-weight: 550; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -98,6 +99,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--b
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); padding: 0 12px; }
 .tabs button { border: 0; background: none; padding: 10px 12px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs button.on { color: var(--brand); border-bottom-color: var(--brand); }
+.tabs button:focus-visible, .chip:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--brand-ring); }
 .seg { display: inline-flex; background: #f1eff4; border-radius: 9px; padding: 3px; gap: 2px; flex-wrap: wrap; }
 .seg button { border: 0; background: none; padding: 6px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
 .seg button.on { background: #fff; color: var(--brand); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); }
@@ -120,7 +122,7 @@ dl.kv dd { margin: 0; color: var(--ink); min-width: 0; }
 .transcript { white-space: pre-wrap; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 12.5px; max-height: 260px; overflow: auto; }
 
 /* ---------- Drawer & Modal ---------- */
-.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); background: var(--panel); border-left: 1px solid var(--line); box-shadow: var(--shadow-lg); z-index: 40; transform: translateX(105%); transition: transform 0.22s ease; display: flex; flex-direction: column; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--panel); border-left: 1px solid var(--line); box-shadow: var(--shadow-lg); z-index: 40; transform: translateX(105%); transition: transform 0.22s ease; display: flex; flex-direction: column; }
 .drawer.open { transform: none; }
 .drawer-h { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .drawer-h .kind { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 650; }
@@ -143,3 +145,127 @@ dl.kv dd { margin: 0; color: var(--ink); min-width: 0; }
 @media (max-width: 1000px) {
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
 }
+
+/* ---------- Handy ---------- */
+@media (max-width: 640px) {
+  .card-h, .card-b, .sec-h, .sec-b.pad { padding-left: 14px; padding-right: 14px; }
+  .toolbar { padding: 10px 12px; }
+  .toolbar input[type='search'], .toolbar input[type='text'] { flex: 1 1 100%; min-width: 0 !important; }
+
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi { padding: 12px 13px 11px; }
+  .kpi .v { font-size: 22px; }
+
+  /* Tabellen: horizontal wischen statt aus dem Bild laufen */
+  .tbl-wrap { -webkit-overflow-scrolling: touch; max-height: 70vh; }
+  .tbl td { white-space: nowrap; }
+  .tbl td.small, .tbl td.wrap { white-space: normal; min-width: 180px; }
+
+  /* Reiter nebeneinander wischen statt umbrechen */
+  .tabs { overflow-x: auto; scrollbar-width: none; padding: 0 6px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; white-space: nowrap; }
+
+  /* Beschriftung über dem Wert statt daneben */
+  dl.kv { grid-template-columns: minmax(0, 1fr); gap: 0 12px; }
+  dl.kv dd { margin-bottom: 6px; }
+
+  /* iOS zoomt bei Eingabefeldern unter 16px automatisch hinein */
+  input[type='text'], input[type='search'], input[type='number'], input[type='date'], input[type='email'], input[type='tel'], select, textarea { font-size: 16px; }
+
+  .modal-back { padding: 8px; align-items: end; }
+  .modal { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); border-radius: 14px 14px 10px 10px; }
+  .modal-h, .modal-b { padding-left: 14px; padding-right: 14px; }
+  .drawer-h, .drawer-b { padding-left: 14px; padding-right: 14px; }
+}
+
+/* ---------- Handy: Segment-Reiter, Suche, Filter ---------- */
+@media (max-width: 640px) {
+  /* Reiter als Segment-Schalter */
+  .tabs.seg-sm {
+    margin: 12px 12px 0; padding: 4px; gap: 4px; border: 0; border-radius: 12px;
+    background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .tabs.seg-sm button {
+    flex: 1 1 0; margin: 0; border: 0; border-radius: 9px; padding: 9px 10px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .tabs.seg-sm button.on { background: var(--panel); color: var(--brand); box-shadow: 0 1px 3px rgba(20, 16, 28, 0.12); }
+  .tabs.seg-sm button:focus { outline: none; }
+  .tabs.seg-sm button:focus-visible { box-shadow: 0 0 0 3px var(--brand-ring); }
+
+  /* Suche mit Lupe */
+  .toolbar { background: var(--panel); border-bottom: 0; gap: 10px; }
+  .toolbar input[type='search'] {
+    padding-left: 38px; border-radius: 12px; min-height: 44px; background-color: var(--panel-2);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23857f8e' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: 12px center;
+  }
+  .toolbar select { flex: 1 1 100%; min-height: 44px; border-radius: 12px; }
+
+  /* Filter-Chips umbrechen statt wischen: wenige Filter sollen alle sichtbar sein */
+  .chips.scroll-sm { flex: 1 1 100%; gap: 6px; }
+  .chips.scroll-sm .chip { white-space: nowrap; }
+}
+
+/* ---------- Tabellen mit .cards-sm werden zu Karten, sobald ihr Platz knapp wird ----------
+   Container Query statt Bildschirmbreite: greift auf dem Handy und ebenso auf dem iPad mit offener Seitenleiste. */
+:where(*:has(> .tbl-wrap > .tbl.cards-sm)) { container: tabelle / inline-size; }
+.tbl .only-cards { display: none; }
+
+@container tabelle (max-width: 760px) {
+  .tbl-wrap:has(> .tbl.cards-sm) { max-height: none; overflow: visible; }
+  .tbl.cards-sm, .tbl.cards-sm tbody { display: block; }
+  .tbl.cards-sm thead, .tbl.cards-sm .hide-cards { display: none; }
+  .tbl.cards-sm .only-cards { display: inline; }
+  .tbl.cards-sm tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px;
+    margin-bottom: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--panel); box-shadow: 0 1px 2px rgba(20, 16, 28, 0.04);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .tbl.cards-sm tr.click:active { border-color: var(--brand); }
+  .tbl.cards-sm tr.sel { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-ring); }
+  .tbl.cards-sm tr td, .tbl.cards-sm tr.click:hover td, .tbl.cards-sm tr.sel td { background: none; box-shadow: none; }
+  .tbl.cards-sm td {
+    grid-column: 1 / -1; display: block; padding: 6px 0 0; border: 0;
+    white-space: normal; text-align: right; min-width: 0; max-width: none !important; overflow-wrap: anywhere;
+  }
+  /* Beschriftung links, Wert (auch mehrzeilig) rechtsbündig daneben */
+  .tbl.cards-sm td::before { content: attr(data-label); float: left; margin-right: 12px; color: var(--muted); font-size: 12px; text-align: left; }
+  .tbl.cards-sm td:not([data-label])::before { content: none; }
+  .tbl.cards-sm td.card-title { grid-column: 1; text-align: left; padding: 0 0 6px; }
+  .tbl.cards-sm td.card-title, .tbl.cards-sm td.card-title .strong { font-size: 15px; }
+  .tbl.cards-sm td.card-status { grid-column: 2; grid-row: 1; padding: 2px 0 0; }
+  .tbl.cards-sm td.card-status + td { border-top: 1px solid var(--line); margin-top: 2px; padding-top: 10px; }
+  .tbl.cards-sm td.card-wide { text-align: left; }
+  .tbl.cards-sm td.card-wide::before { float: none; display: block; margin-bottom: 2px; }
+  .tbl.cards-sm + .empty { text-align: center; padding: 28px 12px; border: 1px dashed var(--line-2); border-radius: 12px; }
+}
+
+/* Tablet: genug Platz für zwei Karten nebeneinander */
+@container tabelle (min-width: 500px) and (max-width: 760px) {
+  .tbl.cards-sm tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .tbl.cards-sm tr { margin-bottom: 0; }
+}
+
+/* Touch-Bedienung: Buttons und Chips nicht zu klein */
+@media (pointer: coarse) {
+  .btn { min-height: 38px; }
+  .btn.sm { min-height: 32px; }
+  .chip { padding: 7px 12px; }
+  .seg button { padding: 8px 12px; }
+}
+
+/* ---------- Verweise auf andere Ansichten (Kunde, Lead, Tour, Protokoll) ---------- */
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--brand); cursor: pointer; text-align: left; }
+.linkbtn:hover { text-decoration: underline; }
+.linkbtn:focus-visible { outline: 2px solid var(--brand-ring); border-radius: 3px; }
+
+/* ---------- Halte einer Tour (Tourdetails) ---------- */
+.halt-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.halt-liste > li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
+.halt-liste .nr { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--panel-2); font-size: 11px; font-weight: 700; margin-right: 6px; }
+details.aufklapp > summary { cursor: pointer; font-size: 12px; color: var(--brand); }
+details.aufklapp[open] > summary { margin-bottom: 6px; }
+.halt-liste .linkbtn { font-weight: 650; }

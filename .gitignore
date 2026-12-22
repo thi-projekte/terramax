@@ -45,3 +45,6 @@ __pycache__/
 *.parquet
 *.qgz
 *.qgs
+
+# Quarkus-CLI-Cache
+.quarkus/

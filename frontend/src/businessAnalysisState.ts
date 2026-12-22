@@ -17,9 +17,13 @@ const analyses =
 
 export function setBusinessAnalysis(
   map: MapboxMap,
-  analysis: BusinessAnalysis
+  analysis: BusinessAnalysis | null
 ) {
-  analyses.set(map, analysis)
+  if (analysis) {
+    analyses.set(map, analysis)
+  } else {
+    analyses.delete(map)
+  }
 }
 
 export function getBusinessAnalysis(

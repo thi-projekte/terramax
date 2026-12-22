@@ -1,7 +1,6 @@
 package de.thi.terramax.speech;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.reactive.messaging.kafka.api.OutgoingKafkaRecordMetadata;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -170,7 +169,7 @@ public class SpeechEvents {
                         return CompletableFuture.completedFuture(null);
                     });
             emitter.send(message);
-        } catch (JsonProcessingException | RuntimeException e) {
+        } catch (RuntimeException e) {
             // z. B. Puffer voll, weil Kafka länger nicht erreichbar ist
             LOG.errorf("Event %s für Besuch %s nicht gesendet: %s", type, visitId, e.getMessage());
         }

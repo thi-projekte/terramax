@@ -108,10 +108,7 @@ function addLeadEvents(map: mapboxgl.Map, layerId: string, leads: ReadonlyMap<nu
         }
       : undefined
 
-    // Wie beim Kunden-Popup kurz warten, damit dieses Popup nach dem Hexagon-Popup öffnet und oben liegt
-    setTimeout(() => {
-      popup.setLngLat(coordinates).setDOMContent(popupContent(lead, onOeffnen)).addTo(map)
-    }, 0)
+    popup.setLngLat(coordinates).setDOMContent(popupContent(lead, onOeffnen)).addTo(map)
   })
 
   map.on('mouseenter', layerId, () => {

@@ -40,7 +40,7 @@ export default function Lagebild() {
           }
           flush
         >
-          <AustriaMap height="560px" />
+          <AustriaMap />
         </Card>
         <Card title="Strategische Empfehlungen">
           <ComingSoon title="Empfehlungen mit Begründung und Konfidenz folgen" />

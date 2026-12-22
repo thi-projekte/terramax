@@ -1,0 +1,377 @@
+.map-assistant-toggle {
+  color: #9333ea;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.map-assistant-panel {
+  position: fixed;
+  top: 84px;
+  right: 20px;
+  bottom: 20px;
+  width: 400px;
+  max-width: calc(100vw - 32px);
+  max-height: 700px;
+  display: flex;
+  flex-direction: column;
+  z-index: 1200;
+  background: #fff;
+  color: #252238;
+  border: 1px solid #e5e0eb;
+  border-radius: 18px;
+  box-shadow: 0 16px 55px rgba(30, 20, 50, 0.18);
+  overflow: hidden;
+}
+
+.map-assistant-header {
+  padding: 18px;
+  background: #9333ea;
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.map-assistant-header strong {
+  font-size: 16px;
+}
+
+.map-assistant-header small {
+  display: block;
+  margin-top: 5px;
+  opacity: 0.9;
+}
+
+.map-assistant-close {
+  border: 0;
+  background: transparent;
+  color: white;
+  font-size: 26px;
+  cursor: pointer;
+}
+
+.map-assistant-messages {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.map-assistant-welcome p {
+  color: #777183;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.map-assistant-example {
+  width: 100%;
+  text-align: left;
+  border: 1px solid #e3d6f1;
+  border-radius: 10px;
+  background: #f7f2fc;
+  color: #7136a7;
+  padding: 12px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+.map-assistant-message {
+  padding: 12px 14px;
+  border-radius: 13px;
+  max-width: 95%;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.map-assistant-message.user {
+  align-self: flex-end;
+  background: #9333ea;
+  color: white;
+}
+
+.map-assistant-message.assistant {
+  align-self: flex-start;
+  background: #f3f1f6;
+  color: #252238;
+}
+
+.map-assistant-message small {
+  font-size: 11px;
+}
+
+.map-assistant-mode,
+.map-assistant-note {
+  color: #777183;
+}
+
+.map-assistant-ranking {
+  width: 100%;
+}
+
+.map-assistant-ranking > div {
+  padding: 8px 0;
+  border-bottom: 1px solid #ddd8e4;
+}
+
+.map-assistant-ranking span,
+.map-assistant-ranking small {
+  display: block;
+}
+
+.map-assistant-message details {
+  max-width: 100%;
+}
+
+.map-assistant-message pre {
+  max-width: 100%;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 11px;
+}
+
+.map-assistant-loading,
+.map-assistant-notice {
+  font-size: 12px;
+  color: #7136a7;
+}
+
+.map-assistant-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 14px;
+  border-top: 1px solid #e5e0eb;
+}
+
+.map-assistant-form textarea {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #dcd5e5;
+  border-radius: 10px;
+  padding: 10px;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+  background: white;
+  color: #252238;
+}
+
+@media (max-width: 640px) {
+  .map-assistant-panel {
+    left: 8px;
+    right: 8px;
+    top: 72px;
+    bottom: 8px;
+    max-width: none;
+    max-height: none;
+    width: auto;
+  }
+}
+
+.assistant-tour-route {
+  margin-top: 12px;
+}
+
+.assistant-tour-map {
+  margin-top: 12px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #e4d8ec;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.assistant-tour-map .route-karte {
+  width: 100%;
+  height: 250px;
+  min-height: 250px;
+  border-radius: 8px;
+}
+
+.assistant-tour-map .route {
+  margin-top: 10px;
+  min-width: 0;
+}
+
+.assistant-tour-map .route-ablauf {
+  font-size: 13px;
+}
+
+.assistant-voice {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+
+.assistant-mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #8c2be2;
+}
+
+.assistant-mic.recording {
+  color: #991b1b;
+  background: #fee2e2;
+  border-color: #ef4444;
+}
+
+.assistant-voice-error {
+  color: #b91c1c;
+  width: 100%;
+}
+
+.assistant-status {
+  font-size: smaller;
+}
+
+.assistant-cancellation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid #e4d8ec;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.assistant-optimization-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.assistant-optimization-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid #dedbe7;
+  border-radius: 8px;
+}
+
+.assistant-optimization-grid strong {
+  font-size: 17px;
+}
+
+.assistant-optimization-saving {
+  color: #15803d;
+  display: block;
+  margin: 8px 0;
+}
+
+
+.assistant-email-draft {
+  display: grid;
+  gap: 9px;
+  padding-top: 12px;
+  border-top: 1px solid #dedbe7;
+}
+
+.assistant-cancellation select,
+.assistant-cancellation textarea,
+.assistant-email-draft input,
+.assistant-email-draft textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+  color: inherit;
+  padding: 9px;
+  border: 1px solid #dedbe7;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.assistant-email-draft textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.map-assistant-market-ranking,
+.map-assistant-market-profile {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.map-assistant-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  border: 1px solid #ddd8e4;
+  border-radius: 9px;
+  padding: 9px;
+  text-align: left;
+  background: #fff;
+  color: #252033;
+  cursor: pointer;
+}
+.map-assistant-rank-row:hover,
+.map-assistant-rank-row:focus-visible {
+  border-color: #7925d3;
+  background: #f8f2ff;
+}
+.map-assistant-rank-number {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 50%;
+  background: #7925d3;
+  color: #fff;
+  font-weight: 800;
+}
+.map-assistant-rank-info {
+  flex: 1;
+  min-width: 0;
+}
+.map-assistant-rank-info small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.map-assistant-market-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+}
+.map-assistant-market-figures > div {
+  padding: 10px;
+  border: 1px solid #ddd8e4;
+  border-radius: 9px;
+  background: #fff;
+  color: #252033;
+}
+.map-assistant-market-figures dt {
+  font-size: 11px;
+  color: #62596d;
+}
+.map-assistant-market-figures dd {
+  margin: 3px 0 0;
+  font-size: 19px;
+  font-weight: 750;
+}
+.map-assistant-market-crops > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid #ddd8e4;
+  padding: 5px 0;
+}
