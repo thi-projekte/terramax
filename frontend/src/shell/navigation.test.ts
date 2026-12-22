@@ -12,10 +12,11 @@ describe('Navigation mit einer Karte (#194)', () => {
   })
 
   it('unterstützt alle alten Adressen weiter', () => {
-    for (const id of ['cockpit', 'karte', 'leads', 'lagebild', 'strategie', 'erreichbarkeit', 'mitteilungen'] as const) {
+    for (const id of ['cockpit', 'karte', 'leads', 'lagebild', 'strategie', 'erreichbarkeit'] as const) {
       expect(viewFromHash(`#/${id}`)).toBe(id)
       expect(liegtAufKarte(id)).toBe(true)
     }
+    expect(viewFromHash('#/mitteilungen')).toBe('mitteilungen')
     expect(viewFromHash('#/standort')).toBe('erreichbarkeit')
     expect(viewFromHash('#erfassung')).toBe('leads')
     expect(viewFromHash('#/gibtsnicht')).toBeNull()
@@ -25,15 +26,16 @@ describe('Navigation mit einer Karte (#194)', () => {
     expect(istKartenHash('#/strategie')).toBe(true)
     expect(istKartenHash('#/karte')).toBe(true)
     expect(istKartenHash('#/tour')).toBe(false)
+    expect(istKartenHash('#/mitteilungen')).toBe(false)
     expect(istKartenHash('')).toBe(false)
   })
 
   it('zeigt die Reiter der Rolle, „Nur Karte“ zuletzt', () => {
     expect(kartenReiter('sales', 'cockpit').map((n) => n.reiter)).toEqual([
-      'Mein Gebiet', 'Leads & Kunden', 'Mitteilungen', 'Nur Karte'
+      'Mein Gebiet', 'Leads & Kunden', 'Nur Karte'
     ])
     expect(kartenReiter('dealer', 'lagebild').map((n) => n.reiter)).toEqual([
-      'Lagebild', 'Erreichbarkeit & Standorte', 'Mitteilungen', 'Nur Karte'
+      'Lagebild', 'Erreichbarkeit & Standorte', 'Nur Karte'
     ])
   })
 
@@ -46,7 +48,7 @@ describe('Navigation mit einer Karte (#194)', () => {
   it('öffnet Leads aus einer Mitteilung auch als Dealer neben der Karte (#192), sonst ohne Reiter', () => {
     expect(inMode('leads', 'dealer')).toBe(true)
     expect(kartenReiter('dealer', 'leads').map((n) => n.reiter)).toEqual([
-      'Lagebild', 'Erreichbarkeit & Standorte', 'Mitteilungen', 'Leads & Kunden', 'Nur Karte'
+      'Lagebild', 'Erreichbarkeit & Standorte', 'Leads & Kunden', 'Nur Karte'
     ])
     expect(kartenReiter('dealer', 'lagebild').map((n) => n.id)).not.toContain('leads')
     expect(menueEintrag('leads', 'dealer')).toBe('strategie')

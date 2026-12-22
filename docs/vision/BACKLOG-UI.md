@@ -11,7 +11,7 @@ Die Zeilenangaben beziehen sich auf `TerraMax_Interactive.html`.
 | Ansicht | Datenquelle |
 |---|---|
 | Cockpit: Offene Interessenten, Fällige Follow-ups, Geplante Besuche, Kunden je Region | `GET /leads`, `GET /tours`, `GET /tours/{id}/protocols`, `GET /customers` |
-| Karte (eine Instanz für beide Rollen, [Aufbau](../../frontend/src/karte/README.md)) mit den Bereichen Mein Gebiet, Leads & Kunden, Lagebild, Erreichbarkeit & Standorte und Mitteilungen | `AustriaMap` (Mapbox, H3, Standorte, Isochronen, Simulation) |
+| Karte (eine Instanz für beide Rollen, [Aufbau](../../frontend/src/karte/README.md)) mit den Bereichen Mein Gebiet, Leads & Kunden, Lagebild und Erreichbarkeit & Standorte | `AustriaMap` (Mapbox, H3, Standorte, Isochronen, Simulation) |
 | Leads: Interessenten und Kunden, Detailpanel mit Protokollen | `GET /leads`, `GET /customers`, `GET /customers/{id}/protocols` |
 | Besuchstour: geführter Ablauf und Tourhistorie | CIB seven (`tour/Besuchstour.tsx`), `GET /tours` |
 | Besuchstour: Tourroute (Karte mit nummerierten Halten, Ablauf mit Fahrzeit/Strecke je Etappe, Routenvorschlag, Umsortieren per Ziehen) | `GET /dealers/me` (Start/Ende), `GET /tours/{id}`, Mapbox Directions API; Reihenfolge speichert die Engine per `PATCH /tours/{id}` (`customerOrder`) |

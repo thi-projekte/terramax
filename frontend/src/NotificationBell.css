@@ -42,7 +42,7 @@
 }
 
 .bell-header {
-    padding: 12px 16px;
+    padding: 8px 16px;
     border-bottom: 1px solid var(--line);
 }
 
@@ -78,7 +78,7 @@
 .bell-item {
     display: flex;
     gap: 12px;
-    padding: 12px 16px;
+    padding: 8px 16px;
     border-bottom: 1px solid var(--line);
 }
 
@@ -115,10 +115,11 @@
     font-size: 13px;
 }
 
-/* lange Listen mit Konfidenz (#131) scrollen im Panel */
+/* So hoch wie nötig, damit je drei Leads und Hinweise ohne Scrollen zu sehen sind (#191); 96px: Kopfzeile und Rand.
+   Auf niedrigen Bildschirmen oder mit aufgeklapptem Hinweis scrollt das Panel */
 .bell-panel {
     width: 420px;
-    max-height: min(75vh, 640px);
+    max-height: calc(100vh - 96px);
     overflow-y: auto;
 }
 
@@ -132,7 +133,7 @@
         left: 16px;
         right: 16px;
         width: auto;
-        max-height: 70vh;
+        max-height: calc(100dvh - 72px);
         overflow-y: auto;
     }
 }
@@ -156,18 +157,6 @@
 
 .bell-status p {
     margin: 0 0 6px;
-}
-
-.bell-more {
-    border-top: 1px solid var(--border);
-}
-
-.bell-more > .bell-text-button {
-    margin: 10px 16px;
-}
-
-.bell-more .bell-list {
-    border-top: 1px solid var(--border);
 }
 
 .bell-text-button {
@@ -302,15 +291,10 @@
     outline-offset: 2px;
 }
 
-/* Neue Leads (#190): erster Abschnitt der Glocke, oben keine zweite Linie */
-.bell-panel > .bell-more:first-child {
-    border-top: none;
-}
-
 /* Abschnitte je Art (#191): Hinweise der Woche, neue Leads */
 .bell-abschnitt + .bell-abschnitt {
-    margin-top: 12px;
-    padding-top: 12px;
+    margin-top: 4px;
+    padding-top: 4px;
     border-top: 1px solid var(--line);
 }
 
@@ -323,8 +307,8 @@
 .bell-alle {
     display: block;
     width: calc(100% - 32px);
-    margin: 8px 16px 12px;
-    padding: 8px 12px;
+    margin: 4px 16px 8px;
+    padding: 6px 12px;
     border: none;
     border-radius: 8px;
     background: var(--brand-bg);

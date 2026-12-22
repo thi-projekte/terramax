@@ -17,8 +17,8 @@ export type ArtInfo = Readonly<{
 }>
 
 export const ARTEN: Record<Art, ArtInfo> = {
-  hinweis: { typ: ALERT_WEEKLY, abschnitt: 'Hinweise der Woche', maxGlocke: 5, leerText: 'Diese Woche gibt es keine Hinweise.' },
-  lead: { typ: LEAD_CAPTURED, abschnitt: 'Leads', maxGlocke: 5, leerText: null },
+  hinweis: { typ: ALERT_WEEKLY, abschnitt: 'Hinweise der Woche', maxGlocke: 3, leerText: 'Diese Woche gibt es keine Hinweise.' },
+  lead: { typ: LEAD_CAPTURED, abschnitt: 'Leads', maxGlocke: 3, leerText: null },
 }
 
 /** Reihenfolge der Abschnitte */
