@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import keycloak from '../keycloak'
 import {
   getCustomers,
@@ -50,6 +50,18 @@ export default function Protokolle() {
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [heute] = useState(heuteLokal)
+  const detailRef = useRef<HTMLDivElement>(null)
+  // Am Handy steht das Protokoll unter Liste und Follow-ups: nach der Wahl dorthin scrollen, sonst passiert scheinbar
+  // nichts. Am Desktop steht es daneben und ist schon zu sehen, dann bleibt die Seite stehen.
+  const waehle = (id: number) => {
+    setSelectedId(id)
+    requestAnimationFrame(() => {
+      const el = detailRef.current
+      if (!el) return
+      const oben = el.getBoundingClientRect().top
+      if (oben < 0 || oben > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
   // Nach „erledigt“ oder „verschieben“ die Antwort des Backends statt der geladenen Fassung zeigen
   const [geaendert, setGeaendert] = useState<Map<number, Protocol>>(() => new Map())
 
@@ -120,7 +132,7 @@ export default function Protokolle() {
                         <tr
                           key={p.id}
                           className={`click ${selected?.id === p.id ? 'sel' : ''}`}
-                          onClick={() => setSelectedId(p.id)}
+                          onClick={() => waehle(p.id)}
                         >
                           <td className="strong card-title">P-{p.id}</td>
                           <td className="card-status muted">{datum(p.createdAt)}</td>
@@ -158,7 +170,7 @@ export default function Protokolle() {
                 type="button"
                 className="btn ghost between"
                 style={{ width: '100%' }}
-                onClick={() => setSelectedId(p.id)}
+                onClick={() => waehle(p.id)}
               >
                 <span>{name(p.customerId)}</span>
                 <span className={`tag ${p.followUpDate! < heute ? 'crit' : 'warn'}`}>{datum(p.followUpDate)}</span>
@@ -168,24 +180,26 @@ export default function Protokolle() {
         </Card>
       </div>
 
-      <Card
-        title={selected ? `Protokoll P-${selected.id}` : 'Protokoll'}
-        sub={selected ? `${name(selected.customerId)} · ${datum(selected.createdAt)}` : undefined}
-      >
-        {!selected && <p className="empty">Protokoll in der Liste auswählen.</p>}
-        {selected && data && (
-          <ProtokollDetail
-            key={selected.id}
-            protokoll={selected}
-            daten={data}
-            alle={protocols}
-            name={name}
-            heute={heute}
-            onWaehle={setSelectedId}
-            onGeaendert={(p) => setGeaendert((m) => new Map(m).set(p.id, p))}
-          />
-        )}
-      </Card>
+      <div ref={detailRef} className="scroll-ziel">
+        <Card
+          title={selected ? `Protokoll P-${selected.id}` : 'Protokoll'}
+          sub={selected ? `${name(selected.customerId)} · ${datum(selected.createdAt)}` : undefined}
+        >
+          {!selected && <p className="empty">Protokoll in der Liste auswählen.</p>}
+          {selected && data && (
+            <ProtokollDetail
+              key={selected.id}
+              protokoll={selected}
+              daten={data}
+              alle={protocols}
+              name={name}
+              heute={heute}
+              onWaehle={waehle}
+              onGeaendert={(p) => setGeaendert((m) => new Map(m).set(p.id, p))}
+            />
+          )}
+        </Card>
+      </div>
     </div>
   )
 }

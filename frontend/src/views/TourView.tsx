@@ -14,6 +14,9 @@ import { TOUR_STATUS_LABEL, TOUR_STATUS_TAG, datum } from '../ui/format'
 // Entwurf beim Planen, während der Tour den Fortschritt und ohne laufende Tour die in der Historie gewählte Tour.
 // Ein Klick auf eine Zeile der Historie öffnet darunter die Tourdetails mit allen Halten und Protokollen (#182).
 
+/** So viele Touren zeigt die Historie, bis man „Alle anzeigen“ wählt */
+const HISTORIE_KURZ = 5
+
 export default function TourView() {
   const tours = useApi(getTours)
   const dealer = useApi(getMyDealer)
@@ -42,6 +45,12 @@ export default function TourView() {
   }, [fokusErledigt])
 
   const sorted = [...(tours.data ?? [])].sort((a, b) => b.tourDate.localeCompare(a.tourDate) || b.id - a.id)
+  // Die Historie wächst mit jeder Tour; am Handy wird die Seite sonst sehr lang. Erst die neuesten zeigen,
+  // eine gewählte ältere Tour (z. B. aus einem Protokoll geöffnet) bleibt aber sichtbar.
+  const [alleTouren, setAlleTouren] = useState(false)
+  const sichtbareTouren = alleTouren
+    ? sorted
+    : sorted.filter((t, i) => i < HISTORIE_KURZ || t.id === gewaehlt)
 
   // Ohne laufende Tour: gewählte Tour aus der Historie, sonst die neueste
   const historienTour = sorted.find((t) => t.id === gewaehlt) ?? sorted[0]
@@ -100,7 +109,7 @@ export default function TourView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {sorted.map((t) => (
+                  {sichtbareTouren.map((t) => (
                     <tr
                       key={t.id}
                       className={`click ${t.id === historienTour?.id ? 'sel' : ''}`}
@@ -138,12 +147,19 @@ export default function TourView() {
                 </tbody>
               </table>
               {sorted.length === 0 && <p className="empty" style={{ padding: '10px 18px' }}>Noch keine Touren.</p>}
+              {sorted.length > HISTORIE_KURZ && (
+                <div style={{ padding: '10px 18px' }}>
+                  <button type="button" className="btn ghost" onClick={() => setAlleTouren((a) => !a)}>
+                    {alleTouren ? 'Nur die neuesten anzeigen' : `Alle ${sorted.length} Touren anzeigen`}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </Section>
 
         {historienTour && (
-          <div ref={detailRef}>
+          <div ref={detailRef} className="scroll-ziel">
             <Card
               title={`Tour T-${historienTour.id}`}
               sub={`${datum(historienTour.tourDate)} · ${TOUR_STATUS_LABEL[historienTour.status] ?? historienTour.status}`}

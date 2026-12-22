@@ -83,13 +83,13 @@ export function KpiCard({ label, value, hint, onClick }: KpiProps) {
   )
 }
 
-/** Platzhalter für Funktionen aus dem Prototyp, die es im Backend noch nicht gibt. */
+/** Platzhalter für Funktionen aus dem Prototyp, die es im Backend noch nicht gibt (Liste: docs/vision/BACKLOG-UI.md). */
 export function ComingSoon({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="coming">
       <b>{title}</b>
       <span className="small">
-        {children ?? 'Noch nicht verfügbar – vorgemerkt in docs/vision/BACKLOG-UI.md.'}
+        {children ?? 'Noch nicht verfügbar, ist bereits eingeplant.'}
       </span>
     </div>
   )
